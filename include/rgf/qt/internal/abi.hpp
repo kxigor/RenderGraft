@@ -7,7 +7,7 @@
 
 namespace rgf::qt::internal {
 
-// Foreign ABI verified against Qt 6.11.2 built with MSVC for Windows x64.
+// Foreign ABI verified against Qt 6.12.0 built with MSVC for Windows x64.
 // Layouts, function signatures, and virtual slots describe that host build.
 // Executable addresses and build validation belong to the adapter.
 

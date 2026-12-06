@@ -36,11 +36,11 @@ TODO: Design a coherent logging architecture with singleton access and logger fa
 
 The Telegram adapter visually masks selected content in the installed Telegram Desktop client through Qt rendering hooks.
 
-The supported target is Telegram Desktop 7.3.5 x64 with statically linked Qt 6.11.2. The current reversible probe masks text, raster images, and static history avatars for a selected Telegram user. Avatar masking includes both profile photos and generated initials in ordinary history views and forum topics.
+The supported target is Telegram Desktop 7.5.1 x64 with statically linked Qt 6.12.0. The current reversible probe masks text, raster images, and static history avatars for a selected Telegram user. Avatar masking includes both profile photos and generated initials in ordinary history views and forum topics.
 
 The `rgf::integrations::telegram` library contains the adapter and rendering probe, with headers under `include/rgf/integrations/telegram/` and implementations under `src/integrations/telegram/`. The supported build profile is private to `src/integrations/telegram/internal/`. The DLL entry point and diagnostic file output remain under `dll/telegram/`; the entry point supplies the probe's report callback. Tests link the adapter library directly.
 
-The starting points are Qt Widgets, `QPainter`, paint events, the [Telegram Desktop source code](https://github.com/telegramdesktop/tdesktop/tree/v7.3.5), and [Qt 6 QWidget documentation](https://doc.qt.io/qt-6/qwidget.html).
+The starting points are Qt Widgets, `QPainter`, paint events, the [Telegram Desktop source code](https://github.com/telegramdesktop/tdesktop/tree/v7.5.1), and [Qt 6 QWidget documentation](https://doc.qt.io/qt-6/qwidget.html).
 
 ### Milestones
 
