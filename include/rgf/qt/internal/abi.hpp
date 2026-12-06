@@ -16,7 +16,7 @@ struct Widget;
 struct PaintEvent;
 
 struct PaintDevice {
-  void** vtable;
+  void** vtable{nullptr};
   std::uint16_t painters{};
 };
 
@@ -32,7 +32,7 @@ struct ImageData {
 
 struct Image {
   PaintDevice device;
-  ImageData* data;
+  ImageData* data{nullptr};
 };
 
 // QPlatformPixmap is polymorphic and inherits QSharedData's reference count.
@@ -47,7 +47,7 @@ struct PlatformPixmap {
 
 struct Pixmap {
   PaintDevice device;
-  PlatformPixmap* data;
+  PlatformPixmap* data{nullptr};
 };
 
 struct Point {

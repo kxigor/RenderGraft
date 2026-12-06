@@ -25,6 +25,7 @@ Checks: >
   -misc-non-private-member-variables-in-classes,
   -llvm-prefer-static-over-anonymous-namespace,
   -portability-avoid-pragma-once,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
   -cppcoreguidelines-pro-type-vararg,
   -cppcoreguidelines-pro-bounds-pointer-arithmetic,
   -hicpp-vararg
