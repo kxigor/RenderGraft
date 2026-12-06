@@ -1,10 +1,8 @@
 #pragma once
 
-#include <windows.h>
+#include <dxgi.h>
 
 #include <rgf/hook/hook.hpp>
-
-struct IDXGISwapChain;
 
 namespace rgf::render::dxgi {
 

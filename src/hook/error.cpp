@@ -1,13 +1,16 @@
 #include <rgf/core/error.hpp>
 #include <rgf/hook/error.hpp>
-#include <string>
+#include <string_view>
 #include <system_error>
+#include <type_traits>
 
 namespace rgf::hook {
 
-const char* CategoryName(Error /*tag*/) { return "rgf::hook"; }
+const char* CategoryName([[maybe_unused]] std::type_identity<Error> tag) {
+  return "rgf::hook";
+}
 
-std::string Describe(Error error) {
+std::string_view Describe(Error error) {
   switch (error) {
     case Error::HookAlreadyApplied:
       return "the hook is already applied: the table slot already holds the "

@@ -102,7 +102,7 @@ Requirements are MSYS2, a compiler with C++23 support, CMake 3.25+, Ninja, and G
 git submodule update --init --recursive
 ```
 
-Development and tests in MSYS2 UCRT64:
+Development and tests in MSYS2 UCRT64 (CI uses clang-format and clang-tidy 23.1.6):
 
 ```sh
 cmake --preset dev-debug

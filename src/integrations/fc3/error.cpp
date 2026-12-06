@@ -1,13 +1,16 @@
 #include <rgf/core/error.hpp>
 #include <rgf/integrations/fc3/error.hpp>
-#include <string>
+#include <string_view>
 #include <system_error>
+#include <type_traits>
 
 namespace rgf::integrations::fc3 {
 
-const char* CategoryName(Error /*tag*/) { return "rgf::integrations::fc3"; }
+const char* CategoryName([[maybe_unused]] std::type_identity<Error> tag) {
+  return "rgf::integrations::fc3";
+}
 
-std::string Describe(Error error) {
+std::string_view Describe(Error error) {
   switch (error) {
     case Error::CameraUnavailable:
       return "no camera is active: the manager holds none, or the world is "

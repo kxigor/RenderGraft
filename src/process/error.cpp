@@ -1,13 +1,16 @@
 #include <rgf/core/error.hpp>
 #include <rgf/process/error.hpp>
-#include <string>
+#include <string_view>
 #include <system_error>
+#include <type_traits>
 
 namespace rgf::process {
 
-const char* CategoryName(Error /*tag*/) { return "rgf::process"; }
+const char* CategoryName([[maybe_unused]] std::type_identity<Error> tag) {
+  return "rgf::process";
+}
 
-std::string Describe(Error error) {
+std::string_view Describe(Error error) {
   switch (error) {
     case Error::ModuleNotFound:
       return "the module is not loaded in this process";

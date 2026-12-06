@@ -1,8 +1,8 @@
 #include <windows.h>
 
 #include <array>
-#include <bit>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <rgf/core/cast.hpp>
 #include <rgf/integrations/telegram/render_target.hpp>
@@ -22,11 +22,11 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> ReadBytes(
-    std::uintptr_t address, std::span<std::byte> destination) noexcept {
+    const std::byte* address, std::span<std::byte> destination) noexcept {
   SIZE_T read{};
   if (ReadProcessMemory(
           /*hProcess            = */ GetCurrentProcess(),
-          /*lpBaseAddress       = */ std::bit_cast<LPCVOID>(address),
+          /*lpBaseAddress       = */ address,
           /*lpBuffer            = */ destination.data(),
           /*nSize               = */ destination.size(),
           /*lpNumberOfBytesRead = */ &read) == FALSE) {
@@ -40,7 +40,7 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckHeaders(
-    std::uintptr_t base) noexcept {
+    const std::byte* base) noexcept {
   IMAGE_DOS_HEADER dos{};
   auto read{ReadBytes(base, std::as_writable_bytes(std::span{&dos, 1}))};
   if (!read) {
@@ -52,7 +52,7 @@ namespace {
     return std::unexpected{UnsupportedBuild()};
   }
   IMAGE_NT_HEADERS64 headers{};
-  read = ReadBytes(base + static_cast<std::uintptr_t>(dos.e_lfanew),
+  read = ReadBytes(base + dos.e_lfanew,
                    std::as_writable_bytes(std::span{&headers, 1}));
   if (!read) {
     return read;
@@ -70,7 +70,7 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckSlot(
-    std::uintptr_t base, std::uintptr_t tableRva, std::size_t slot,
+    const std::byte* base, std::uintptr_t tableRva, std::size_t slot,
     std::uintptr_t functionRva) noexcept {
   std::uintptr_t function{};
   const auto kRead{ReadBytes(base + tableRva + (slot * sizeof(void*)),
@@ -78,14 +78,14 @@ namespace {
   if (!kRead) {
     return kRead;
   }
-  if (function != base + functionRva) {
+  if (function != core::PointerCast<std::uintptr_t>(base + functionRva)) {
     return std::unexpected{UnsupportedBuild()};
   }
   return {};
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckFunction(
-    std::uintptr_t address, std::span<const std::uint8_t> expected) noexcept {
+    const std::byte* address, std::span<const std::uint8_t> expected) noexcept {
   constexpr std::size_t kMaxCodeBytes{64};
   std::array<std::byte, kMaxCodeBytes> code{};
   const auto kRead{ReadBytes(address, std::span{code}.first(expected.size()))};
@@ -99,7 +99,7 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckCode(
-    std::uintptr_t base) noexcept {
+    const std::byte* base) noexcept {
   const auto kGetter{CheckFunction(base + internal::kGetPaintEngineRva,
                                    internal::kGetPaintEngineCode)};
   if (!kGetter) {
@@ -130,13 +130,13 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckHistoryTables(
-    std::uintptr_t base) noexcept {
+    const std::byte* base) noexcept {
   constexpr std::array<std::pair<std::uintptr_t, std::uintptr_t>, 2> kPaints{
       {{internal::kHistoryTableRva, internal::kHistoryPaintRva},
        {internal::kTopicHistoryTableRva, internal::kTopicHistoryPaintRva}}};
-  for (const auto& [table, paint] : kPaints) {
+  for (const auto& [kTable, kPaint] : kPaints) {
     const auto kChecked{
-        CheckSlot(base, table, internal::kHistoryPaintSlot, paint)};
+        CheckSlot(base, kTable, internal::kHistoryPaintSlot, kPaint)};
     if (!kChecked) {
       return kChecked;
     }
@@ -155,7 +155,7 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckImageTables(
-    std::uintptr_t base) noexcept {
+    const std::byte* base) noexcept {
   const auto kHistories{CheckHistoryTables(base)};
   if (!kHistories) {
     return kHistories;
@@ -166,9 +166,9 @@ namespace {
        {qt::internal::kDrawImageRectSlot, internal::kDrawImageRectRva},
        {qt::internal::kDrawPixmapPointSlot, internal::kDrawPixmapPointRva},
        {qt::internal::kDrawImagePointSlot, internal::kDrawImagePointRva}}};
-  for (const auto& [slot, functionRva] : kSlots) {
+  for (const auto& [kSlot, kFunctionRva] : kSlots) {
     const auto kChecked{
-        CheckSlot(base, internal::kRasterVtableRva, slot, functionRva)};
+        CheckSlot(base, internal::kRasterVtableRva, kSlot, kFunctionRva)};
     if (!kChecked) {
       return kChecked;
     }
@@ -177,7 +177,7 @@ namespace {
 }
 
 [[nodiscard]] std::expected<void, std::error_code> CheckTables(
-    std::uintptr_t base) noexcept {
+    const std::byte* base) noexcept {
   const auto kMessage{CheckSlot(base, internal::kMessageTableRva,
                                 internal::kMessageDrawSlot,
                                 internal::kMessageDrawRva)};
@@ -209,7 +209,7 @@ std::expected<RenderTarget, std::error_code> RenderTarget::Locate() {
   if (!kModule) {
     return std::unexpected{kModule.error()};
   }
-  const auto kBase{std::bit_cast<std::uintptr_t>(kModule->Get())};
+  auto* const kBase{core::PointerCast<std::byte*>(kModule->Get())};
   const auto kHeaders{CheckHeaders(kBase)};
   if (!kHeaders) {
     return std::unexpected{kHeaders.error()};
@@ -225,29 +225,29 @@ std::expected<RenderTarget, std::error_code> RenderTarget::Locate() {
   return RenderTarget{kBase};
 }
 
-RenderTarget::RenderTarget(std::uintptr_t base) noexcept : base_{base} {}
+RenderTarget::RenderTarget(std::byte* base) noexcept : base_{base} {}
 
 hook::Vtable RenderTarget::MessageTable() const noexcept {
   return hook::Vtable{
-      std::bit_cast<void**>(base_ + internal::kMessageTableRva)};
+      core::PointerCast<void**>(base_ + internal::kMessageTableRva)};
 }
 
 hook::Vtable RenderTarget::HistoryTable() const noexcept {
   return hook::Vtable{
-      std::bit_cast<void**>(base_ + internal::kHistoryTableRva)};
+      core::PointerCast<void**>(base_ + internal::kHistoryTableRva)};
 }
 
 hook::Vtable RenderTarget::TopicHistoryTable() const noexcept {
   return hook::Vtable{
-      std::bit_cast<void**>(base_ + internal::kTopicHistoryTableRva)};
+      core::PointerCast<void**>(base_ + internal::kTopicHistoryTableRva)};
 }
 
 void** RenderTarget::RasterTable() const noexcept {
-  return std::bit_cast<void**>(base_ + internal::kRasterVtableRva);
+  return core::PointerCast<void**>(base_ + internal::kRasterVtableRva);
 }
 
 qt::internal::GetPaintEngineFn RenderTarget::PaintEngine() const noexcept {
-  return std::bit_cast<qt::internal::GetPaintEngineFn>(
+  return core::PointerCast<qt::internal::GetPaintEngineFn>(
       base_ + internal::kGetPaintEngineRva);
 }
 

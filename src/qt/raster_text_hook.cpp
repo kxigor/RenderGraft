@@ -11,8 +11,8 @@ namespace rgf::qt {
 namespace {
 
 [[nodiscard]] internal::PaintEngine* FindEngine(
-    internal::Painter& painter, internal::GetPaintEngineFn getPaintEngine,
-    void** rasterVtable) noexcept {
+    const internal::Painter& painter, internal::GetPaintEngineFn getPaintEngine,
+    void* const* rasterVtable) noexcept {
   auto* engine{getPaintEngine(&painter)};
   return engine != nullptr && (engine->vtable == rasterVtable ||
                                RasterImageHook::IsInstalledOn(*engine))
@@ -65,7 +65,7 @@ RasterTextHook::RasterTextHook(internal::Painter& painter,
   if (kEngine_ == nullptr) {
     return;
   }
-  table_[internal::kDrawTextItemSlot + 1] =
+  std::get<internal::kDrawTextItemSlot + 1>(table_) =
       core::PointerCast<void*>(&RasterTextHook::DrawTextItem);
   Current() = this;
   kEngine_->vtable = table_.data() + 1;

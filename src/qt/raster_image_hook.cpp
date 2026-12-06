@@ -69,15 +69,15 @@ RasterImageHook::RasterImageHook(internal::PaintEngine* engine,
   if (!IsActive()) {
     return;
   }
-  table_[internal::kDrawPixmapRectSlot + 1] =
+  std::get<internal::kDrawPixmapRectSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawPixmapRect);
-  table_[internal::kDrawTiledPixmapSlot + 1] =
+  std::get<internal::kDrawTiledPixmapSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawTiledPixmap);
-  table_[internal::kDrawImageRectSlot + 1] =
+  std::get<internal::kDrawImageRectSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawImageRect);
-  table_[internal::kDrawPixmapPointSlot + 1] =
+  std::get<internal::kDrawPixmapPointSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawPixmapPoint);
-  table_[internal::kDrawImagePointSlot + 1] =
+  std::get<internal::kDrawImagePointSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawImagePoint);
   Current() = this;
   kEngine_->vtable = table_.data() + 1;

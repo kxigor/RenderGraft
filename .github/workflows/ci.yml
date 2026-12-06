@@ -21,7 +21,6 @@ jobs:
               mingw-w64-ucrt-x86_64-ninja
               mingw-w64-ucrt-x86_64-gtest
               mingw-w64-ucrt-x86_64-python
-              mingw-w64-ucrt-x86_64-clang-tools-extra
           - msystem: MINGW32
             preset: dev-debug-x86
             packages: >-
@@ -47,6 +46,21 @@ jobs:
           release: false
           update: true
           install: ${{ matrix.packages }}
+
+      - name: Install pinned LLVM tools
+        if: matrix.msystem == 'UCRT64'
+        env:
+          LLVM_PACKAGE_VERSION: 23.1.6-3
+        run: |
+          set -e
+          prefix=https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64
+          pacman -U --needed --noconfirm \
+            "$prefix-llvm-libs-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst" \
+            "$prefix-clang-libs-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst" \
+            "$prefix-clang-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst" \
+            "$prefix-clang-tools-extra-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst"
+          clang-format --version
+          clang-tidy --version
 
       - name: Install archived 32-bit GoogleTest
         if: matrix.msystem == 'MINGW32'
