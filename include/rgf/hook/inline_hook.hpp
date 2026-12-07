@@ -1,8 +1,8 @@
 #pragma once
 
-#include <bit>
 #include <expected>
 #include <memory>
+#include <rgf/core/cast.hpp>
 #include <rgf/hook/hook.hpp>
 #include <system_error>
 #include <type_traits>
@@ -16,8 +16,8 @@ class InlineHook {
   template <SlotFunction Fn>
   [[nodiscard]] static std::expected<InlineHook, std::error_code> Create(
       Fn target, std::type_identity_t<Fn> detour) noexcept {
-    return CreateRaw(std::bit_cast<void*>(target),
-                     std::bit_cast<void*>(detour));
+    return CreateRaw(core::PointerCast<void*>(target),
+                     core::PointerCast<void*>(detour));
   }
 
   InlineHook(const InlineHook&) = delete;
@@ -30,7 +30,7 @@ class InlineHook {
 
   template <SlotFunction Fn>
   [[nodiscard]] Fn Original() const noexcept {
-    return std::bit_cast<Fn>(OriginalRaw());
+    return core::PointerCast<Fn>(OriginalRaw());
   }
 
   [[nodiscard]] std::expected<void, std::error_code> Enable() noexcept;

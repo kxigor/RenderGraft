@@ -1,13 +1,16 @@
 #include <rgf/core/error.hpp>
 #include <rgf/remote/error.hpp>
-#include <string>
+#include <string_view>
 #include <system_error>
+#include <type_traits>
 
 namespace rgf::remote {
 
-const char* CategoryName(Error /*tag*/) { return "rgf::remote"; }
+const char* CategoryName([[maybe_unused]] std::type_identity<Error> tag) {
+  return "rgf::remote";
+}
 
-std::string Describe(Error error) {
+std::string_view Describe(Error error) {
   switch (error) {
     case Error::LoadLibraryFailed:
       return "the remote LoadLibraryW returned NULL: the module was not "

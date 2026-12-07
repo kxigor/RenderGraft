@@ -1,7 +1,7 @@
 #pragma once
 
-#include <bit>
 #include <expected>
+#include <rgf/core/cast.hpp>
 #include <system_error>
 #include <type_traits>
 
@@ -25,12 +25,12 @@ class Hook {
   template <SlotFunction Fn>
   [[nodiscard]] std::expected<void, std::error_code> SetDetour(
       Fn detour) noexcept {
-    return SetDetourRaw(std::bit_cast<void*>(detour));
+    return SetDetourRaw(core::PointerCast<void*>(detour));
   }
 
   template <SlotFunction Fn>
   [[nodiscard]] Fn Original() const noexcept {
-    return std::bit_cast<Fn>(OriginalRaw());
+    return core::PointerCast<Fn>(OriginalRaw());
   }
 
   [[nodiscard]] virtual std::expected<void, std::error_code>

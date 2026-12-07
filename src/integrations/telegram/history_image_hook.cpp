@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <exception>
 #include <new>
 #include <rgf/core/cast.hpp>
@@ -22,14 +23,12 @@ namespace {
   if (tables.empty()) {
     return false;
   }
-  for (std::size_t index{}; index < tables.size(); ++index) {
-    if (tables[index].Get() == nullptr) {
+  while (!tables.empty()) {
+    auto* const kTable{tables.front().Get()};
+    tables = tables.subspan(1);
+    if (kTable == nullptr ||
+        std::ranges::contains(tables, kTable, &hook::Vtable::Get)) {
       return false;
-    }
-    for (const auto kPrevious : tables.first(index)) {
-      if (tables[index].Get() == kPrevious.Get()) {
-        return false;
-      }
     }
   }
   return true;

@@ -60,11 +60,11 @@ void Log(const char* text) {
       /*lpOverlapped           = */ nullptr);
 }
 
+// NOLINTNEXTLINE(modernize-avoid-variadic-functions)
 void Logf(const char* format, ...) {
   std::array<char, kMessageChars> message{};
 
-  // NOLINTNEXTLINE(cppcoreguidelines-init-variables)
-  va_list arguments;
+  va_list arguments{};
   va_start(arguments, format);
   std::vsnprintf(message.data(), message.size(), format, arguments);
   va_end(arguments);

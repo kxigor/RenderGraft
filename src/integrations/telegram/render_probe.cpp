@@ -365,11 +365,11 @@ void FinishFailure(std::unique_ptr<RenderProbe> probe,
                    const std::error_code& error, const char* step,
                    const std::error_code& cleanupError) {
   const bool kRetained{!probe->CanRelease()};
-  auto* report{probe.get()};
+  const auto* const kReport{probe.get()};
   if (kRetained) {
     RetainedProbe().Retain(std::move(probe));
   }
-  report->ReportFailure(error, step, cleanupError, kRetained);
+  kReport->ReportFailure(error, step, cleanupError, kRetained);
   if (kRetained) {
     throw std::system_error{error, step};
   }

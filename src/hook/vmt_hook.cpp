@@ -16,7 +16,7 @@ namespace rgf::hook {
 namespace {
 
 [[nodiscard]] std::expected<void*, std::error_code> ReadSlot(
-    void** slot) noexcept {
+    void* const* slot) noexcept {
   MEMORY_BASIC_INFORMATION info{};
   const SIZE_T kQueried{VirtualQuery(
       /*lpAddress = */ static_cast<LPCVOID>(slot),

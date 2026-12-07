@@ -1,10 +1,10 @@
 #pragma once
 
+#include <dxgi.h>
+
 #include <expected>
 #include <rgf/render/overlay.hpp>
 #include <system_error>
-
-struct IDXGISwapChain;
 
 namespace rgf::render::dxgi {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdint>
+#include <cstddef>
 #include <expected>
 #include <rgf/hook/vtable.hpp>
 #include <rgf/integrations/telegram/internal/userpic.hpp>
@@ -31,9 +31,9 @@ class RenderTarget {
   [[nodiscard]] qt::WidgetUpdater WidgetUpdates() const noexcept;
 
  private:
-  explicit RenderTarget(std::uintptr_t base) noexcept;
+  explicit RenderTarget(std::byte* base) noexcept;
 
-  std::uintptr_t base_;
+  std::byte* base_;
 };
 
 }  // namespace rgf::integrations::telegram

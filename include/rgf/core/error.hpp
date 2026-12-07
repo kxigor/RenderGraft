@@ -2,6 +2,7 @@
 
 #include <string>
 #include <system_error>
+#include <type_traits>
 
 namespace rgf::core {
 
@@ -9,11 +10,11 @@ template <typename Enum>
 class ErrorCategory final : public std::error_category {
  public:
   [[nodiscard]] const char* name() const noexcept override {
-    return CategoryName(Enum{});
+    return CategoryName(std::type_identity<Enum>{});
   }
 
   [[nodiscard]] std::string message(int condition) const override {
-    return Describe(static_cast<Enum>(condition));
+    return std::string{Describe(static_cast<Enum>(condition))};
   }
 };
 

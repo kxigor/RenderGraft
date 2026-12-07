@@ -1,0 +1,84 @@
+name: Windows CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.msystem }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - msystem: UCRT64
+            preset: dev-debug
+            packages: >-
+              mingw-w64-ucrt-x86_64-gcc
+              mingw-w64-ucrt-x86_64-cmake
+              mingw-w64-ucrt-x86_64-ninja
+              mingw-w64-ucrt-x86_64-gtest
+              mingw-w64-ucrt-x86_64-python
+          - msystem: MINGW32
+            preset: dev-debug-x86
+            packages: >-
+              mingw-w64-i686-gcc
+              mingw-w64-i686-cmake
+              mingw-w64-i686-ninja
+    env:
+      PRESET: ${{ matrix.preset }}
+      CC: gcc
+      CXX: g++
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          release: false
+          update: true
+          install: ${{ matrix.packages }}
+
+      - name: Install pinned LLVM tools
+        if: matrix.msystem == 'UCRT64'
+        env:
+          LLVM_PACKAGE_VERSION: 23.1.6-3
+        run: |
+          set -e
+          prefix=https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64
+          pacman -U --needed --noconfirm \
+            "$prefix-llvm-libs-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst" \
+            "$prefix-clang-libs-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst" \
+            "$prefix-clang-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst" \
+            "$prefix-clang-tools-extra-$LLVM_PACKAGE_VERSION-any.pkg.tar.zst"
+          clang-format --version
+          clang-tidy --version
+
+      - name: Install archived 32-bit GoogleTest
+        if: matrix.msystem == 'MINGW32'
+        run: pacman -U --noconfirm https://repo.msys2.org/mingw/mingw32/mingw-w64-i686-gtest-1.17.0-1-any.pkg.tar.zst
+
+      - name: Configure
+        run: cmake --preset "$PRESET" -DCMAKE_REQUIRE_FIND_PACKAGE_GTest=ON
+
+      - name: Build
+        run: cmake --build --preset "$PRESET"
+
+      - name: Unit tests
+        run: ctest --preset "$PRESET" --no-tests=error -E '^(FormatCheck|TidyCheck)$'
+
+      - name: Check formatting
+        if: matrix.msystem == 'UCRT64'
+        run: ctest --preset "$PRESET" --no-tests=error -R '^FormatCheck$'
+
+      - name: Run clang-tidy
+        if: matrix.msystem == 'UCRT64'
+        run: ctest --preset "$PRESET" --no-tests=error -R '^TidyCheck$'

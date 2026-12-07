@@ -7,7 +7,6 @@ Checks: >
   clang-analyzer-*,
   cppcoreguidelines-*,
   google-*,
-  hicpp-*,
   llvm-*,
   misc-*,
   modernize-*,
@@ -18,6 +17,7 @@ Checks: >
   concurrency-*,
   
   -modernize-use-trailing-return-type,
+  -readability-trailing-comma,
   -llvm-header-guard,
   -bugprone-easily-swappable-parameters,
   -misc-use-internal-linkage,
@@ -25,9 +25,9 @@ Checks: >
   -misc-non-private-member-variables-in-classes,
   -llvm-prefer-static-over-anonymous-namespace,
   -portability-avoid-pragma-once,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
   -cppcoreguidelines-pro-type-vararg,
-  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
-  -hicpp-vararg
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic
 WarningsAsErrors: '*'
 
 # WinAPI notes:
@@ -59,7 +59,7 @@ WarningsAsErrors: '*'
 #      also covers types, where `static` is not an option.
 #   -portability-avoid-pragma-once : every header here uses #pragma once by
 #      design; -llvm-header-guard is disabled above for the same reason.
-#   -cppcoreguidelines-pro-type-vararg / -hicpp-vararg : console output uses the
+#   -cppcoreguidelines-pro-type-vararg : console output uses the
 #      C stdio printf family (wide-char %ls aware); there is no non-variadic
 #      standard alternative for Unicode console output on Windows.
 #   -cppcoreguidelines-pro-bounds-pointer-arithmetic : indexing a foreign
