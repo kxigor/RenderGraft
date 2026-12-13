@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <windows.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <rgf/core/cast.hpp>
+#include <rgf/hook/error.hpp>
 #include <rgf/hook/vtable.hpp>
 #include <rgf/integrations/telegram/avatar_hook.hpp>
 #include <rgf/integrations/telegram/internal/history.hpp>
@@ -211,12 +213,15 @@ void OriginalPeerPaint(const telegram::PeerData* peer, qt::Painter& painter,
 }
 
 [[nodiscard]] std::array<std::uint8_t, kCodeSize> EntryCode() {
-  // A real executable NOP entry followed by a tail jump preserves both the
-  // x64 register arguments and x86 stack arguments while exercising MinHook.
+  // The x64 prologue starts with the same stack spill as the supported build.
+  // The tail jump preserves the original calling convention on both targets.
   std::array<std::uint8_t, kCodeSize> code{};
   code.fill(kNop);
   std::size_t offset{kJumpOffset};
   if constexpr (sizeof(void*) == sizeof(std::uint64_t)) {
+    constexpr std::array<std::uint8_t, 5> kSpillRdx{kRexW, 0x89, 0x54, 0x24,
+                                                    0x10};
+    std::ranges::copy(kSpillRdx, code.begin());
     code.at(offset++) = kRexW;
   }
   code.at(offset++) = kMoveEax;
@@ -684,7 +689,7 @@ TEST_F(AvatarHookUnit, RepeatedEnablePreservesTheActiveHookAndCanBeDisabled) {
   const auto kAgain{hook->Enable()};
 
   ASSERT_FALSE(kAgain.has_value());
-  EXPECT_EQ(kAgain.error().message(), "MH_ERROR_ENABLED");
+  EXPECT_EQ(kAgain.error(), rgf::hook::Error::InlineAlreadyEnabled);
   EXPECT_FALSE(hook->IsDetached());
   ASSERT_TRUE(hook->Disable().has_value());
   EXPECT_TRUE(hook->CanRelease());

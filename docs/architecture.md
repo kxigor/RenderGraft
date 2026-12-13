@@ -23,6 +23,10 @@ The DLL entry point hands the session to `rgf::module::DllEntry`. Its worker run
 
 A `VmtHook` owns one table-slot hook. Move construction transfers ownership of an enabled hook. The type disables move assignment. A default-constructed hook has no original function, rejects setup and enable operations, and supports safe cleanup. `Enable` and `Disable` report errors that prevent a slot change. Once the slot changes, the operation reports success even if restoring page protection fails. [VMT hook implementation](../src/hook/vmt_hook.cpp)
 
+`InlineHook` builds an executable trampoline at creation and writes a five-byte jump when enabled. The x64 jump reaches the detour through a nearby stub. The decoder supports common x86 and x64 entry instructions, including relative calls, jumps, and x64 RIP-relative operands. Creation fails for unsupported encodings, such as VEX, EVEX, or loop branches, and for entries with insufficient patch space. [Inline hook implementation](../src/hook/inline_hook.cpp)
+
+The hook pauses the other threads in its process snapshot during each patch. If a thread is paused inside the bytes being replaced, the operation leaves the entry untouched and reports that it is busy. Callers must coordinate any threads started during the update and let outstanding calls through the detour and trampoline finish before destroying the hook.
+
 ## Current boundaries
 
 The game session accepts an `rgf::app::Game` implementation and still installs the Direct3D 11 hook itself. The overlay and aim-assist features depend on Far Cry 3. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).

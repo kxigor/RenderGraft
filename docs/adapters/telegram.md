@@ -43,7 +43,7 @@ The [adapter library](../../src/integrations/telegram) contains the rendering pr
 - **Lifecycle.** The probe validates the build before enabling the preview. It installs and removes the hooks on the GUI thread and requests a repaint at both transitions. It reports repaint and cleanup failures separately. Confirmed removal permits unloading even if repainting fails. Uncertain removal keeps the DLL and its callback state resident until process exit.
 - **Diagnostics.** The probe writes draw counts, mask counts, metadata and history-paint failures, and lifecycle errors to the debugger and to `rgf_telegram.dll.log` beside the loaded DLL. The log omits message contents and peer IDs.
 
-The shared `InlineHook` binds its target and detour at creation and exposes the original trampoline. The adapter links MinHook statically from a checksum-pinned archive. CMake copies `MinHook-LICENSE.txt` beside the DLL and staged launcher. [MinHook 1.3.4](https://github.com/TsudaKageyu/minhook/tree/v1.3.4)
+The shared `InlineHook` binds its target and detour at creation and exposes the original trampoline. RenderGraft implements the hook and instruction relocation internally. [Inline hook lifecycle](../architecture.md#session-lifetime)
 
 ## Milestones
 
