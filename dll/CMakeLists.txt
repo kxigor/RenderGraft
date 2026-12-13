@@ -1,2 +1,5 @@
 add_subdirectory(fc3)
 add_subdirectory(telegram)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+  add_subdirectory(doom3)
+endif()

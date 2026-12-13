@@ -45,3 +45,9 @@ target_compile_definitions(imgui PUBLIC IMGUI_IMPL_WIN32_DISABLE_GAMEPAD)
 # d3dcompiler: the D3D11 backend compiles its vertex and pixel shaders at run
 # time. dwmapi: the Win32 backend queries the compositor for frame timing.
 target_link_libraries(imgui PUBLIC d3d11 d3dcompiler dwmapi)
+
+add_library(rgf_imgui_opengl2 STATIC
+  ${RGF_IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
+)
+add_library(rgf::imgui::opengl2 ALIAS rgf_imgui_opengl2)
+target_link_libraries(rgf_imgui_opengl2 PUBLIC rgf::imgui opengl32)

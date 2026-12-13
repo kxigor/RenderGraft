@@ -5,25 +5,14 @@
 # resources and the ImGui context, and offers its users a per-frame drawing
 # callback. rgf::menu and rgf::esp are siblings on top of it, neither depending
 # on the other. Windows-only, so it is added from src/ only under WIN32.
-#
-# Only the surface in include/rgf/render/overlay.hpp is graphics-API neutral --
-# a frame callback, the overlay window, the back buffer size. Everything that
-# names IDXGISwapChain lives under dxgi/, in namespace rgf::render::dxgi, and
-# that is the whole of the implementation today. A title on another API (Doom 3
-# is OpenGL, Q2RTX is Vulkan) needs a sibling directory implementing the same
-# neutral surface; ImGui draw lists, and therefore rgf::esp and rgf::menu, are
-# backend-independent and would not change.
-#
-# render/overlay.hpp carries no .cpp of its own on purpose: it states what a
-# backend must provide, the way app/game.hpp and hook/hook.hpp state what a
-# title and a hook must provide. Each source below does pair with the header
-# beside it, so the layout rule holds -- dxgi/overlay.cpp answers both its own
-# dxgi/overlay.hpp and the neutral surface.
 
 add_library(rgf_render STATIC
   dxgi/probe.cpp
   dxgi/present_hook.cpp
   dxgi/overlay.cpp
+  opengl/context.cpp
+  opengl/overlay.cpp
+  opengl/swap_hook.cpp
 )
 add_library(rgf::render ALIAS rgf_render)
 
@@ -40,10 +29,10 @@ target_link_libraries(rgf_render PUBLIC rgf::hook)
 target_link_libraries(rgf_render PRIVATE rgf::win)
 
 # D3D11CreateDeviceAndSwapChain lives in d3d11.dll; the probe is the only user.
-target_link_libraries(rgf_render PRIVATE d3d11 dxguid)
+target_link_libraries(rgf_render PRIVATE d3d11 dxguid opengl32)
 
 # Dear ImGui and its Win32/D3D11 backends, pinned as a submodule (third_party/).
-target_link_libraries(rgf_render PRIVATE imgui)
+target_link_libraries(rgf_render PRIVATE imgui rgf::imgui::opengl2)
 
 if(TARGET project_options)
   target_link_libraries(rgf_render PRIVATE project_options)
