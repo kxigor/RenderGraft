@@ -49,6 +49,37 @@ foreach(rgf_injector_target IN ITEMS
   endif()
 endforeach()
 
+if(TARGET rgf_doom3)
+  add_executable(rgf_injector_doom3 doom3/main.cpp)
+  set_target_properties(rgf_injector_doom3 PROPERTIES OUTPUT_NAME "injector_doom3")
+  target_link_libraries(rgf_injector_doom3 PRIVATE rgf::injector)
+  foreach(rgf_option IN ITEMS project_options project_sanitizers project_coverage)
+    if(TARGET ${rgf_option})
+      target_link_libraries(rgf_injector_doom3 PRIVATE ${rgf_option})
+    endif()
+  endforeach()
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_options(rgf_injector_doom3 PRIVATE
+      -static -static-libgcc -static-libstdc++
+    )
+  endif()
+  add_custom_target(rgf_stage_doom3_dll ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      $<TARGET_FILE:rgf_doom3> $<TARGET_FILE_DIR:rgf_injector_doom3>
+    COMMENT "Staging rgf_doom3.dll next to injector_doom3.exe"
+    VERBATIM
+  )
+  if(CMAKE_STRIP)
+    add_custom_command(TARGET rgf_stage_doom3_dll POST_BUILD
+      COMMAND ${CMAKE_STRIP} --strip-debug
+        $<TARGET_FILE_DIR:rgf_injector_doom3>/$<TARGET_FILE_NAME:rgf_doom3>
+      COMMENT "Stripping debug information from the staged rgf_doom3.dll"
+      VERBATIM
+    )
+  endif()
+  add_dependencies(rgf_stage_doom3_dll rgf_doom3 rgf_injector_doom3)
+endif()
+
 if(TARGET aimbot_fc3)
   set(rgf_staged_dll
       $<TARGET_FILE_DIR:rgf_injector>/$<TARGET_FILE_NAME:aimbot_fc3>)

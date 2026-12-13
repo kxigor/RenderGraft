@@ -34,6 +34,8 @@ ctest --preset dev-debug-x86
 
 Start `farcry3_d3d11.exe`, then run `./build/dev-debug-x86/injector/injector_fc3.exe` from the repository root. Press **Insert** to toggle the menu and choose **Unload** to end the session.
 
+For Steam Doom 3 1.3.1, start `Doom3.exe` and load a single-player level, then run `./build/dev-debug-x86/injector/injector_doom3.exe`. Enemy ESP shows boxes, names, and health. Green marks visible enemies and orange marks enemies behind obstacles. Press **Insert** to open the menu, toggle ESP and aim assist, or change the capture FOV. Hold **Mouse4** to aim at a visible attacking enemy. The default capture cone is 60 degrees across, or 30 degrees from the crosshair. Press **End** or use **Unload DLL** in the menu to remove the hooks and unload. The launcher uses `rgf_doom3.dll` beside its executable. Diagnostics are written to `rgf_doom3.dll.log` in the same directory. See the [Doom 3 adapter](docs/adapters/doom3.md) for the graphics and input integration.
+
 GitHub Actions builds and tests both architectures. The UCRT64 job also runs clang-format and clang-tidy with the LLVM version pinned in the [Windows CI workflow](.github/workflows/ci.yml).
 
 ## Documentation

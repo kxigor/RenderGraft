@@ -15,6 +15,23 @@
 # only <imgui.h> draw lists, never imgui_impl_*, so a title on OpenGL or Vulkan
 # would not change a line here.
 
+add_library(rgf_esp_draw STATIC labelled_box.cpp)
+add_library(rgf::esp::draw ALIAS rgf_esp_draw)
+target_compile_features(rgf_esp_draw PUBLIC cxx_std_23)
+target_include_directories(rgf_esp_draw PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+)
+target_link_libraries(rgf_esp_draw PUBLIC rgf::math PRIVATE rgf::imgui)
+if(TARGET project_options)
+  target_link_libraries(rgf_esp_draw PRIVATE project_options)
+endif()
+if(TARGET project_sanitizers)
+  target_link_libraries(rgf_esp_draw PRIVATE project_sanitizers)
+endif()
+if(TARGET project_coverage)
+  target_link_libraries(rgf_esp_draw PRIVATE project_coverage)
+endif()
+
 add_library(rgf_esp STATIC
   palette.cpp
   draw_entities.cpp
