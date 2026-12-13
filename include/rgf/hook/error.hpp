@@ -12,6 +12,11 @@ enum class Error : std::uint8_t {
   DetourNotSet = 3,
   SlotNotReadable = 4,
   WindowNotFound = 5,
+  InlineNotExecutable = 6,
+  InlineEntryUnsupported = 7,
+  InlineTargetBound = 8,
+  InlineAlreadyEnabled = 9,
+  InlineEntryChanged = 10,
 };
 
 [[nodiscard]] const std::error_category& ErrorCategory();

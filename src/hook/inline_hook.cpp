@@ -1,104 +1,100 @@
-#include <MinHook.h>
+#include <windows.h>
 
+#include <algorithm>
+#include <bit>
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <exception>
 #include <expected>
 #include <memory>
 #include <mutex>
 #include <new>
+#include <rgf/hook/error.hpp>
 #include <rgf/hook/inline_hook.hpp>
-#include <string>
+#include <rgf/win/error.hpp>
+#include <span>
 #include <system_error>
 #include <utility>
+#include <vector>
+
+#include "paused_threads.hpp"
+#include "trampoline.hpp"
 
 namespace rgf::hook {
 
 namespace {
 
-class MinHookCategory final : public std::error_category {
- public:
-  [[nodiscard]] const char* name() const noexcept override {
-    return "rgf::hook::minhook";
-  }
+using internal::kEntryJumpSize;
+using internal::Trampoline;
 
-  [[nodiscard]] std::string message(int value) const override {
-    return MH_StatusToString(static_cast<MH_STATUS>(value));
+struct EntryRange {
+  std::uintptr_t address{};
+  std::size_t size{};
+
+  [[nodiscard]] bool Contains(std::uintptr_t other) const noexcept {
+    return other >= address && other - address < size;
   }
 };
 
-[[nodiscard]] std::error_code BackendError(MH_STATUS status) noexcept {
-  static const MinHookCategory kCategory;
-  return {static_cast<int>(status), kCategory};
-}
-
-class SessionRegistry {
- public:
-  [[nodiscard]] std::expected<void, std::error_code> Acquire() noexcept {
-    const std::scoped_lock kLock{mutex_};
-    if (owners_ == 0) {
-      const auto kStatus{MH_Initialize()};
-      if (kStatus != MH_OK) {
-        return std::unexpected{BackendError(kStatus)};
-      }
-    }
-    ++owners_;
-    return {};
-  }
-
-  void Release() noexcept {
-    const std::scoped_lock kLock{mutex_};
-    --owners_;
-    if (owners_ == 0 && MH_Uninitialize() != MH_OK) {
-      std::terminate();
-    }
-  }
-
- private:
-  std::mutex mutex_;
-  std::size_t owners_{};
+struct Registry {
+  std::mutex mutex;
+  std::vector<EntryRange> entries;
 };
 
-[[nodiscard]] SessionRegistry& Registry() noexcept {
-  static SessionRegistry registry;
+[[nodiscard]] Registry& Bindings() noexcept {
+  static Registry registry;
   return registry;
 }
 
-class MinHookSession {
- public:
-  [[nodiscard]] static std::expected<MinHookSession, std::error_code>
-  Acquire() noexcept {
-    const auto kAcquired{Registry().Acquire()};
-    if (!kAcquired) {
-      return std::unexpected{kAcquired.error()};
-    }
-    return MinHookSession{};
+[[nodiscard]] std::expected<void, std::error_code> FinishPatch(
+    void* target, DWORD previous) noexcept {
+  DWORD replaced{};
+  if (FlushInstructionCache(GetCurrentProcess(), target, kEntryJumpSize) ==
+          FALSE ||
+      VirtualProtect(target, kEntryJumpSize, previous, &replaced) == FALSE) {
+    return std::unexpected{win::LastError()};
+  }
+  return {};
+}
+
+[[nodiscard]] std::expected<void, std::error_code> ReplaceEntry(
+    std::uintptr_t target, std::span<const std::uint8_t> expectedBytes,
+    std::span<const std::uint8_t, kEntryJumpSize> replacement) noexcept {
+  const auto kCurrent{internal::ReadEntry(target)};
+  if (!kCurrent) {
+    return std::unexpected{kCurrent.error()};
+  }
+  if (kCurrent->size() < expectedBytes.size() ||
+      !std::ranges::equal(kCurrent->first(expectedBytes.size()),
+                          expectedBytes)) {
+    return std::unexpected{make_error_code(Error::InlineEntryChanged)};
   }
 
-  MinHookSession(const MinHookSession&) = delete;
-  MinHookSession& operator=(const MinHookSession&) = delete;
-
-  MinHookSession(MinHookSession&& other) noexcept
-      : owns_{std::exchange(other.owns_, false)} {}
-  MinHookSession& operator=(MinHookSession&&) = delete;
-
-  ~MinHookSession() {
-    if (owns_) {
-      Registry().Release();
-    }
+  auto* address{std::bit_cast<void*>(target)};
+  DWORD previous{};
+  if (VirtualProtect(address, kEntryJumpSize, PAGE_EXECUTE_READWRITE,
+                     &previous) == FALSE) {
+    return std::unexpected{win::LastError()};
   }
-
- private:
-  MinHookSession() = default;
-
-  bool owns_{true};
-};
+  std::memcpy(address, replacement.data(), replacement.size());
+  const auto kFinished{FinishPatch(address, previous)};
+  if (!kFinished) {
+    std::memcpy(address, expectedBytes.data(), kEntryJumpSize);
+    if (!FinishPatch(address, previous)) {
+      std::terminate();
+    }
+    return std::unexpected{kFinished.error()};
+  }
+  return {};
+}
 
 }  // namespace
 
 class InlineHook::Binding {
  public:
-  Binding(MinHookSession session, void* target, void* original) noexcept
-      : kSession_{std::move(session)}, kTarget_{target}, kOriginal_{original} {}
+  Binding(std::uintptr_t target, Trampoline trampoline) noexcept
+      : kTarget_{target}, kTrampoline_{std::move(trampoline)} {}
 
   Binding(const Binding&) = delete;
   Binding& operator=(const Binding&) = delete;
@@ -106,38 +102,57 @@ class InlineHook::Binding {
   Binding& operator=(Binding&&) = delete;
 
   ~Binding() {
-    if (!Disable() || MH_RemoveHook(kTarget_) != MH_OK) {
+    auto& registry{Bindings()};
+    const std::scoped_lock kLock{registry.mutex};
+    if (enabled_ && !SetEnabled(false)) {
       std::terminate();
     }
+    std::erase_if(registry.entries, [this](const EntryRange& entry) {
+      return entry.address == kTarget_;
+    });
   }
 
   [[nodiscard]] std::expected<void, std::error_code> Enable() noexcept {
-    const auto kStatus{MH_EnableHook(kTarget_)};
-    if (kStatus != MH_OK) {
-      return std::unexpected{BackendError(kStatus)};
+    const std::scoped_lock kLock{Bindings().mutex};
+    if (enabled_) {
+      return std::unexpected{make_error_code(Error::InlineAlreadyEnabled)};
     }
-    enabled_ = true;
-    return {};
+    return SetEnabled(true);
   }
 
   [[nodiscard]] std::expected<void, std::error_code> Disable() noexcept {
-    if (!enabled_) {
-      return {};
-    }
-    const auto kStatus{MH_DisableHook(kTarget_)};
-    if (kStatus != MH_OK) {
-      return std::unexpected{BackendError(kStatus)};
-    }
-    enabled_ = false;
-    return {};
+    const std::scoped_lock kLock{Bindings().mutex};
+    return enabled_ ? SetEnabled(false)
+                    : std::expected<void, std::error_code>{};
   }
 
-  [[nodiscard]] void* Original() const noexcept { return kOriginal_; }
+  [[nodiscard]] void* Original() const noexcept {
+    return kTrampoline_.code.get();
+  }
 
  private:
-  const MinHookSession kSession_;
-  void* const kTarget_;
-  void* const kOriginal_;
+  [[nodiscard]] std::expected<void, std::error_code> SetEnabled(
+      bool enabled) noexcept {
+    const auto kPaused{
+        internal::PausedThreads::Acquire(kTarget_, kEntryJumpSize)};
+    if (!kPaused) {
+      return std::unexpected{kPaused.error()};
+    }
+    const auto kOriginal{std::span{kTrampoline_.entry}};
+    const auto kPatch{std::span{kTrampoline_.patch}};
+    const auto kChanged{
+        enabled ? ReplaceEntry(kTarget_,
+                               kOriginal.first(kTrampoline_.entrySize), kPatch)
+                : ReplaceEntry(kTarget_, kPatch,
+                               kOriginal.first<kEntryJumpSize>())};
+    if (kChanged) {
+      enabled_ = enabled;
+    }
+    return kChanged;
+  }
+
+  const std::uintptr_t kTarget_;
+  const Trampoline kTrampoline_;
   bool enabled_{};
 };
 
@@ -152,24 +167,49 @@ InlineHook::~InlineHook() = default;
 
 std::expected<InlineHook, std::error_code> InlineHook::CreateRaw(
     void* target, void* detour) noexcept {
+#if !defined(_M_IX86) && !defined(__i386__) && !defined(_M_X64) && \
+    !defined(__x86_64__)
+  return std::unexpected{std::make_error_code(std::errc::not_supported)};
+#endif
   if (target == nullptr || detour == nullptr || target == detour) {
     return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
   }
-  auto session{MinHookSession::Acquire()};
-  if (!session) {
-    return std::unexpected{session.error()};
+  const auto kTarget{std::bit_cast<std::uintptr_t>(target)};
+  const auto kDetour{std::bit_cast<std::uintptr_t>(detour)};
+  auto& registry{Bindings()};
+  const std::scoped_lock kLock{registry.mutex};
+  if (std::ranges::any_of(registry.entries, [kTarget](const EntryRange& entry) {
+        return entry.Contains(kTarget);
+      })) {
+    return std::unexpected{make_error_code(Error::InlineTargetBound)};
   }
-  void* original{};
-  const auto kStatus{MH_CreateHook(target, detour, &original)};
-  if (kStatus != MH_OK) {
-    return std::unexpected{BackendError(kStatus)};
+  const auto kEntry{internal::ReadEntry(kTarget)};
+  if (!kEntry) {
+    return std::unexpected{kEntry.error()};
+  }
+  const auto kChecked{internal::CheckDetour(kDetour)};
+  if (!kChecked) {
+    return std::unexpected{kChecked.error()};
+  }
+  auto trampoline{internal::BuildTrampoline(kTarget, kDetour, *kEntry)};
+  if (!trampoline) {
+    return std::unexpected{trampoline.error()};
+  }
+  const EntryRange kRange{.address = kTarget, .size = trampoline->entrySize};
+  if (std::ranges::any_of(registry.entries, [kRange](const EntryRange& entry) {
+        return kRange.Contains(entry.address);
+      })) {
+    return std::unexpected{make_error_code(Error::InlineTargetBound)};
+  }
+  try {
+    registry.entries.push_back(kRange);
+  } catch (const std::bad_alloc&) {
+    return std::unexpected{std::make_error_code(std::errc::not_enough_memory)};
   }
   std::unique_ptr<Binding> binding{
-      new (std::nothrow) Binding{std::move(*session), target, original}};
+      new (std::nothrow) Binding{kTarget, std::move(*trampoline)}};
   if (!binding) {
-    if (MH_RemoveHook(target) != MH_OK) {
-      std::terminate();
-    }
+    registry.entries.pop_back();
     return std::unexpected{std::make_error_code(std::errc::not_enough_memory)};
   }
   return InlineHook{std::move(binding)};

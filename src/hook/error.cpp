@@ -27,6 +27,16 @@ std::string_view Describe(Error error) {
     case Error::WindowNotFound:
       return "the window was not found: the handle is null or no longer "
              "names a live window";
+    case Error::InlineNotExecutable:
+      return "the inline hook requires executable memory and a readable entry";
+    case Error::InlineEntryUnsupported:
+      return "the inline hook cannot relocate the target entry";
+    case Error::InlineTargetBound:
+      return "the inline hook entry overlaps an existing binding";
+    case Error::InlineAlreadyEnabled:
+      return "the inline hook is already enabled";
+    case Error::InlineEntryChanged:
+      return "the inline hook entry changed since it was bound";
     default:
       return "unknown rgf::hook error";
   }
