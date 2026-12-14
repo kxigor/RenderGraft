@@ -1,10 +1,10 @@
 #pragma once
 
-#include <rgf/app/game.hpp>
+#include <integrations/fc3/game.hpp>
 
 namespace integrations::fc3::adapter {
 
-class FarCry3 final : public rgf::app::Game {
+class FarCry3 final : public session::Game {
  public:
   [[nodiscard]] const char* Name() const noexcept override;
 

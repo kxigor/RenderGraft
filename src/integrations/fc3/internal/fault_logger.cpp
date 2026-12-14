@@ -9,7 +9,7 @@
 #include <rgf/core/cast.hpp>
 #include <tuple>
 
-namespace rgf::app {
+namespace integrations::fc3::session {
 
 namespace {
 
@@ -33,15 +33,15 @@ void LogOrigin(const void* address) {
           /*hModule    = */ module,
           /*lpFilename = */ path.data(),
           /*nSize      = */ static_cast<DWORD>(MAX_PATH)) == 0) {
-    Log("[rgf] fault in no known module\n");
+    rgf::app::Log("[rgf] fault in no known module\n");
     return;
   }
 
-  const std::uintptr_t kBase{core::PointerCast<std::uintptr_t>(module)};
-  const std::uintptr_t kOffset{core::PointerCast<std::uintptr_t>(address) -
+  const std::uintptr_t kBase{rgf::core::PointerCast<std::uintptr_t>(module)};
+  const std::uintptr_t kOffset{rgf::core::PointerCast<std::uintptr_t>(address) -
                                kBase};
-  Logf("[rgf] fault in %ls + %llX\n", path.data(),
-       static_cast<std::uint64_t>(kOffset));
+  rgf::app::Logf("[rgf] fault in %ls + %llX\n", path.data(),
+                 static_cast<std::uint64_t>(kOffset));
 }
 
 void LogAccess(const EXCEPTION_RECORD& record) {
@@ -50,18 +50,20 @@ void LogAccess(const EXCEPTION_RECORD& record) {
     return;
   }
 
-  Logf("[rgf] %s at %llX\n",
-       record.ExceptionInformation[0] == kWriteFlag ? "writing" : "reading",
-       static_cast<std::uint64_t>(record.ExceptionInformation[1]));
+  rgf::app::Logf(
+      "[rgf] %s at %llX\n",
+      record.ExceptionInformation[0] == kWriteFlag ? "writing" : "reading",
+      static_cast<std::uint64_t>(record.ExceptionInformation[1]));
 }
 
 LONG WINAPI OnFault(EXCEPTION_POINTERS* pointers) {
   if (pointers != nullptr && pointers->ExceptionRecord != nullptr) {
     const EXCEPTION_RECORD& kRecord{*pointers->ExceptionRecord};
 
-    Logf("[rgf] unhandled exception %lX at %llX\n", kRecord.ExceptionCode,
-         static_cast<std::uint64_t>(
-             core::PointerCast<std::uintptr_t>(kRecord.ExceptionAddress)));
+    rgf::app::Logf(
+        "[rgf] unhandled exception %lX at %llX\n", kRecord.ExceptionCode,
+        static_cast<std::uint64_t>(
+            rgf::core::PointerCast<std::uintptr_t>(kRecord.ExceptionAddress)));
 
     LogOrigin(kRecord.ExceptionAddress);
     LogAccess(kRecord);
@@ -88,4 +90,4 @@ FaultLogger::~FaultLogger() {
   PreviousFilter() = nullptr;
 }
 
-}  // namespace rgf::app
+}  // namespace integrations::fc3::session

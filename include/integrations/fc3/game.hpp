@@ -4,6 +4,10 @@ namespace rgf::app {
 
 class ScopedHooks;
 
+}  // namespace rgf::app
+
+namespace integrations::fc3::session {
+
 class Game {
  public:
   Game(const Game&) = delete;
@@ -16,7 +20,7 @@ class Game {
 
   [[nodiscard]] virtual const char* Name() const noexcept = 0;
 
-  virtual void InstallHooks(ScopedHooks& hooks) = 0;
+  virtual void InstallHooks(rgf::app::ScopedHooks& hooks) = 0;
 
   virtual void OnFrame() noexcept = 0;
 
@@ -24,4 +28,4 @@ class Game {
   Game() = default;
 };
 
-}  // namespace rgf::app
+}  // namespace integrations::fc3::session

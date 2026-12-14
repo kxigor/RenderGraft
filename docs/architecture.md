@@ -24,7 +24,7 @@ The working adapters run inside the application whose rendering they customize. 
 
 Shared libraries live under [include/rgf](../include/rgf) and [src/rgf](../src/rgf). Each adapter has [public headers](../include/integrations), an [implementation](../src/integrations), and [unit tests](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
 
-Shared code uses the `rgf` namespace. Adapters use `integrations::<adapter>`, with a few [legacy FC3 APIs](#compatibility) under `rgf`. CMake target aliases keep the `rgf::` prefix for both groups.
+Shared code uses the `rgf` namespace. Adapters use `integrations::<adapter>`. CMake target aliases keep the `rgf::` prefix for both groups.
 
 | Example | Header | C++ namespace | CMake target |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Shared code uses the `rgf` namespace. Adapters use `integrations::<adapter>`, wi
 
 The launcher, DLL, and target process use the same architecture. Each launcher takes no arguments and looks for its DLL beside the executable. A successful load starts the adapter callback asynchronously.
 
-The DLL entry point hands the session callback to `rgf::module::DllEntry`. Its worker runs that callback. In the Far Cry 3 example, `app::Run` releases the session resources and returns to the adapter. Once the callback has removed its hooks and its local objects have been destroyed, the worker unloads the DLL. An unexpected exception escaping the callback ends the worker and leaves the DLL loaded. [Module bootstrap](../src/rgf/module/entry.cpp)
+The DLL entry point hands the session callback to `rgf::module::DllEntry`. Its worker runs that callback. In the Far Cry 3 example, `integrations::fc3::session::Run` releases the session resources and returns to the adapter. Once the callback has removed its hooks and its local objects have been destroyed, the worker unloads the DLL. An unexpected exception escaping the callback ends the worker and leaves the DLL loaded. [Module bootstrap](../src/rgf/module/entry.cpp)
 
 A `VmtHook` owns one table-slot hook. Move construction transfers ownership of an enabled hook. The type disables move assignment. A default-constructed hook has no original function, rejects setup and enable operations, and supports safe cleanup. `Enable` and `Disable` report errors that prevent a slot change. Once the slot changes, the operation reports success even if restoring page protection fails. [VMT hook implementation](../src/rgf/hook/vmt_hook.cpp)
 
@@ -50,7 +50,7 @@ The [shared application support library](../src/rgf/app/CMakeLists.txt) depends 
 
 ### Far Cry 3
 
-The [DLL directory](../dll/fc3) contains the entry point and the rules for the final binary. The [adapter](../src/integrations/fc3/adapter.cpp) owns the only [implementation](../src/integrations/fc3/adapter/farcry3.hpp) of [`rgf::app::Game`](../include/rgf/app/game.hpp). Its local game object lives for the duration of [`rgf::app::Run(Game&)`](../include/integrations/fc3/session.hpp). The [session](../src/integrations/fc3/session.cpp) knows the interface and owns the Direct3D session resources.
+The [DLL directory](../dll/fc3) contains the entry point and the rules for the final binary. The [adapter](../src/integrations/fc3/adapter.cpp) owns the only [implementation](../src/integrations/fc3/adapter/farcry3.hpp) of [`integrations::fc3::session::Game`](../include/integrations/fc3/game.hpp). Its local game object lives for the duration of [`session::Run(Game&)`](../include/integrations/fc3/session.hpp). The [session](../src/integrations/fc3/session.cpp) knows the interface and owns the Direct3D session resources.
 
 The [CMake rules](../src/integrations/fc3/CMakeLists.txt) build the adapter as an object library only when `RGF_BUILD_DLL` is enabled on Windows. The model, drawing code, and settings remain independent of that target. The [palette tests](../tests/unit/integrations/fc3/colour_unit.cpp) use the same compiled palette as the drawing library without linking the renderer.
 
@@ -62,19 +62,22 @@ To update existing adapter clients, drop the leading `rgf/` from integration inc
 
 Qt clients should use the `rgf/render/qt/` include prefix and the `rgf::render::qt` C++ namespace. Rebuild clients after updating both. The CMake aliases `rgf::qt` and `rgf::render::qt` point to the same library.
 
-Replace the removed forwarding headers with the headers that own the declarations. The existing CMake aliases `rgf::config`, `rgf::menu`, `rgf::app`, `rgf::aimbot`, `rgf::esp`, and `rgf::esp::draw` remain available.
+Replace the old include paths with the headers that own the declarations. The existing CMake aliases `rgf::config`, `rgf::menu`, `rgf::app`, `rgf::aimbot`, `rgf::esp`, and `rgf::esp::draw` remain available.
 
 | Removed include | Use instead | C++ name or namespace |
 | --- | --- | --- |
 | `rgf/abi/abi.hpp` | [`rgf/core/calling_convention.hpp`](../include/rgf/core/calling_convention.hpp) | Calling convention macros |
 | `rgf/config/config.hpp` | [`integrations/fc3/settings.hpp`](../include/integrations/fc3/settings.hpp) | `integrations::fc3::settings` |
 | `rgf/menu/menu.hpp` | [`integrations/fc3/menu.hpp`](../include/integrations/fc3/menu.hpp) | `integrations::fc3::menu` |
-| `rgf/app/app.hpp` | [`integrations/fc3/session.hpp`](../include/integrations/fc3/session.hpp) | `rgf::app::Run` |
+| `rgf/app/app.hpp` | [`integrations/fc3/session.hpp`](../include/integrations/fc3/session.hpp) | `integrations::fc3::session::Run` |
+| `rgf/app/game.hpp` | [`integrations/fc3/game.hpp`](../include/integrations/fc3/game.hpp) | `integrations::fc3::session::Game` |
 | `rgf/aimbot/aimbot.hpp` | [`integrations/fc3/aimbot/aimbot.hpp`](../include/integrations/fc3/aimbot/aimbot.hpp) | `integrations::fc3::aimbot` |
 | `rgf/esp/esp.hpp` | [`integrations/fc3/esp/esp.hpp`](../include/integrations/fc3/esp/esp.hpp) | `integrations::fc3::esp` |
 | `rgf/esp/labelled_box.hpp` | [`rgf/ui/labelled_box.hpp`](../include/rgf/ui/labelled_box.hpp) | `rgf::ui::DrawLabelledBox` |
 | `rgf/render/overlay.hpp` | [`rgf/render/dxgi/overlay.hpp`](../include/rgf/render/dxgi/overlay.hpp) | `rgf::render::dxgi` |
 | `integrations/fc3/module.hpp` | [`integrations/fc3/diagnostics.hpp`](../include/integrations/fc3/diagnostics.hpp) | `integrations::fc3::Diagnostics` |
+
+The FC3 settings, menu, session, aimbot, and ESP namespaces have moved even for clients already using the new headers. `ScopedHooks`, `DetourGuard`, and logging stay in `rgf::app`.
 
 Use `rgf::ui::DrawLabelledBox` in place of `rgf::esp::DrawLabelledBox`. Qualify `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay` with `rgf::render::dxgi`.
 

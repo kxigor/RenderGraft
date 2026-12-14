@@ -3,11 +3,11 @@
 #include <atomic>
 #include <exception>
 #include <expected>
+#include <integrations/fc3/game.hpp>
 #include <integrations/fc3/menu.hpp>
 #include <integrations/fc3/session.hpp>
 #include <integrations/fc3/settings.hpp>
 #include <rgf/app/detour_guard.hpp>
-#include <rgf/app/game.hpp>
 #include <rgf/app/log.hpp>
 #include <rgf/app/scoped_hooks.hpp>
 #include <rgf/hook/hook.hpp>
@@ -22,7 +22,7 @@
 
 #include "internal/fault_logger.hpp"
 
-namespace rgf::app {
+namespace integrations::fc3::session {
 
 namespace {
 
@@ -35,7 +35,7 @@ constexpr int kWindowPollTicks{200};
 }
 
 [[nodiscard]] HANDLE UnloadEvent() noexcept {
-  static const win::ScopedHandle kEvent{CreateEventW(
+  static const rgf::win::ScopedHandle kEvent{CreateEventW(
       /*lpEventAttributes = */ nullptr,
       /*bManualReset      = */ TRUE,
       /*bInitialState     = */ FALSE,
@@ -51,7 +51,7 @@ constexpr int kWindowPollTicks{200};
 
 class InputBinding {
  public:
-  explicit InputBinding(const hook::Hook& hook) noexcept {
+  explicit InputBinding(const rgf::hook::Hook& hook) noexcept {
     OriginalWndProc() = hook.Original<WNDPROC>();
   }
 
@@ -66,9 +66,9 @@ class InputBinding {
 
 LRESULT __stdcall WndProcDetour(HWND window, UINT message, WPARAM wParam,
                                 LPARAM lParam) {
-  const DetourGuard kInside{};
+  const rgf::app::DetourGuard kInside{};
 
-  if (integrations::fc3::menu::HandleMessage(window, message, wParam, lParam)) {
+  if (menu::HandleMessage(window, message, wParam, lParam)) {
     return TRUE;
   }
 
@@ -86,7 +86,7 @@ LRESULT __stdcall WndProcDetour(HWND window, UINT message, WPARAM wParam,
 }
 
 void DrawOverlay() noexcept {
-  integrations::fc3::menu::Draw();
+  menu::Draw();
 
   Game* game{CurrentGame().load()};
   if (game != nullptr) {
@@ -96,24 +96,24 @@ void DrawOverlay() noexcept {
 
 HRESULT __stdcall PresentDetour(IDXGISwapChain* swapChain, UINT syncInterval,
                                 UINT flags) {
-  const DetourGuard kInside{};
+  const rgf::app::DetourGuard kInside{};
 
   const std::expected<void, std::error_code> kDrawn{
-      render::dxgi::DrawOverlayFrame(swapChain, &DrawOverlay)};
+      rgf::render::dxgi::DrawOverlayFrame(swapChain, &DrawOverlay)};
   if (!kDrawn) {
     static bool reported{false};
     if (!reported) {
       reported = true;
-      LogFailure("drawing the overlay", kDrawn.error());
+      rgf::app::LogFailure("drawing the overlay", kDrawn.error());
     }
   }
 
-  if (integrations::fc3::settings::Current().unloadRequested) {
+  if (settings::Current().unloadRequested) {
     SetEvent(
         /*hEvent = */ UnloadEvent());
   }
 
-  render::dxgi::PresentFn original{render::dxgi::OriginalPresent()};
+  rgf::render::dxgi::PresentFn original{rgf::render::dxgi::OriginalPresent()};
   if (original == nullptr) {
     return E_FAIL;
   }
@@ -122,26 +122,26 @@ HRESULT __stdcall PresentDetour(IDXGISwapChain* swapChain, UINT syncInterval,
 }
 
 void LogAttached(const Game& game) {
-  Logf("[rgf] attached to %s\n", game.Name());
+  rgf::app::Logf("[rgf] attached to %s\n", game.Name());
 }
 
-void LogTable(const hook::Vtable& table) {
-  Logf("[rgf] vtable at %p, Present at %p\n",
-       static_cast<const void*>(table.Get()),
-       table.At(render::dxgi::kPresentSlot));
+void LogTable(const rgf::hook::Vtable& table) {
+  rgf::app::Logf("[rgf] vtable at %p, Present at %p\n",
+                 static_cast<const void*>(table.Get()),
+                 table.At(rgf::render::dxgi::kPresentSlot));
 }
 
 void RunUntilUnload() {
-  Log("[rgf] running\n");
+  rgf::app::Log("[rgf] running\n");
   WaitForSingleObject(
       /*hHandle        = */ UnloadEvent(),
       /*dwMilliseconds = */ INFINITE);
-  Log("[rgf] unload requested\n");
+  rgf::app::Log("[rgf] unload requested\n");
 }
 
 [[nodiscard]] HWND WaitForOverlayWindow() noexcept {
   for (int tick{0}; tick < kWindowPollTicks; ++tick) {
-    HWND window{render::dxgi::OverlayWindow()};
+    HWND window{rgf::render::dxgi::OverlayWindow()};
     if (window != nullptr) {
       return window;
     }
@@ -152,29 +152,29 @@ void RunUntilUnload() {
   return nullptr;
 }
 
-void AddInputHook(ScopedHooks& hooks) {
+void AddInputHook(rgf::app::ScopedHooks& hooks) {
   HWND window{WaitForOverlayWindow()};
   if (window == nullptr) {
-    Log("[rgf] no overlay window, input not hooked\n");
+    rgf::app::Log("[rgf] no overlay window, input not hooked\n");
     return;
   }
 
-  hooks.Add<InputBinding>(hook::WndProcHook::CreateDynamic(window),
+  hooks.Add<InputBinding>(rgf::hook::WndProcHook::CreateDynamic(window),
                           &WndProcDetour, "input");
 }
 
 void RunSession(Game& game) {
-  const std::expected<hook::Vtable, std::error_code> kTable{
-      render::dxgi::ProbeSwapChainVtable()};
+  const std::expected<rgf::hook::Vtable, std::error_code> kTable{
+      rgf::render::dxgi::ProbeSwapChainVtable()};
   if (!kTable) {
-    LogFailure("probing the swap chain vtable", kTable.error());
+    rgf::app::LogFailure("probing the swap chain vtable", kTable.error());
     return;
   }
   LogTable(*kTable);
 
-  ScopedHooks hooks;
-  if (!hooks.Add<render::dxgi::PresentBinding>(
-          hook::VmtHook::Create(*kTable, render::dxgi::kPresentSlot),
+  rgf::app::ScopedHooks hooks;
+  if (!hooks.Add<rgf::render::dxgi::PresentBinding>(
+          rgf::hook::VmtHook::Create(*kTable, rgf::render::dxgi::kPresentSlot),
           &PresentDetour, "Present")) {
     return;
   }
@@ -196,16 +196,16 @@ void Run(Game& game) noexcept {
     try {
       RunSession(game);
     } catch (const std::exception& error) {
-      Logf("[rgf] session failed: %s\n", error.what());
+      rgf::app::Logf("[rgf] session failed: %s\n", error.what());
     } catch (...) {
-      Log("[rgf] session failed with an unknown exception\n");
+      rgf::app::Log("[rgf] session failed with an unknown exception\n");
     }
   }
 
-  WaitForDetours();
+  rgf::app::WaitForDetours();
   CurrentGame().store(nullptr);
-  render::dxgi::ShutdownOverlay();
-  Log("[rgf] session stopped\n");
+  rgf::render::dxgi::ShutdownOverlay();
+  rgf::app::Log("[rgf] session stopped\n");
 }
 
-}  // namespace rgf::app
+}  // namespace integrations::fc3::session

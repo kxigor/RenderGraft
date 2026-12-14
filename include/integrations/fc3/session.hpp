@@ -1,9 +1,9 @@
 #pragma once
 
-namespace rgf::app {
+namespace integrations::fc3::session {
 
 class Game;
 
 void Run(Game& game) noexcept;
 
-}  // namespace rgf::app
+}  // namespace integrations::fc3::session

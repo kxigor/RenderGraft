@@ -1,6 +1,6 @@
 #pragma once
 
-namespace rgf::app {
+namespace integrations::fc3::session {
 
 class FaultLogger {
  public:
@@ -15,4 +15,4 @@ class FaultLogger {
   ~FaultLogger();
 };
 
-}  // namespace rgf::app
+}  // namespace integrations::fc3::session
