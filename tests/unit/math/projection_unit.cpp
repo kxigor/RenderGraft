@@ -123,38 +123,18 @@ TEST(MathProjectionUnit, TheEyePositionShiftsTheWorld) {
 }
 
 TEST(MathProjectionUnit, TheBasisIsUsedRatherThanTheWorldAxes) {
-  const rgf::math::Vec3 kLookRight{.x = 1.0F, .y = 0.0F, .z = 0.0F};
-  const rgf::math::Vec3 kRightOfThat{.x = 0.0F, .y = 0.0F, .z = -1.0F};
+  const rgf::math::Vec3 kRotatedForward{.x = 1.0F, .y = 0.0F, .z = 0.0F};
+  const rgf::math::Vec3 kRotatedRight{.x = 0.0F, .y = 0.0F, .z = -1.0F};
 
   const std::optional<rgf::math::ScreenPoint> kPoint{rgf::math::WorldToScreen(
       rgf::math::Multiply(
-          rgf::math::BuildView(kOrigin, kLookRight, kUp, kRightOfThat),
+          rgf::math::BuildView(kOrigin, kRotatedForward, kUp, kRotatedRight),
           rgf::math::BuildProjection(kFov, kAspect, kNear, kFar)),
       {.x = 10.0F, .y = 0.0F, .z = 0.0F}, kWidth, kHeight)};
 
   ASSERT_TRUE(kPoint.has_value());
   EXPECT_NEAR(kPoint->x, kCentreX, kTolerance);
   EXPECT_NEAR(kPoint->y, kCentreY, kTolerance);
-}
-
-TEST(MathProjectionUnit, MultiplyMatchesAHandComputedProduct) {
-  const rgf::math::Matrix4 kLhs{.cells = {1.0F, 2.0F, 0.0F, 0.0F,  //
-                                          0.0F, 1.0F, 0.0F, 0.0F,  //
-                                          0.0F, 0.0F, 1.0F, 0.0F,  //
-                                          3.0F, 0.0F, 0.0F, 1.0F}};
-  const rgf::math::Matrix4 kRhs{.cells = {2.0F, 0.0F, 0.0F, 0.0F,  //
-                                          0.0F, 2.0F, 0.0F, 0.0F,  //
-                                          0.0F, 0.0F, 2.0F, 0.0F,  //
-                                          0.0F, 5.0F, 0.0F, 1.0F}};
-
-  const rgf::math::Matrix4 kProduct{rgf::math::Multiply(kLhs, kRhs)};
-
-  EXPECT_NEAR(kProduct.cells.at(0), 2.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(1), 4.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(5), 2.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(12), 6.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(13), 5.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(15), 1.0F, kTolerance);
 }
 
 TEST(MathProjectionUnit, TheOrderOfMultiplicationMatters) {

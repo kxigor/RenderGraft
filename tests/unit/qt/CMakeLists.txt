@@ -5,4 +5,5 @@ add_gtest(qt_unit
     widget_paint_engine_unit.cpp
     widget_updater_unit.cpp
   LIBRARIES rgf::qt rgf::core
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
 )

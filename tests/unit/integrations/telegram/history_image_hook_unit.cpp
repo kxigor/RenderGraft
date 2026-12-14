@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "internal/build.hpp"
+#include "probe_device.hpp"
 
 namespace {
 
@@ -27,7 +28,10 @@ namespace qt = rgf::qt::internal;
 namespace telegram = rgf::integrations::telegram::internal;
 using rgf::integrations::telegram::HistoryImageHook;
 using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
-using DeviceTable = std::array<void*, qt::kPaintDeviceRedirectedSlot + 1>;
+using rgf::test::telegram::DeviceTable;
+using rgf::test::telegram::MakeDeviceTable;
+using rgf::test::telegram::ProbeDevice;
+using rgf::test::telegram::UnusedVirtual;
 
 constexpr SIZE_T kPageSize{4096};
 constexpr qt::RectF kBounds{
@@ -88,8 +92,6 @@ void FillColor(qt::PaintEngine* engine, const qt::RectF& rectangle,
   probe.events.push_back(Event::Fill);
 }
 
-void UnusedVirtual() {}
-
 [[nodiscard]] RasterTable MakeRasterTable() {
   RasterTable table{};
   table.fill(rgf::core::PointerCast<void*>(&UnusedVirtual));
@@ -99,37 +101,12 @@ void UnusedVirtual() {}
   return table;
 }
 
-struct ProbeDevice {
-  qt::PaintDevice device;
-  qt::PaintDevice* redirected{};
-  qt::PaintEngine* engine{};
-  mutable unsigned int redirectCalls{};
-  mutable unsigned int engineCalls{};
-};
-
 [[nodiscard]] qt::PaintDevice* RedirectedDevice(const qt::PaintDevice* device,
                                                 qt::Point* offset) {
   const auto* kProbe{rgf::core::PointerCast<const ProbeDevice*>(device)};
   ++kProbe->redirectCalls;
   EXPECT_EQ(offset, nullptr);
   return kProbe->redirected;
-}
-
-[[nodiscard]] qt::PaintEngine* DevicePaintEngine(
-    const qt::PaintDevice* device) {
-  const auto* kProbe{rgf::core::PointerCast<const ProbeDevice*>(device)};
-  ++kProbe->engineCalls;
-  return kProbe->engine;
-}
-
-[[nodiscard]] DeviceTable MakeDeviceTable() {
-  DeviceTable table{};
-  table.fill(rgf::core::PointerCast<void*>(&UnusedVirtual));
-  table[qt::kPaintDeviceRedirectedSlot] =
-      rgf::core::PointerCast<void*>(&RedirectedDevice);
-  table[qt::kPaintDevicePaintEngineSlot] =
-      rgf::core::PointerCast<void*>(&DevicePaintEngine);
-  return table;
 }
 
 struct PaintState {
@@ -270,7 +247,7 @@ class HistoryImageHookUnit : public ::testing::Test {
   void** otherTable{nullptr};
   RasterTable rasterTable{MakeRasterTable()};
   ProbeEngine engine{rasterTable.data() + 1};
-  DeviceTable deviceTable{MakeDeviceTable()};
+  DeviceTable deviceTable{MakeDeviceTable(&RedirectedDevice)};
   ProbeDevice backing{.device = {.vtable = deviceTable.data()},
                       .engine = &engine};
   PaintState paint{.engine = &engine};
