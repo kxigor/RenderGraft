@@ -3,6 +3,7 @@
 #include <bit>
 #include <cstdint>
 #include <rgf/core/cast.hpp>
+#include <rgf/qt/internal/widget_layout.hpp>
 #include <rgf/qt/widget_updater.hpp>
 #include <rgf/win/window.hpp>
 #include <span>

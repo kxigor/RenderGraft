@@ -1,6 +1,7 @@
 #pragma once
 
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/qt/drawing_types.hpp>
+#include <rgf/qt/internal/paint_api.hpp>
 
 namespace rgf::qt {
 
@@ -17,8 +18,7 @@ class RasterCanvas {
 
   ~RasterCanvas() = default;
 
-  void FillRect(const internal::RectF& rectangle,
-                const internal::Color& color) const noexcept;
+  void FillRect(const RectF& rectangle, const Color& color) const noexcept;
 
  private:
   friend class RasterTextHook;
