@@ -2,10 +2,15 @@
 
 #include <cstdint>
 #include <expected>
-#include <rgf/integrations/telegram/internal/message.hpp>
 #include <system_error>
 
 namespace rgf::integrations::telegram {
+
+namespace internal {
+
+struct Message;
+
+}  // namespace internal
 
 class MessageInfo {
  public:

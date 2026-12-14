@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/qt/internal/paint_api.hpp>
 
 namespace rgf::integrations::telegram::internal {
 
