@@ -1,8 +1,9 @@
 #pragma once
 
 #include <optional>
-#include <rgf/integrations/talos/internal/layout.hpp>
+#include <rgf/integrations/talos/internal/camera.hpp>
 #include <rgf/math/matrix4.hpp>
+#include <rgf/math/vec3.hpp>
 
 namespace rgf::integrations::talos {
 

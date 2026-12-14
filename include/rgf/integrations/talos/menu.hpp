@@ -5,7 +5,7 @@
 #include <array>
 #include <expected>
 #include <mutex>
-#include <rgf/integrations/talos/internal/layout.hpp>
+#include <rgf/integrations/talos/internal/input.hpp>
 #include <rgf/integrations/talos/settings.hpp>
 #include <rgf/math/screen_types.hpp>
 #include <system_error>
