@@ -90,7 +90,7 @@ include(cmake/ProjectTargets.cmake)
 add_subdirectory(src/rgf)
 
 if(RGF_BUILD_DLL)
-  add_subdirectory(dll)        # one shim per title; today only aimbot_fc3.dll
+  add_subdirectory(dll)
 endif()
 
 if(RGF_BUILD_INJECTOR)
