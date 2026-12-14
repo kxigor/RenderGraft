@@ -7,7 +7,7 @@
 #include <rgf/esp/internal/panel.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/math/angle.hpp>
-#include <rgf/render/overlay.hpp>
+#include <rgf/render/dxgi/overlay.hpp>
 
 namespace rgf::esp {
 
@@ -101,7 +101,7 @@ void ShowChain(const integrations::fc3::Diagnostics& report,
   ShowAddress("block", report.viewportBlock);
   ImGui::Text("%-18s %d x %d  (not used)", "game render", report.viewportWidth,
               report.viewportHeight);
-  const render::SurfaceSize kBackBuffer{render::BackBufferSize()};
+  const render::dxgi::SurfaceSize kBackBuffer{render::dxgi::BackBufferSize()};
   ImGui::Text("%-18s %u x %u", "back buffer", kBackBuffer.width,
               kBackBuffer.height);
   ImGui::Text("%-18s %.0f x %.0f  (used)", "imgui display",

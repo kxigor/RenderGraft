@@ -12,6 +12,8 @@
 #include <rgf/render/vulkan/overlay.hpp>
 #include <utility>
 
+#include "internal/gui_context.hpp"
+
 namespace rgf::render::vulkan {
 namespace {
 
@@ -29,25 +31,6 @@ void RecordResult(VkResult result) noexcept {
 PFN_vkVoidFunction LoadFunction(const char* name, void* userData) {
   return static_cast<Device*>(userData)->Function(name);
 }
-
-class GuiBinding {
- public:
-  GuiBinding() noexcept : kPrevious_{ImGui::GetCurrentContext()} {}
-  GuiBinding(const GuiBinding&) = delete;
-  GuiBinding& operator=(const GuiBinding&) = delete;
-  GuiBinding(GuiBinding&&) = delete;
-  GuiBinding& operator=(GuiBinding&&) = delete;
-  ~GuiBinding() { ImGui::SetCurrentContext(kPrevious_); }
-
- private:
-  ImGuiContext* const kPrevious_;
-};
-
-struct GuiDeleter {
-  void operator()(ImGuiContext* context) const noexcept {
-    ImGui::DestroyContext(context);
-  }
-};
 
 [[nodiscard]] bool SameSurface(const SurfaceInfo& first,
                                const SurfaceInfo& second) noexcept {
@@ -81,17 +64,11 @@ class Overlay::Binding {
       return std::unexpected{std::make_error_code(std::errc::not_supported)};
     }
     frames_ = std::make_unique<Frames>(std::move(*frames));
-    const GuiBinding kGui{};
-    IMGUI_CHECKVERSION();
-    gui_.reset(ImGui::CreateContext());
-    if (!gui_) {
-      return std::unexpected{
-          std::make_error_code(std::errc::not_enough_memory)};
+    const internal::GuiBinding kGui{};
+    const auto kInitialized{internal::InitializeGui(gui_)};
+    if (!kInitialized) {
+      return kInitialized;
     }
-    ImGui::SetCurrentContext(gui_.get());
-    ImGui::GetIO().IniFilename = nullptr;
-    ImGui::GetIO().LogFilename = nullptr;
-    ImGui::StyleColorsDark();
     const auto kRenderer{InitializeRenderer(surface)};
     if (!kRenderer) {
       return kRenderer;
@@ -142,15 +119,14 @@ class Overlay::Binding {
         return std::unexpected{kInitialized.error()};
       }
     }
-    const GuiBinding kGui{};
-    ImGui::SetCurrentContext(gui_.get());
+    const internal::GuiBinding kGui{gui_};
     BackendResult() = VK_SUCCESS;
-    Prepare();
+    internal::PrepareGuiFrame(
+        ImVec2{static_cast<float>(surface_.extent.width),
+               static_cast<float>(surface_.extent.height)},
+        previous_);
     ImGui_ImplVulkan_NewFrame();
-    onInput();
-    ImGui::NewFrame();
-    onFrame();
-    ImGui::Render();
+    internal::RenderGuiFrame(onInput, onFrame);
     ImDrawData& draw{*ImGui::GetDrawData()};
     if (draw.TotalVtxCount == 0) {
       return std::nullopt;
@@ -176,8 +152,7 @@ class Overlay::Binding {
       if (!kWait) {
         return kWait;
       }
-      const GuiBinding kGui{};
-      ImGui::SetCurrentContext(gui_.get());
+      const internal::GuiBinding kGui{gui_};
       if (ready_) {
         BackendResult() = VK_SUCCESS;
         ImGui_ImplVulkan_Shutdown();
@@ -201,23 +176,9 @@ class Overlay::Binding {
   }
 
  private:
-  void Prepare() noexcept {
-    constexpr float kMinimumDelta{0.001F};
-    constexpr float kMaximumDelta{0.25F};
-    const auto kNow{std::chrono::steady_clock::now()};
-    const float kElapsed{
-        std::chrono::duration<float>{kNow - previous_}.count()};
-    previous_ = kNow;
-    ImGuiIO& inputOutput{ImGui::GetIO()};
-    inputOutput.DisplaySize =
-        ImVec2{static_cast<float>(surface_.extent.width),
-               static_cast<float>(surface_.extent.height)};
-    inputOutput.DeltaTime = std::clamp(kElapsed, kMinimumDelta, kMaximumDelta);
-  }
-
   Device device_;
   std::unique_ptr<Frames> frames_;
-  std::unique_ptr<ImGuiContext, GuiDeleter> gui_;
+  internal::GuiContext gui_;
   SurfaceInfo surface_{};
   std::chrono::steady_clock::time_point previous_{
       std::chrono::steady_clock::now()};

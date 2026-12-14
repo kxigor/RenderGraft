@@ -10,11 +10,10 @@
 #include <expected>
 #include <rgf/core/cast.hpp>
 #include <rgf/render/dxgi/overlay.hpp>
-#include <rgf/render/overlay.hpp>
 #include <rgf/win/com_ptr.hpp>
 #include <system_error>
 
-namespace rgf::render {
+namespace rgf::render::dxgi {
 
 namespace {
 
@@ -182,10 +181,6 @@ void ShutdownOverlay() noexcept {
   overlay.device.Reset();
   overlay.window = nullptr;
 }
-
-}  // namespace rgf::render
-
-namespace rgf::render::dxgi {
 
 std::expected<void, std::error_code> DrawOverlayFrame(
     IDXGISwapChain* swapChain, FrameCallback onFrame) noexcept {
