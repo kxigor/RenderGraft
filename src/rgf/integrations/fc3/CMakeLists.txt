@@ -7,7 +7,10 @@ if(NOT WIN32)
   return()
 endif()
 
-add_library(rgf_menu STATIC menu.cpp)
+add_library(rgf_menu STATIC
+  menu/input.cpp
+  menu/view.cpp
+)
 add_library(rgf::integrations::fc3::menu ALIAS rgf_menu)
 add_library(rgf::menu ALIAS rgf_menu)
 target_link_libraries(rgf_menu PRIVATE
