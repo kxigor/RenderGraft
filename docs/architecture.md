@@ -4,7 +4,7 @@ The working adapters run inside the application whose rendering they customize. 
 
 ## Modules
 
-| Responsibility | Modules | Use in the current examples |
+| Responsibility | CMake targets | Use in the current examples |
 | --- | --- | --- |
 | Shared C++ utilities | `rgf::core` | Provide pointer conversions, error categories, and [calling conventions](../include/rgf/core/calling_convention.hpp) as headers. |
 | Windows resources and process access | `rgf::win`, `rgf::remote`, `rgf::process` | Manage Win32 and COM resources, find the target process, load an adapter, and read module data. |
@@ -21,7 +21,14 @@ The working adapters run inside the application whose rendering they customize. 
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
 | Far Cry 3 features and controls | `rgf::integrations::fc3::esp`, `rgf::integrations::fc3::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Group the single-player example's geometry, drawing, diagnostics, and settings. |
 
-CMake target aliases and C++ namespaces use the `rgf` prefix. Their names can differ when an existing C++ API belongs to a more specific target. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/rgf/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
+Shared libraries live under [include/rgf](../include/rgf) and [src/rgf](../src/rgf). Each adapter has [public headers](../include/integrations), an [implementation](../src/integrations), and [unit tests](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
+
+Shared code uses the `rgf` namespace. Adapters use `integrations::<adapter>`, with a few [legacy FC3 APIs](#compatibility) under `rgf`. CMake target aliases keep the `rgf::` prefix for both groups.
+
+| Example | Header | C++ namespace | CMake target |
+| --- | --- | --- | --- |
+| Shared math | [`<rgf/math/vec3.hpp>`](../include/rgf/math/vec3.hpp) | `rgf::math` | `rgf::math` |
+| Doom 3 | [`<integrations/doom3/doom3.hpp>`](../include/integrations/doom3/doom3.hpp) | `integrations::doom3` | `rgf::integrations::doom3` |
 
 ## Session lifetime
 
@@ -41,13 +48,17 @@ The [shared application support library](../src/rgf/app/CMakeLists.txt) depends 
 
 ### Far Cry 3
 
-The [DLL directory](../dll/fc3) contains the entry point and the rules for the final binary. The [adapter](../src/rgf/integrations/fc3/adapter.cpp) owns the only [implementation](../src/rgf/integrations/fc3/adapter/farcry3.hpp) of [`rgf::app::Game`](../include/rgf/app/game.hpp). Its local game object lives for the duration of [`rgf::app::Run(Game&)`](../include/rgf/integrations/fc3/session.hpp). The [session](../src/rgf/integrations/fc3/session.cpp) knows the interface and owns the Direct3D session resources.
+The [DLL directory](../dll/fc3) contains the entry point and the rules for the final binary. The [adapter](../src/integrations/fc3/adapter.cpp) owns the only [implementation](../src/integrations/fc3/adapter/farcry3.hpp) of [`rgf::app::Game`](../include/rgf/app/game.hpp). Its local game object lives for the duration of [`rgf::app::Run(Game&)`](../include/integrations/fc3/session.hpp). The [session](../src/integrations/fc3/session.cpp) knows the interface and owns the Direct3D session resources.
 
-The [CMake rules](../src/rgf/integrations/fc3/CMakeLists.txt) build the adapter as an object library only when `RGF_BUILD_DLL` is enabled on Windows. The model, drawing code, and settings remain independent of that target. The [palette tests](../tests/unit/integrations/fc3/colour_unit.cpp) use the same compiled palette as the drawing library without linking the renderer.
+The [CMake rules](../src/integrations/fc3/CMakeLists.txt) build the adapter as an object library only when `RGF_BUILD_DLL` is enabled on Windows. The model, drawing code, and settings remain independent of that target. The [palette tests](../tests/unit/integrations/fc3/colour_unit.cpp) use the same compiled palette as the drawing library without linking the renderer.
 
-The [settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu header](../include/rgf/integrations/fc3/menu.hpp) exposes both [drawing](../src/rgf/integrations/fc3/menu/view.cpp) and [Win32 message handling](../src/rgf/integrations/fc3/menu/input.cpp). The [drawing declaration](../include/rgf/integrations/fc3/menu/view.hpp) has no Windows includes.
+The [settings](../include/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu header](../include/integrations/fc3/menu.hpp) exposes both [drawing](../src/integrations/fc3/menu/view.cpp) and [Win32 message handling](../src/integrations/fc3/menu/input.cpp). The [drawing declaration](../include/integrations/fc3/menu/view.hpp) has no Windows includes.
 
 ### Compatibility
+
+To update existing adapter clients, drop the leading `rgf/` from integration includes and the leading `rgf::` from integration namespaces. Rebuild clients to pick up the new C++ symbol names. Keep existing CMake target names. The FC3 error category now reports `integrations::fc3`.
+
+The following legacy APIs keep their C++ names and forwarding headers.
 
 | CMake target | C++ namespace | Previous target alias | Previous header |
 | --- | --- | --- | --- |
@@ -58,7 +69,7 @@ The [settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](.
 | `rgf::integrations::fc3::esp` | `rgf::esp` | `rgf::esp` | [esp/esp.hpp](../include/rgf/esp/esp.hpp) |
 | `rgf::ui` | `rgf::ui` | `rgf::esp::draw` | [esp/labelled_box.hpp](../include/rgf/esp/labelled_box.hpp) |
 
-The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
+Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
 
 ### Compiler targets and calling conventions
 
@@ -76,15 +87,15 @@ Use `sizeof` for questions about pointer width. CMake checks the configured poin
 
 ### Header dependencies
 
-The [Far Cry 3 umbrella header](../include/rgf/integrations/fc3/fc3.hpp) still groups the model API. For a single type, include its own header. Code that previously included `fc3/internal/structs.hpp` directly can use [`camera_basis.hpp`](../include/rgf/integrations/fc3/camera_basis.hpp), [`entity_info.hpp`](../include/rgf/integrations/fc3/entity_info.hpp), [`pawn_info.hpp`](../include/rgf/integrations/fc3/pawn_info.hpp), or [`rejection.hpp`](../include/rgf/integrations/fc3/rejection.hpp).
+The [Far Cry 3 umbrella header](../include/integrations/fc3/fc3.hpp) still groups the model API. For a single type, include its own header. Code that previously included `fc3/internal/structs.hpp` directly can use [`camera_basis.hpp`](../include/integrations/fc3/camera_basis.hpp), [`entity_info.hpp`](../include/integrations/fc3/entity_info.hpp), [`pawn_info.hpp`](../include/integrations/fc3/pawn_info.hpp), or [`rejection.hpp`](../include/integrations/fc3/rejection.hpp).
 
-[`Diagnostics`](../include/rgf/integrations/fc3/diagnostics.hpp) and the [reach functions](../include/rgf/integrations/fc3/reach.hpp) have their own headers. The previous `module.hpp` and `trace.hpp` paths still expose these declarations.
+[`Diagnostics`](../include/integrations/fc3/diagnostics.hpp) and the [reach functions](../include/integrations/fc3/reach.hpp) have their own headers. Within `integrations/fc3`, `module.hpp` and `trace.hpp` still expose these declarations.
 
-The remaining [FC3 implementation headers](../src/rgf/integrations/fc3/internal) live beside their sources. The [tests](../tests/unit/integrations/fc3/CMakeLists.txt) that need them get a private include path to the FC3 directory. Linking the library does not add that path to a consumer's include directories.
+The [private FC3 headers](../src/integrations/fc3/internal) live in the adapter source tree. The [tests](../tests/unit/integrations/fc3/CMakeLists.txt) that need them get a private include path to the FC3 directory. Linking the library does not add that path to a consumer's include directories.
 
 For Qt drawing, [`drawing_types.hpp`](../include/rgf/qt/drawing_types.hpp) exposes `rgf::qt::PointF`, `RectF`, and `Color`. These names refer to the same types as the original names in `rgf::qt::internal`. [`RasterCanvas`](../include/rgf/qt/raster_canvas.hpp) uses those types without pulling in image or widget layouts. Each layout header keeps its size and offset checks beside the definitions.
 
-The [Doom 3 menu](../include/rgf/integrations/doom3/menu.hpp) and [Talos menu](../include/rgf/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/rgf/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/rgf/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
+The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../include/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
 
 ### Graphics dependencies
 
@@ -102,7 +113,7 @@ OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/open
 
 ### Shared UI and adapter responsibilities
 
-The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. Far Cry 3 owns its [frame drawing and diagnostic panels](../src/rgf/integrations/fc3/esp). The former `esp/internal` headers are private to this implementation.
+The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. Far Cry 3 owns its [frame drawing and diagnostic panels](../src/integrations/fc3/esp). The former `esp/internal` headers are private to this implementation.
 
 Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). Each adapter owns the title, controls, input handling, and response to the unload button.
 
