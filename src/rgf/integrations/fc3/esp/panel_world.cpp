@@ -4,7 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/module.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/render/dxgi/overlay.hpp>
 
@@ -56,8 +58,6 @@ void ShowCensus() {
   }
 }
 
-}  // namespace
-
 void ShowAddress(const char* label, std::uintptr_t value) {
   if (value == 0) {
     ImGui::Text("%-18s --", label);
@@ -72,11 +72,6 @@ void ShowAxis(const char* label, const math::Vec3& axis) {
               static_cast<double>(axis.z), static_cast<double>(axis.Length()));
 }
 
-void ShowVector(const char* label, const math::Vec3& value) {
-  ImGui::Text("%-14s %9.3f %9.3f %9.3f", label, static_cast<double>(value.x),
-              static_cast<double>(value.y), static_cast<double>(value.z));
-}
-
 void ShowPoint(const char* label,
                const std::optional<math::ScreenPoint>& point) {
   if (!point) {
@@ -86,6 +81,8 @@ void ShowPoint(const char* label,
   ImGui::Text("%-18s %8.1f %8.1f", label, static_cast<double>(point->x),
               static_cast<double>(point->y));
 }
+
+}  // namespace
 
 void ShowChain(const integrations::fc3::Diagnostics& report,
                const ImVec2& display) {

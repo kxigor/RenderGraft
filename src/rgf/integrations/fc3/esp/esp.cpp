@@ -2,14 +2,16 @@
 
 #include <expected>
 #include <optional>
+#include <rgf/integrations/fc3/camera.hpp>
 #include <rgf/integrations/fc3/esp/esp.hpp>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/module.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
+#include <rgf/math/projection.hpp>
+#include <rgf/math/screen.hpp>
 #include <system_error>
 
 #include "draw.hpp"
 #include "panel.hpp"
-#include "projection.hpp"
 
 namespace rgf::esp {
 

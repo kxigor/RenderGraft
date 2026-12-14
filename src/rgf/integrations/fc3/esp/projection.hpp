@@ -1,7 +1,7 @@
 #pragma once
 
 #include <optional>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/internal/structs.hpp>
 #include <rgf/math/matrix4.hpp>
 #include <rgf/math/projection.hpp>
 #include <rgf/math/screen.hpp>

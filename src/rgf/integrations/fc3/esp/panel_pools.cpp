@@ -4,7 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 
 #include "panel.hpp"
 #include "projection.hpp"

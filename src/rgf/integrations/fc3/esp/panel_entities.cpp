@@ -3,8 +3,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 
 #include "palette.hpp"
 #include "panel.hpp"
@@ -20,6 +20,11 @@ constexpr float kNearbyRange{25.0F};
 constexpr float kMinAimDistance{1.0F};
 
 constexpr std::int32_t kNoPawnField{-99};
+
+void ShowVector(const char* label, const math::Vec3& value) {
+  ImGui::Text("%-14s %9.3f %9.3f %9.3f", label, static_cast<double>(value.x),
+              static_cast<double>(value.y), static_cast<double>(value.z));
+}
 
 struct Nearby {
   const integrations::fc3::EntityInfo* entity{nullptr};

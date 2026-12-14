@@ -4,10 +4,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <optional>
-#include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
+#include <rgf/integrations/fc3/trace.hpp>
 #include <rgf/math/angle.hpp>
+#include <rgf/math/projection.hpp>
+#include <rgf/math/screen.hpp>
 
 #include "draw.hpp"
 #include "palette.hpp"
