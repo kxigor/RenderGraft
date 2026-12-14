@@ -133,6 +133,12 @@ Doom 3's native camera layout, AI classification, physics access, input state, a
 
 The [Vulkan API](../include/rgf/render/vulkan) exposes presentation, drawing, and errors. The [renderer](../src/rgf/render/vulkan) keeps its loader, device dispatch, and frame resources private. The [presentation types](../include/rgf/render/vulkan/presentation.hpp) describe the borrowed device, queue, swapchain, and current frame. They require only Vulkan and standard library headers. The backend owns the overlay resources. Its caller supplies the presentation frame and serializes queue access. The [Talos adapter](adapters/talos.md) provides the native function-table hooks, camera selection, object bounds, and input. How much core code a new adapter can reuse is the first [research hypothesis](research.md#hypotheses-and-measurements).
 
+### Adapter reports
+
+The [Doom 3](../src/integrations/doom3/internal/report.cpp) and [Talos](../src/integrations/talos/internal/report.cpp) sessions own their statistics. Each adapter formats its own records and sends them to the [shared log](../src/rgf/app/log.cpp), which appends entries.
+
+In Telegram, the [render probe](../src/integrations/telegram/render_probe.cpp) collects counters and errors. Its [report formatter](../src/integrations/telegram/internal/report.cpp) sends status text to the supplied callback. The [DLL diagnostics](../src/integrations/telegram/internal/diagnostics.cpp) combine this text with the application details and replace the previous report.
+
 ### Open questions
 
 Stream and file logging also remain an open design question, including how logger instances are created, who owns them, and how they report errors.

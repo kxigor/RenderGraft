@@ -3,8 +3,6 @@
 #include <array>
 #include <atomic>
 #include <chrono>
-#include <cstddef>
-#include <cstdio>
 #include <exception>
 #include <expected>
 #include <integrations/telegram/avatar_hook.hpp>
@@ -17,11 +15,12 @@
 #include <rgf/win/window.hpp>
 #include <rgf/win/window_dispatch.hpp>
 #include <stdexcept>
-#include <string>
 #include <system_error>
 #include <thread>
 #include <tuple>
 #include <utility>
+
+#include "internal/report.hpp"
 
 namespace integrations::telegram {
 
@@ -268,70 +267,41 @@ const char* RenderProbe::FailureStep() const noexcept {
 }
 
 void RenderProbe::Report() const noexcept {
-  constexpr std::size_t kReportChars{1024};
-  std::array<char, kReportChars> text{};
-  const auto kMetadataError{kRenderHook_->MetadataError()};
-  const auto kOwnerError{kAvatarHook_->OwnerError()};
-  const auto kPaintError{kAvatarHook_->PaintError()};
-  const int kLength{std::snprintf(
-      text.data(), text.size(),
-      "render_probe=completed\nprobe_content=sender_messages_and_avatars\n"
-      "gui_thread_id=%lu\n"
-      "message_draw_calls=%llu\nqt_text_calls=%llu\n"
-      "qt_image_calls=%llu\nmasked_text_calls=%llu\nmasked_image_calls=%llu\n"
-      "message_metadata_failures=%llu\nmessage_metadata_error=%d\n"
-      "message_metadata_error_category=%s\n"
-      "avatar_paint_calls=%llu\nhistory_paint_calls=%llu\navatar_image_calls=%"
-      "llu\nmasked_avatar_calls=%"
-      "llu\n"
-      "avatar_owner_failures=%llu\navatar_owner_error=%d\n"
-      "avatar_owner_error_category=%s\navatar_skipped_paints=%llu\n"
-      "avatar_paint_error=%d\navatar_paint_error_category=%s\nhooks_removed="
-      "true\n"
-      "repaint_requested=true\ndll_retained=false\n",
-      kAvatarHook_->GuiThreadId(),
-      static_cast<unsigned long long>(kRenderHook_->MessageCalls()),
-      static_cast<unsigned long long>(kRenderHook_->TextCalls()),
-      static_cast<unsigned long long>(kRenderHook_->ImageCalls()),
-      static_cast<unsigned long long>(kRenderHook_->MaskedTextCalls()),
-      static_cast<unsigned long long>(kRenderHook_->MaskedImageCalls()),
-      static_cast<unsigned long long>(kRenderHook_->MetadataFailures()),
-      kMetadataError.value(),
-      kMetadataError ? kMetadataError.category().name() : "none",
-      static_cast<unsigned long long>(kAvatarHook_->PaintCalls()),
-      static_cast<unsigned long long>(kAvatarHook_->HistoryPaintCalls()),
-      static_cast<unsigned long long>(kAvatarHook_->ImageCalls()),
-      static_cast<unsigned long long>(kAvatarHook_->MaskedCalls()),
-      static_cast<unsigned long long>(kAvatarHook_->OwnerFailures()),
-      kOwnerError.value(), kOwnerError ? kOwnerError.category().name() : "none",
-      static_cast<unsigned long long>(kAvatarHook_->SkippedPaints()),
-      kPaintError.value(),
-      kPaintError ? kPaintError.category().name() : "none")};
-  if (kLength > 0 && static_cast<std::size_t>(kLength) < text.size()) {
-    kReport_({text.data(), static_cast<std::size_t>(kLength)});
-  }
+  const internal::ProbeStats kStats{
+      .metadataError = kRenderHook_->MetadataError(),
+      .ownerError = kAvatarHook_->OwnerError(),
+      .paintError = kAvatarHook_->PaintError(),
+      .guiThreadId = kAvatarHook_->GuiThreadId(),
+      .messageCalls = kRenderHook_->MessageCalls(),
+      .textCalls = kRenderHook_->TextCalls(),
+      .imageCalls = kRenderHook_->ImageCalls(),
+      .maskedTextCalls = kRenderHook_->MaskedTextCalls(),
+      .maskedImageCalls = kRenderHook_->MaskedImageCalls(),
+      .metadataFailures = kRenderHook_->MetadataFailures(),
+      .avatarPaintCalls = kAvatarHook_->PaintCalls(),
+      .historyPaintCalls = kAvatarHook_->HistoryPaintCalls(),
+      .avatarImageCalls = kAvatarHook_->ImageCalls(),
+      .maskedAvatarCalls = kAvatarHook_->MaskedCalls(),
+      .ownerFailures = kAvatarHook_->OwnerFailures(),
+      .skippedPaints = kAvatarHook_->SkippedPaints(),
+  };
+  internal::ReportCompleted(kReport_, kStats);
 }
 
 void RenderProbe::ReportFailure(const std::error_code& error, const char* step,
                                 const std::error_code& cleanupError,
                                 bool retained) const {
-  std::string text{
-      std::string{"render_probe=failed\nstep="} + step +
-      "\nreason=" + error.message() + "\nhooks_removed=" +
-      (dispatchCompleted_ && kRenderHook_->IsDetached() &&
-               kAvatarHook_->IsDetached()
-           ? "true"
-           : "false") +
-      "\nrepaint_requested=" +
-      (dispatchCompleted_ && repaintRequested_ ? "true" : "false") +
-      "\ndll_retained=" + (retained ? "true" : "false") + "\n"};
-  if (dispatchCompleted_ && repaintError_ && repaintError_ != error) {
-    text += "repaint_reason=" + repaintError_.message() + "\n";
-  }
-  if (cleanupError) {
-    text += "cleanup_reason=" + cleanupError.message() + "\n";
-  }
-  kReport_(text);
+  const internal::ProbeFailure kFailure{
+      .step = step,
+      .error = error,
+      .hooksRemoved = dispatchCompleted_ && kRenderHook_->IsDetached() &&
+                      kAvatarHook_->IsDetached(),
+      .repaintRequested = dispatchCompleted_ && repaintRequested_,
+      .retained = retained,
+      .repaintError = dispatchCompleted_ ? repaintError_ : std::error_code{},
+      .cleanupError = cleanupError,
+  };
+  internal::ReportFailure(kReport_, kFailure);
 }
 
 class RetainedSession {
@@ -391,11 +361,8 @@ void RunProbe(std::unique_ptr<RenderProbe> probe, ReportCallback report) {
       FinishFailure(std::move(probe), kStarted.error(), kStep, cleanupError);
       return;
     }
-    report(
-        "render_probe=active\n"
-        "probe_content=sender_messages_and_avatars\n"
-        "duration_ms=15000\n");
     constexpr std::chrono::seconds kDuration{15};
+    internal::ReportActive(report, kDuration);
     std::this_thread::sleep_for(kDuration);
     const auto kStopped{probe->Stop()};
     if (!kStopped) {
@@ -424,8 +391,7 @@ void RunRenderProbe(MessageSenderFilter filter, ReportCallback report) {
   }
   auto probe{RenderProbe::Create(filter, report)};
   if (!probe) {
-    report(std::string{"render_probe=unavailable\nreason="} +
-           probe.error().message() + "\n");
+    internal::ReportUnavailable(report, probe.error());
     return;
   }
   RunProbe(std::move(*probe), report);
