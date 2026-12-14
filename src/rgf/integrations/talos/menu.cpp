@@ -7,6 +7,7 @@
 #include <limits>
 #include <rgf/integrations/talos/menu.hpp>
 #include <rgf/math/scale.hpp>
+#include <rgf/ui/menu.hpp>
 #include <rgf/win/error.hpp>
 
 namespace rgf::integrations::talos {
@@ -124,20 +125,14 @@ void Menu::Draw() noexcept {
   if (!open) {
     return;
   }
-  constexpr float kMenuWidth{360.0F};
-  constexpr float kMenuOffset{48.0F};
-  ImGui::SetNextWindowPos(ImVec2{kMenuOffset, kMenuOffset},
-                          ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowSize(ImVec2{kMenuWidth, 0.0F}, ImGuiCond_Always);
+  ui::SetNextMenuLayout();
   if (ImGui::Begin("RenderGraft | The Talos Principle", &open,
                    ImGuiWindowFlags_AlwaysAutoResize)) {
     bool esp{kSettings_.esp.load()};
     if (ImGui::Checkbox("Object ESP", &esp)) {
       kSettings_.esp.store(esp);
     }
-    ImGui::Separator();
-    ImGui::TextDisabled("Insert: menu   End: unload");
-    if (ImGui::Button("Unload DLL")) {
+    if (ui::DrawUnloadButton()) {
       kSettings_.unload.store(true);
     }
   }

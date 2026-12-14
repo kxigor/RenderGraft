@@ -1,5 +1,6 @@
 add_library(rgf_ui STATIC
   labelled_box.cpp
+  menu.cpp
 )
 add_library(rgf::ui ALIAS rgf_ui)
 add_library(rgf::esp::draw ALIAS rgf_ui)

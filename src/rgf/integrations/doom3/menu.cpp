@@ -6,6 +6,7 @@
 #include <limits>
 #include <rgf/integrations/doom3/menu.hpp>
 #include <rgf/math/scale.hpp>
+#include <rgf/ui/menu.hpp>
 
 namespace rgf::integrations::doom3 {
 namespace {
@@ -73,11 +74,7 @@ void Menu::Draw() noexcept {
   if (!open) {
     return;
   }
-  constexpr float kMenuWidth{360.0F};
-  constexpr float kMenuOffset{48.0F};
-  ImGui::SetNextWindowPos(ImVec2{kMenuOffset, kMenuOffset},
-                          ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowSize(ImVec2{kMenuWidth, 0.0F}, ImGuiCond_Always);
+  ui::SetNextMenuLayout();
   if (ImGui::Begin("RenderGraft | Doom 3", &open,
                    ImGuiWindowFlags_AlwaysAutoResize)) {
     bool esp{kSettings_.esp.load()};
@@ -87,9 +84,7 @@ void Menu::Draw() noexcept {
     ImGui::TextDisabled("Green: visible   Orange: occluded");
     ImGui::Separator();
     AimControls(kSettings_);
-    ImGui::Separator();
-    ImGui::TextDisabled("Insert: menu   End: unload");
-    if (ImGui::Button("Unload DLL")) {
+    if (ui::DrawUnloadButton()) {
       kSettings_.unload.store(true);
     }
   }
