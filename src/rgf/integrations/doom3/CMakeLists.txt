@@ -12,7 +12,7 @@ add_library(rgf::integrations::doom3 ALIAS rgf_integrations_doom3)
 
 target_link_libraries(rgf_integrations_doom3
   PUBLIC rgf::core rgf::hook rgf::math
-  PRIVATE rgf::app::support rgf::win rgf::process rgf::render
+  PRIVATE rgf::app::support rgf::win rgf::process rgf::render::opengl
           rgf::imgui::core rgf::ui
 )
 rgf_configure_library(rgf_integrations_doom3)
