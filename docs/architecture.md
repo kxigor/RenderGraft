@@ -1,46 +1,63 @@
 # Framework architecture
 
-The working adapters run inside the application whose rendering they customize. Telegram associates Qt paint operations with a message and its sender. Far Cry 3 places an overlay on a Direct3D 11 frame. Doom 3 combines its native render camera and entity bounds with an OpenGL overlay. They share Windows process, hook, and module-lifetime code. Each adapter owns its application's data layout.
+The working adapters run inside the application whose rendering they customize. Telegram associates Qt paint operations with a message and its sender. Far Cry 3 places an overlay on a Direct3D 11 frame. Doom 3 combines its native render camera and entity bounds with an OpenGL overlay. The Talos Principle draws object labels on Vulkan frames. They share Windows process, hook, and module-lifetime code. Each adapter owns its application's data layout.
 
 ## Modules
 
 | Responsibility | Modules | Use in the current examples |
 | --- | --- | --- |
+| Shared C++ utilities | `rgf::core` | Provide pointer conversions, error categories, and [calling conventions](../include/rgf/core/calling_convention.hpp) as headers. |
 | Windows resources and process access | `rgf::win`, `rgf::remote`, `rgf::process` | Manage Win32 and COM resources, find the target process, load an adapter, and read module data. |
 | Hook and DLL lifetime | `rgf::hook`, `rgf::module` | Manage hooks and reversible patches, run the session callback on a worker, and unload the DLL. |
 | Direct3D 11 graphics | `rgf::render`, `rgf::app`, `rgf::math` | Manage the game session and per-frame callback, project world coordinates onto the screen, and draw the overlay. |
 | OpenGL graphics | `rgf::render::opengl` within `rgf::render`, `rgf::imgui::opengl2` | Create the `SwapBuffers` hook, own a separate WGL context, and render ImGui while restoring the application's graphics state. |
 | Vulkan graphics | `rgf::render::vulkan`, `rgf::imgui::vulkan` | Borrow the application's Vulkan handles, draw into acquired swapchain images, and chain overlay submissions with presentation semaphores. |
-| Shared ESP drawing | `rgf::esp::draw` | Draw labelled screen rectangles using ImGui, independently of the application and graphics API. |
+| Shared UI | `rgf::ui` | Draw labelled rectangles and the shared menu controls with ImGui. |
 | Qt graphics | `rgf::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
-| Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::menu`, `rgf::config` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
+| Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
 
-The `rgf::*` names identify C++ namespaces and CMake target aliases. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
+CMake target aliases and C++ namespaces use the `rgf` prefix. Their names can differ when an existing C++ API belongs to a more specific target. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/rgf/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
 
 ## Session lifetime
 
 The launcher, DLL, and target process use the same architecture. Each launcher takes no arguments and looks for its DLL beside the executable. A successful load starts the adapter callback asynchronously.
 
-The DLL entry point hands the session to `rgf::module::DllEntry`. Its worker runs `OnAttach`. In the Far Cry 3 example, `app::Run` releases the session resources and returns to that callback. Once the callback has removed its hooks and its local objects have been destroyed, the worker unloads the DLL. An unexpected exception escaping the callback ends the worker and leaves the DLL loaded. [Module bootstrap](../src/module/entry.cpp)
+The DLL entry point hands the session to `rgf::module::DllEntry`. Its worker runs `OnAttach`. In the Far Cry 3 example, `app::Run` releases the session resources and returns to that callback. Once the callback has removed its hooks and its local objects have been destroyed, the worker unloads the DLL. An unexpected exception escaping the callback ends the worker and leaves the DLL loaded. [Module bootstrap](../src/rgf/module/entry.cpp)
 
-A `VmtHook` owns one table-slot hook. Move construction transfers ownership of an enabled hook. The type disables move assignment. A default-constructed hook has no original function, rejects setup and enable operations, and supports safe cleanup. `Enable` and `Disable` report errors that prevent a slot change. Once the slot changes, the operation reports success even if restoring page protection fails. [VMT hook implementation](../src/hook/vmt_hook.cpp)
+A `VmtHook` owns one table-slot hook. Move construction transfers ownership of an enabled hook. The type disables move assignment. A default-constructed hook has no original function, rejects setup and enable operations, and supports safe cleanup. `Enable` and `Disable` report errors that prevent a slot change. Once the slot changes, the operation reports success even if restoring page protection fails. [VMT hook implementation](../src/rgf/hook/vmt_hook.cpp)
 
-`InlineHook` builds an executable trampoline at creation and writes a five-byte jump when enabled. The x64 jump reaches the detour through a nearby stub. The decoder supports common x86 and x64 entry instructions, including relative calls, jumps, and x64 RIP-relative operands. Creation fails for unsupported encodings, such as VEX, EVEX, or loop branches, and for entries with insufficient patch space. [Inline hook implementation](../src/hook/inline_hook.cpp)
+`InlineHook` builds an executable trampoline at creation and writes a five-byte jump when enabled. The x64 jump reaches the detour through a nearby stub. The decoder supports common x86 and x64 entry instructions, including relative calls, jumps, and x64 RIP-relative operands. Creation fails for unsupported encodings, such as VEX, EVEX, or loop branches, and for entries with insufficient patch space. [Inline hook implementation](../src/rgf/hook/inline_hook.cpp)
 
 The hook pauses the other threads in its process snapshot during each patch. If a thread is paused inside the bytes being replaced, the operation leaves the entry untouched and reports that it is busy. Callers must coordinate any threads started during the update and let outstanding calls through the detour and trampoline finish before destroying the hook.
 
 ## Current boundaries
 
+The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend.
+
+| CMake target | C++ namespace | Previous target alias | Previous header |
+| --- | --- | --- | --- |
+| `rgf::integrations::fc3::settings` | `rgf::config` | `rgf::config` | [config/config.hpp](../include/rgf/config/config.hpp) |
+| `rgf::integrations::fc3::menu` | `rgf::menu` | `rgf::menu` | [menu/menu.hpp](../include/rgf/menu/menu.hpp) |
+| `rgf::ui` | `rgf::ui` | `rgf::esp::draw` | [esp/labelled_box.hpp](../include/rgf/esp/labelled_box.hpp) |
+
+The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
+
+The [frame callback](../include/rgf/render/frame.hpp) is a header-only contract shared by the Direct3D, OpenGL, and Vulkan renderers. It has no platform or graphics headers. Vulkan uses `rgf::render::frame` directly, so this dependency does not pull in the Direct3D or OpenGL implementation.
+
+The [ImGui targets](../third_party/CMakeLists.txt) separate the core library (`rgf::imgui::core`) from its Win32, Direct3D 11, OpenGL 2, and Vulkan backends. Code that only draws widgets or uses draw lists links the core. The `rgf::imgui` alias still provides the Win32 and Direct3D 11 combination for existing callers.
+
 The Direct3D 11 game session accepts an `rgf::app::Game` implementation and installs the graphics hook itself. Its overlay and aim-assist controls depend on Far Cry 3. Doom 3 owns its camera and game-draw hooks and uses the shared OpenGL backend. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
 
-OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/render/opengl](../src/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.
+OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/rgf/render/opengl](../src/rgf/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.
 
-The shared [labelled-box primitive](../include/rgf/esp/labelled_box.hpp) belongs to `rgf::esp::draw`. Its inputs are a screen rectangle, a label, and a color. It uses ImGui draw lists and has no game or graphics-backend dependency. The older `rgf::esp` frame orchestration still depends on Far Cry 3.
+The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. The `rgf::esp` frame orchestration still depends on Far Cry 3.
+
+Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). Each adapter owns the title, controls, input handling, and response to the unload button.
 
 Doom 3's native camera layout, AI classification, physics access, input state, and settings remain in `integrations/doom3`. Its game-draw hook captures a scene snapshot, and its OpenGL callback projects that snapshot and calls the shared drawing primitive. The addresses identifying the Steam game-draw entry belong to this adapter. The common `SwapBuffers` hook belongs to the graphics backend. See the [Doom 3 adapter](adapters/doom3.md).
 
-Vulkan components live in [include/rgf/render/vulkan](../include/rgf/render/vulkan) and [src/render/vulkan](../src/render/vulkan). The backend owns overlay resources and borrows the application's device, queue, and swapchain. Its caller supplies the presentation frame and serializes queue access. The [Talos adapter](adapters/talos.md) provides the native function-table hooks, camera selection, object bounds, and input. A Quake II RTX integration remains pending. How much core code a new adapter can reuse is the first [research hypothesis](research.md#hypotheses-and-measurements).
+Vulkan components live in [include/rgf/render/vulkan](../include/rgf/render/vulkan) and [src/rgf/render/vulkan](../src/rgf/render/vulkan). The [presentation types](../include/rgf/render/vulkan/presentation.hpp) describe the borrowed device, queue, swapchain, and current frame. They require only Vulkan and standard library headers. The backend owns the overlay resources. Its caller supplies the presentation frame and serializes queue access. The [Talos adapter](adapters/talos.md) provides the native function-table hooks, camera selection, object bounds, and input. A Quake II RTX integration remains pending. How much core code a new adapter can reuse is the first [research hypothesis](research.md#hypotheses-and-measurements).
 
 Stream and file logging also remain an open design question, including how logger instances are created, who owns them, and how they report errors.
 

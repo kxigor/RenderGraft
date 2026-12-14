@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
-#include <memory>
 #include <rgf/integrations/doom3/menu.hpp>
+#include <support/imgui_context.hpp>
 
 namespace {
 
@@ -11,14 +11,8 @@ using rgf::integrations::doom3::Settings;
 using rgf::integrations::doom3::internal::InputState;
 using rgf::integrations::doom3::internal::kInsertKey;
 
-struct GuiDeleter {
-  void operator()(ImGuiContext* context) const {
-    ImGui::DestroyContext(context);
-  }
-};
-
 TEST(Doom3Menu, TogglesOnPressAndClosesOnFocusLoss) {
-  const std::unique_ptr<ImGuiContext, GuiDeleter> kGui{ImGui::CreateContext()};
+  const auto kGui{rgf::test::CreateGuiContext()};
   constexpr ImVec2 kDisplay{640.0F, 480.0F};
   ImGui::GetIO().DisplaySize = kDisplay;
   Settings settings;

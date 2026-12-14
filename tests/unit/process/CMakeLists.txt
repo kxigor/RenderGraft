@@ -3,7 +3,7 @@ add_gtest(process_unit
     memory_unit.cpp
     reader_unit.cpp
     error_unit.cpp
-  LIBRARIES rgf::process rgf::math project_options project_sanitizers project_coverage
-  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/tests/unit
-  PROPERTIES TIMEOUT 30
+  LIBRARIES rgf::process rgf::math
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

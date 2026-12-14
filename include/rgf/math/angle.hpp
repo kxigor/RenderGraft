@@ -4,6 +4,7 @@
 #include <cmath>
 #include <compare>
 #include <numbers>
+#include <rgf/math/scale.hpp>
 #include <type_traits>
 
 namespace rgf::math {
@@ -11,7 +12,6 @@ namespace rgf::math {
 constexpr float kHalfTurn{std::numbers::pi_v<float>};
 constexpr float kFullTurn{2.0F * kHalfTurn};
 constexpr float kQuarterTurn{kHalfTurn / 2.0F};
-constexpr float kHalf{0.5F};
 constexpr float kDegreesPerHalfTurn{180.0F};
 
 struct Angle {

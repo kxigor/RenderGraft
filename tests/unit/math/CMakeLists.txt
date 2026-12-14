@@ -6,6 +6,6 @@ add_gtest(math_unit
     angle_unit.cpp
     scale_unit.cpp
     projection_unit.cpp
-  LIBRARIES rgf::math project_options project_sanitizers project_coverage
-  PROPERTIES TIMEOUT 30
+  LIBRARIES rgf::math
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

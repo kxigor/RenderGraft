@@ -1,0 +1,21 @@
+add_subdirectory(core)
+add_subdirectory(math)
+
+if(WIN32)
+  add_subdirectory(win)
+  add_subdirectory(module)
+  add_subdirectory(remote)
+  add_subdirectory(hook)
+  add_subdirectory(qt)
+  add_subdirectory(process)
+  add_subdirectory(ui)
+endif()
+
+add_subdirectory(integrations)
+
+if(WIN32)
+  add_subdirectory(aimbot)
+  add_subdirectory(render)
+  add_subdirectory(esp)
+  add_subdirectory(app)
+endif()

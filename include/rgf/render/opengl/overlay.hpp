@@ -4,7 +4,7 @@
 
 #include <expected>
 #include <memory>
-#include <rgf/render/overlay.hpp>
+#include <rgf/render/frame.hpp>
 #include <system_error>
 
 namespace rgf::render::opengl {

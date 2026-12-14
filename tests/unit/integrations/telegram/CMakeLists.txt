@@ -6,8 +6,7 @@ add_gtest(telegram_unit
     message_render_hook_unit.cpp
     raster_marker_unit.cpp
     render_target_unit.cpp
-  LIBRARIES
-    rgf::integrations::telegram project_options project_sanitizers project_coverage
-  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/src/integrations/telegram
-  PROPERTIES TIMEOUT 30
+  LIBRARIES rgf::integrations::telegram rgf::core
+  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/src/rgf/integrations/telegram
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

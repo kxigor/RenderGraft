@@ -1,0 +1,28 @@
+add_library(rgf_render_frame INTERFACE)
+add_library(rgf::render::frame ALIAS rgf_render_frame)
+rgf_configure_library(rgf_render_frame)
+
+add_library(rgf_render STATIC
+  dxgi/probe.cpp
+  dxgi/present_hook.cpp
+  dxgi/overlay.cpp
+  opengl/context.cpp
+  opengl/overlay.cpp
+  opengl/swap_hook.cpp
+)
+add_library(rgf::render ALIAS rgf_render)
+
+add_subdirectory(vulkan)
+
+# The hook objects are held by value in render's own headers, so rgf::hook is
+# part of its interface rather than an implementation detail.
+target_link_libraries(rgf_render PUBLIC rgf::render::frame rgf::hook)
+target_link_libraries(rgf_render PRIVATE rgf::win rgf::core)
+
+# D3D11CreateDeviceAndSwapChain lives in d3d11.dll; the probe is the only user.
+target_link_libraries(rgf_render PRIVATE d3d11 dxguid opengl32)
+
+target_link_libraries(rgf_render PRIVATE
+  rgf::imgui::win32 rgf::imgui::dx11 rgf::imgui::opengl2
+)
+rgf_configure_library(rgf_render)

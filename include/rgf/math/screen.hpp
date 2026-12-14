@@ -2,26 +2,15 @@
 
 #include <cmath>
 #include <optional>
-#include <rgf/math/angle.hpp>
 #include <rgf/math/matrix4.hpp>
+#include <rgf/math/scale.hpp>
+#include <rgf/math/screen_types.hpp>
 #include <rgf/math/vec3.hpp>
 
 namespace rgf::math {
 
 constexpr float kMinDepth{0.05F};
 constexpr float kFullAngle{2.0F};
-
-struct ScreenPoint {
-  float x{};
-  float y{};
-};
-
-struct ScreenRect {
-  float left{};
-  float top{};
-  float right{};
-  float bottom{};
-};
 
 [[nodiscard]] inline std::optional<ScreenPoint> WorldToScreen(
     const Matrix4& viewProjection, const Vec3& world, float width,

@@ -7,6 +7,7 @@
 #include <optional>
 #include <rgf/math/aabb.hpp>
 #include <rgf/math/matrix4.hpp>
+#include <rgf/math/scale.hpp>
 #include <rgf/math/screen.hpp>
 #include <rgf/math/vec3.hpp>
 

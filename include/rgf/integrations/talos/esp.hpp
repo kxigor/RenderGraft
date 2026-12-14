@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstddef>
-#include <rgf/integrations/talos/scene.hpp>
+#include <rgf/integrations/talos/scene_frame.hpp>
 
 namespace rgf::integrations::talos {
 

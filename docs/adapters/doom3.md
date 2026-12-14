@@ -12,7 +12,7 @@ The [public renderer view declaration](https://github.com/id-Software/DOOM-3/blo
 
 Projection uses both native FOV values and the view's 640 by 480 virtual viewport. Positive X is forward, positive Y is left, and positive Z is up in camera space. Box edges crossing the near plane are clipped before projection. The output scales to the current client surface, including stretched resolutions.
 
-`render/opengl/swap_hook` provides the reusable `SwapBuffers` hook factory. `render/opengl/overlay` owns a separate WGL rendering context and the ImGui OpenGL 2 backend. Every callback restores the application's WGL and ImGui contexts. Window focus is unchanged. The shared `esp/labelled_box` primitive draws screen rectangles and labels for any adapter using ImGui.
+`render/opengl/swap_hook` provides the reusable `SwapBuffers` hook factory. `render/opengl/overlay` owns a separate WGL rendering context and the ImGui OpenGL 2 backend. Every callback restores the application's WGL and ImGui contexts. Window focus is unchanged. The shared `ui/labelled_box` primitive draws screen rectangles and labels for any adapter using ImGui.
 
 Enemy ESP starts enabled. It shows names and health, with green boxes for visible enemies and orange boxes for enemies behind obstacles. Scene snapshots expire after 250 milliseconds when the game stops producing them.
 

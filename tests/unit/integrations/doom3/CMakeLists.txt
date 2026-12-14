@@ -3,6 +3,7 @@ add_gtest(doom3_unit
     aim_unit.cpp
     projection_unit.cpp
     menu_unit.cpp
-  LIBRARIES rgf::integrations::doom3 rgf::imgui project_options project_sanitizers project_coverage
-  PROPERTIES TIMEOUT 30
+  LIBRARIES rgf::integrations::doom3 rgf::imgui::core
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

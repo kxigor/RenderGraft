@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstddef>
-#include <rgf/integrations/doom3/scene.hpp>
+#include <rgf/integrations/doom3/scene_frame.hpp>
 
 namespace rgf::integrations::doom3 {
 

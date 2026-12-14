@@ -4,7 +4,7 @@
 #include <expected>
 #include <rgf/hook/vtable.hpp>
 #include <rgf/integrations/talos/internal/layout.hpp>
-#include <rgf/render/vulkan/overlay.hpp>
+#include <rgf/render/vulkan/presentation.hpp>
 #include <system_error>
 
 namespace rgf::integrations::talos {

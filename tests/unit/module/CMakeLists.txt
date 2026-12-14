@@ -4,9 +4,8 @@ function(add_module_probe target throws)
   add_library(${target} SHARED probe.cpp probe.def)
   set_target_properties(${target} PROPERTIES PREFIX "")
   target_compile_definitions(${target} PRIVATE RGF_MODULE_PROBE_THROWS=${throws})
-  target_link_libraries(${target} PRIVATE
-    rgf::module project_options project_sanitizers project_coverage
-  )
+  target_link_libraries(${target} PRIVATE rgf::module)
+  rgf_apply_project_options(${target})
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_link_options(${target} PRIVATE -Wl,--exclude-all-symbols)
     # A private static x86 DW2 unwinder conflicts with GTest's shared runtime.
@@ -23,8 +22,8 @@ add_module_probe(module_throw_probe 1)
 
 add_gtest(module_unit
   SOURCES entry_unit.cpp
-  LIBRARIES rgf::module project_options project_sanitizers project_coverage
-  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/tests/unit
+  LIBRARIES rgf::module
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
   COMPILE_DEFINITIONS
     RGF_MODULE_RETURN_PROBE_PATH=L\"$<TARGET_FILE:module_return_probe>\"
     RGF_MODULE_THROW_PROBE_PATH=L\"$<TARGET_FILE:module_throw_probe>\"

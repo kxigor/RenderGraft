@@ -1,12 +1,9 @@
 #pragma once
 
-#include <cstdint>
-#include <rgf/math/screen.hpp>
-#include <string_view>
+#include <rgf/ui/labelled_box.hpp>
 
 namespace rgf::esp {
 
-void DrawLabelledBox(const math::ScreenRect& rect, std::string_view label,
-                     std::uint32_t color) noexcept;
+using ui::DrawLabelledBox;
 
 }  // namespace rgf::esp

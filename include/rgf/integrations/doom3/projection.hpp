@@ -1,8 +1,8 @@
 #pragma once
 
 #include <optional>
-#include <rgf/integrations/doom3/scene.hpp>
-#include <rgf/math/screen.hpp>
+#include <rgf/integrations/doom3/scene_frame.hpp>
+#include <rgf/math/screen_types.hpp>
 
 namespace rgf::integrations::doom3 {
 

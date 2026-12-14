@@ -1,6 +1,6 @@
-#include <rgf/config/config.hpp>
 #include <rgf/hook/held_patch.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 
 #include "internal.hpp"
 
