@@ -60,6 +60,20 @@ The [settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](.
 
 The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
 
+### Compiler targets and calling conventions
+
+[`core/architecture.hpp`](../include/rgf/core/architecture.hpp) defines a marker only when the corresponding compiler condition holds. Use `#ifdef` or `defined(...)` to test it.
+
+| Marker | Compiler condition |
+| --- | --- |
+| `RGF_ARCH_X86` | `__i386__` or `_M_IX86` |
+| `RGF_ARCH_X64` | `__x86_64__` or `_M_X64` |
+| `RGF_ARCH_GNU_I386` | `__i386__` |
+
+The narrower marker preserves the existing rule for [calling conventions](../include/rgf/core/calling_convention.hpp). A compiler that defines only `_M_IX86` selects the 32-bit x86 branch and keeps its default calling convention. The [previous ABI header](../include/rgf/abi/abi.hpp) still exposes all five calling convention macros.
+
+Use `sizeof` for questions about pointer width. CMake checks the configured pointer size when a preset requests one. Each adapter owns the size and offset checks for its application's data structures.
+
 ### Header dependencies
 
 The [Far Cry 3 umbrella header](../include/rgf/integrations/fc3/fc3.hpp) still groups the model API. For a single type, include its own header. Code that previously included `fc3/internal/structs.hpp` directly can use [`camera_basis.hpp`](../include/rgf/integrations/fc3/camera_basis.hpp), [`entity_info.hpp`](../include/rgf/integrations/fc3/entity_info.hpp), [`pawn_info.hpp`](../include/rgf/integrations/fc3/pawn_info.hpp), or [`rejection.hpp`](../include/rgf/integrations/fc3/rejection.hpp).
