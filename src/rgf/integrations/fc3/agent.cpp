@@ -2,7 +2,7 @@
 #include <bit>
 #include <cstdint>
 #include <optional>
-#include <rgf/abi/abi.hpp>
+#include <rgf/core/calling_convention.hpp>
 #include <rgf/integrations/fc3/internal/agent.hpp>
 #include <rgf/integrations/fc3/internal/class_registry.hpp>
 #include <rgf/integrations/fc3/internal/components.hpp>

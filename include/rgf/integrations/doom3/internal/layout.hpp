@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/abi/abi.hpp>
+#include <rgf/core/calling_convention.hpp>
 #include <rgf/math/vec3.hpp>
 
 namespace rgf::integrations::doom3::internal {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgf/abi/abi.hpp>
+#include <rgf/core/calling_convention.hpp>
 #include <rgf/hook/hook.hpp>
 
 namespace rgf::integrations::fc3 {

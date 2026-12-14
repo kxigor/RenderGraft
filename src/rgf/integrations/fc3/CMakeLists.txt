@@ -36,7 +36,6 @@ add_library(rgf_integrations_fc3 STATIC
 add_library(rgf::integrations::fc3 ALIAS rgf_integrations_fc3)
 
 target_link_libraries(rgf_integrations_fc3
-  PUBLIC rgf::process rgf::hook rgf::math
-  PRIVATE rgf::core
+  PUBLIC rgf::core rgf::process rgf::hook rgf::math
 )
 rgf_configure_library(rgf_integrations_fc3)

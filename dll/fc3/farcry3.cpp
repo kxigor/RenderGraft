@@ -2,9 +2,9 @@
 
 #include <bit>
 #include <cstdint>
-#include <rgf/abi/abi.hpp>
 #include <rgf/app/detour_guard.hpp>
 #include <rgf/app/scoped_hooks.hpp>
+#include <rgf/core/calling_convention.hpp>
 #include <rgf/esp/esp.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
