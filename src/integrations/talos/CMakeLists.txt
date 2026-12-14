@@ -1,5 +1,6 @@
 add_library(rgf_integrations_talos STATIC
   talos.cpp
+  internal/report.cpp
   module.cpp
   menu.cpp
   scene.cpp

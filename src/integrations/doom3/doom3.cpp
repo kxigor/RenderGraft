@@ -28,6 +28,8 @@
 #include <system_error>
 #include <utility>
 
+#include "internal/report.hpp"
+
 namespace integrations::doom3 {
 namespace {
 
@@ -145,16 +147,12 @@ class Session {
   const DrawGameFn kDrawOriginal_;
   const SwapBuffersFn kSwapOriginal_;
   std::atomic<bool> stopping_{false};
-  std::atomic<std::uint64_t> frames_{0};
-  std::atomic<std::uint64_t> corrections_{0};
+  internal::SessionStats sessionStats_{};
   mutable std::mutex mutex_;
-  FrameStats stats_{};
+  FrameStats frameStats_{};
   std::error_code failure_;
   mutable std::mutex sceneMutex_;
   SceneFrame scene_;
-  std::atomic<std::uint64_t> rendered_{0};
-  std::atomic<std::size_t> entities_{0};
-  std::atomic<std::size_t> boxes_{0};
 };
 
 [[nodiscard]] std::atomic<Session*>& CurrentSession() noexcept {
@@ -199,7 +197,7 @@ void RGF_ENGINE_CALL Session::UpdateView(Actor* player,
   const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   const PlayerUpdate kUpdate{player};
-  session.frames_.fetch_add(1, std::memory_order_relaxed);
+  session.sessionStats_.frames.fetch_add(1, std::memory_order_relaxed);
   session.kViewOriginal_(player, reserved);
 }
 
@@ -237,7 +235,7 @@ void Session::Capture(std::int32_t client) noexcept {
       Fail(frame.error());
       return;
     }
-    entities_.store(frame->entities.size());
+    sessionStats_.entities.store(frame->entities.size());
     const std::scoped_lock kLock{sceneMutex_};
     scene_ = std::move(*frame);
   } catch (const std::bad_alloc&) {
@@ -271,13 +269,13 @@ void Session::OverlayFrame() noexcept {
   Session& session{*CurrentSession().load()};
   try {
     const std::scoped_lock kLock{session.sceneMutex_};
-    session.boxes_.store(session.settings_.esp.load() ? DrawEsp(session.scene_)
-                                                      : 0);
+    session.sessionStats_.boxes.store(
+        session.settings_.esp.load() ? DrawEsp(session.scene_) : 0);
   } catch (const std::bad_alloc&) {
     session.Fail(std::make_error_code(std::errc::not_enough_memory));
   }
   session.menu_.Draw();
-  session.rendered_.fetch_add(1, std::memory_order_relaxed);
+  session.sessionStats_.rendered.fetch_add(1, std::memory_order_relaxed);
 }
 
 void Session::Fail(const std::error_code& error) noexcept {
@@ -313,9 +311,9 @@ void Session::Update(Actor* player) noexcept {
     stopping_.store(true);
     return;
   }
-  stats_ = *kResult;
-  if (stats_.corrected) {
-    corrections_.fetch_add(1, std::memory_order_relaxed);
+  frameStats_ = *kResult;
+  if (frameStats_.corrected) {
+    sessionStats_.corrections.fetch_add(1, std::memory_order_relaxed);
   }
 }
 
@@ -338,28 +336,9 @@ void Session::Report() const {
   FrameStats stats{};
   {
     const std::scoped_lock kLock{mutex_};
-    stats = stats_;
+    stats = frameStats_;
   }
-  rgf::app::Logf(
-      "[rgf/doom3] frames=%llu corrections=%llu player=%08lx mouse4=%u "
-      "candidates=%lu visible=%lu target=%lu\n",
-      static_cast<unsigned long long>(frames_.load()),
-      static_cast<unsigned long long>(corrections_.load()),
-      static_cast<unsigned long>(stats.player),
-      static_cast<unsigned>(stats.held),
-      static_cast<unsigned long>(stats.candidates),
-      static_cast<unsigned long>(stats.visible),
-      static_cast<unsigned long>(stats.target));
-  rgf::app::Logf(
-      "[rgf/doom3] overlay=%llu entities=%lu boxes=%lu menu=%u esp=%u "
-      "aim=%u cone=%.0f\n",
-      static_cast<unsigned long long>(rendered_.load()),
-      static_cast<unsigned long>(entities_.load()),
-      static_cast<unsigned long>(boxes_.load()),
-      static_cast<unsigned>(settings_.menu.load()),
-      static_cast<unsigned>(settings_.esp.load()),
-      static_cast<unsigned>(settings_.aim.load()),
-      static_cast<double>(settings_.aimCone.load()));
+  internal::LogReport(sessionStats_, stats, settings_);
 }
 
 [[nodiscard]] std::expected<rgf::win::ScopedHandle, std::error_code>

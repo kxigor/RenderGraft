@@ -2,7 +2,6 @@
 
 #include <array>
 #include <atomic>
-#include <bit>
 #include <cstdint>
 #include <expected>
 #include <integrations/talos/esp.hpp>
@@ -24,6 +23,8 @@
 #include <rgf/win/window.hpp>
 #include <string>
 #include <utility>
+
+#include "internal/report.hpp"
 
 namespace integrations::talos {
 namespace {
@@ -157,14 +158,7 @@ class Session {
   const QueuePresentFn kPresentOriginal_;
   std::atomic<bool> stopping_{false};
   std::atomic<bool> cleaned_{false};
-  std::atomic<std::uint64_t> presented_{0};
-  std::atomic<std::uint64_t> rendered_{0};
-  std::atomic<std::uint64_t> captured_{0};
-  std::atomic<std::uint64_t> sampled_{0};
-  std::atomic<std::uintptr_t> world_{0};
-  std::atomic<std::uintptr_t> renderer_{0};
-  std::atomic<std::size_t> objects_{0};
-  std::atomic<std::size_t> markers_{0};
+  internal::SessionStats sessionStats_{};
   VkSwapchainKHR swapchain_{VK_NULL_HANDLE};
   mutable std::mutex failureMutex_;
   std::error_code failure_;
@@ -241,7 +235,7 @@ void Session::InputMessage(const MSG* message,
 void Session::Set2DProjection(internal::Renderer* renderer) noexcept {
   const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
-  session.sampled_.fetch_add(1, std::memory_order_relaxed);
+  session.sessionStats_.sampled.fetch_add(1, std::memory_order_relaxed);
   if (!session.stopping_.load()) {
     session.Capture(renderer);
   }
@@ -262,10 +256,10 @@ void Session::Capture(const internal::Renderer* renderer) noexcept {
       return;
     }
     const SceneFrame& capture{**frame};
-    world_.store(capture.world);
-    renderer_.store(capture.renderer);
-    objects_.store(capture.objects.size());
-    captured_.fetch_add(1, std::memory_order_relaxed);
+    sessionStats_.world.store(capture.world);
+    sessionStats_.renderer.store(capture.renderer);
+    sessionStats_.objects.store(capture.objects.size());
+    sessionStats_.captured.fetch_add(1, std::memory_order_relaxed);
     const std::scoped_lock kLock{sceneMutex_};
     sceneFrame_ = std::move(**frame);
   } catch (const std::bad_alloc&) {
@@ -278,7 +272,7 @@ Session::QueuePresent(VkQueue queue, const VkPresentInfoKHR* present) noexcept {
   const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   const std::scoped_lock kLock{session.graphicsMutex_};
-  session.presented_.fetch_add(1, std::memory_order_relaxed);
+  session.sessionStats_.presented.fetch_add(1, std::memory_order_relaxed);
   if (session.stopping_.load()) {
     session.Clean();
   } else if (queue == session.kModule_.Device().queue && present != nullptr) {
@@ -327,7 +321,7 @@ std::optional<VkSemaphore> Session::Draw(
       return std::nullopt;
     }
     if (*kDraw) {
-      rendered_.fetch_add(1, std::memory_order_relaxed);
+      sessionStats_.rendered.fetch_add(1, std::memory_order_relaxed);
     }
     return *kDraw;
   } catch (const std::bad_alloc&) {
@@ -358,7 +352,7 @@ void Session::OverlayFrame() noexcept {
   Session& session{*CurrentSession().load()};
   {
     const std::scoped_lock kLock{session.sceneMutex_};
-    session.markers_.store(
+    session.sessionStats_.markers.store(
         session.settings_.esp.load() ? DrawEsp(session.sceneFrame_) : 0);
   }
   session.menu_.Draw();
@@ -381,22 +375,7 @@ bool Session::UnloadRequested() const noexcept {
   return settings_.unload.load();
 }
 
-void Session::Report() const {
-  rgf::app::Logf(
-      "[rgf/talos] present=%llu overlay=%llu capture=%llu sampled=%llu "
-      "world=%p renderer=%p "
-      "objects=%lu markers=%lu menu=%u esp=%u\n",
-      static_cast<unsigned long long>(presented_.load()),
-      static_cast<unsigned long long>(rendered_.load()),
-      static_cast<unsigned long long>(captured_.load()),
-      static_cast<unsigned long long>(sampled_.load()),
-      std::bit_cast<const void*>(world_.load()),
-      std::bit_cast<const void*>(renderer_.load()),
-      static_cast<unsigned long>(objects_.load()),
-      static_cast<unsigned long>(markers_.load()),
-      static_cast<unsigned>(settings_.menu.load()),
-      static_cast<unsigned>(settings_.esp.load()));
-}
+void Session::Report() const { internal::LogReport(sessionStats_, settings_); }
 
 [[nodiscard]] std::expected<Hooks, std::error_code> CreateHooks(
     const Module& module) {

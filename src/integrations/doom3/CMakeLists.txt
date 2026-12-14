@@ -1,5 +1,6 @@
 add_library(rgf_integrations_doom3 STATIC
   doom3.cpp
+  internal/report.cpp
   module.cpp
   world.cpp
   aim.cpp
