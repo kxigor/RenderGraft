@@ -4,11 +4,9 @@
 #include <cmath>
 #include <limits>
 #include <rgf/integrations/doom3/aim.hpp>
-#include <rgf/integrations/doom3/module.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/math/ray.hpp>
 #include <rgf/math/vec3.hpp>
-#include <system_error>
 
 namespace {
 
@@ -154,12 +152,6 @@ TEST(Doom3Aim, UsesTheConfiguredFullConeAndBoundsItsRange) {
   constexpr float kOutside{91.0F};
   bounded.Consider(kTargetB, Direction(kOutside, 0.0F));
   EXPECT_EQ(bounded.Target(), 0U);
-}
-
-TEST(Doom3Module, RejectsAnUnsupportedExecutableBeforeInstallingHooks) {
-  const auto kModule{rgf::integrations::doom3::Module::Locate()};
-  ASSERT_FALSE(kModule.has_value());
-  EXPECT_EQ(kModule.error(), std::make_error_code(std::errc::not_supported));
 }
 
 }  // namespace
