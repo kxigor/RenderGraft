@@ -13,7 +13,7 @@ The engineering goal is a reusable Windows instrumentation core, a graphics laye
 | Steam Doom 3 1.3.1, Windows x86, OpenGL | Native camera and entity bounds drive enemy ESP through the original engine's rendering and input hooks. | Working single-player example |
 | Steam The Talos Principle build 440323, Windows x64, Vulkan | Puzzle objects, mines, and turrets use the shared Vulkan overlay with application-specific camera and bounds access. | Working single-player example |
 
-The two screenshots in the [project overview](../README.md#working-examples) demonstrate rendering behavior. The [framework at revision `c550bca`](https://github.com/kxigor/RenderGraft/tree/c550bca9fcb99ad7dd55aa603b46a5251984d128) is a starting point for the study. The Doom 3 and Talos adapters run in the original Steam executables. The controlled evaluation experiments below remain planned.
+The [project overview](../README.md#working-examples) shows how each of these four adapters changes what appears on screen. The [framework at revision `c550bca`](https://github.com/kxigor/RenderGraft/tree/c550bca9fcb99ad7dd55aa603b46a5251984d128) is a starting point for the study. The Doom 3 and Talos adapters run in the original Steam executables. The controlled evaluation experiments below remain planned.
 
 ## Related work
 

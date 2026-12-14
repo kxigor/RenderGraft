@@ -1,15 +1,20 @@
 # RenderGraft
 
-RenderGraft is a C++23 framework for instrumenting graphical applications on Windows. Its adapters connect what an application draws to the objects behind it. In Telegram Desktop, a message's sender determines which content to mask. In Far Cry 3, the camera and an object's position determine where to draw its bounding box.
+RenderGraft is a C++23 framework for Windows that links application data to on-screen content across Qt, Direct3D 11, OpenGL, and Vulkan.
 
-The project explores how language models can help developers build and update application adapters.
+In Telegram Desktop, RenderGraft can mask one sender's messages even when two people post identical text. In three single-player games, it uses the camera and object positions to keep overlays aligned as the view changes.
 
 ## Working examples
 
-| Telegram Desktop 7.5.1 · Qt 6.12.0 · x64 | Far Cry 3 · Direct3D 11 · x86 |
-| --- | --- |
-| [<img src="docs/images/telegram-masking.png" width="440" alt="Purple masks cover one sender's messages in a Telegram test chat. Replies from another sender remain readable.">](docs/images/telegram-masking.png) | [<img src="docs/images/esp-overlay.png" width="440" alt="Red boxes mark scene objects in a single-player Far Cry 3 frame.">](docs/images/esp-overlay.png) |
-| The adapter masks a selected sender's text, raster images, and static avatars in message history. The preview lasts 15 seconds. | The adapter projects scene objects onto the screen using the current camera and draws boxes over the game frame. |
+| [Telegram Desktop](docs/adapters/telegram.md) · Qt 6.12.0 · x64 | [Far Cry 3](docs/architecture.md#far-cry-3) · Direct3D&nbsp;11 · x86 |
+| :---: | :---: |
+| [<img src="docs/images/telegram-masking.png" width="440" alt="Purple masks cover one sender's messages while the other participant's messages remain readable.">](docs/images/telegram-masking.png) | [<img src="docs/images/esp-overlay.png" width="440" alt="Red boxes outline objects in a coastal village, with the RenderGraft menu open on the right.">](docs/images/esp-overlay.png) |
+| The preview masks text, images, and static avatars. | Red boxes track objects as the camera moves. |
+
+| [The Talos Principle](docs/adapters/talos.md) · Vulkan · x64 | [Doom 3](docs/adapters/doom3.md) · OpenGL · x86 |
+| :---: | :---: |
+| [<img src="docs/images/talos-overlay.png" width="440" alt="Cyan, yellow, and red boxes label jammers, sigils, and mines among brick walls in The Talos Principle.">](docs/images/talos-overlay.png) | [<img src="docs/images/doom3-overlay.png" width="440" alt="A green box marks a visible enemy in a Doom 3 corridor. Orange labels mark enemies behind walls.">](docs/images/doom3-overlay.png) |
+| Jammers are cyan, sigils are yellow, and mines are red. | Labels show enemy health. Color indicates visibility. |
 
 ## Build and test
 
