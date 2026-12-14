@@ -2,7 +2,8 @@
 
 #include <atomic>
 #include <cstdint>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/census.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 #include <thread>
 
 #include "fc3_world.hpp"

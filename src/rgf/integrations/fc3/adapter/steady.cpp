@@ -1,8 +1,8 @@
 #include "steady.hpp"
 
 #include <rgf/hook/held_patch.hpp>
-#include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
+#include <rgf/integrations/fc3/weapon.hpp>
 
 namespace rgf::integrations::fc3::adapter {
 

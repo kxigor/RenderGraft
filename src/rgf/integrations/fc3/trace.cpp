@@ -6,7 +6,6 @@
 #include <rgf/integrations/fc3/internal/limits.hpp>
 #include <rgf/integrations/fc3/internal/module.hpp>
 #include <rgf/integrations/fc3/internal/read.hpp>
-#include <rgf/integrations/fc3/module.hpp>
 #include <rgf/integrations/fc3/trace.hpp>
 #include <rgf/math/vec3.hpp>
 

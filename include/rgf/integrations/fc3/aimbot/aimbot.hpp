@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/math/ray.hpp>
 #include <rgf/math/scale.hpp>

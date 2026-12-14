@@ -7,8 +7,9 @@
 #include <bit>
 #include <cstdint>
 #include <cstring>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/census.hpp>
 #include <rgf/integrations/fc3/internal/layout.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 
 namespace rgf::testing {
 

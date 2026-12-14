@@ -8,7 +8,6 @@
 #include <rgf/integrations/fc3/internal/limits.hpp>
 #include <rgf/integrations/fc3/internal/module.hpp>
 #include <rgf/integrations/fc3/internal/read.hpp>
-#include <rgf/integrations/fc3/module.hpp>
 
 namespace rgf::integrations::fc3 {
 

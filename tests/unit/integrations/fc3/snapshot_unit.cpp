@@ -1,8 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/census.hpp>
 #include <rgf/integrations/fc3/internal/layout.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/vec3.hpp>
 #include <tuple>
 

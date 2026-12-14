@@ -3,10 +3,10 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <rgf/integrations/fc3/diagnostics.hpp>
 #include <rgf/integrations/fc3/internal/layout.hpp>
 #include <rgf/integrations/fc3/internal/module.hpp>
 #include <rgf/integrations/fc3/internal/read.hpp>
-#include <rgf/integrations/fc3/module.hpp>
 #include <rgf/process/memory.hpp>
 #include <system_error>
 

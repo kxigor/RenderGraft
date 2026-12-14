@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <rgf/integrations/fc3/camera_basis.hpp>
-#include <rgf/integrations/fc3/module.hpp>
+#include <rgf/integrations/fc3/diagnostics.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/render/dxgi/overlay.hpp>
