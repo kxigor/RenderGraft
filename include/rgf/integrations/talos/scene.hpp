@@ -5,42 +5,14 @@
 #include <optional>
 #include <rgf/integrations/talos/internal/layout.hpp>
 #include <rgf/integrations/talos/module.hpp>
-#include <rgf/math/matrix4.hpp>
-#include <rgf/math/vec3.hpp>
+#include <rgf/integrations/talos/scene_frame.hpp>
 #include <system_error>
-#include <vector>
 
 namespace rgf::integrations::talos {
-
-enum class ObjectKind : std::uint8_t {
-  Unknown,
-  Mine,
-  Turret,
-  Jammer,
-  Connector,
-  CarriableItem,
-  Fan,
-  Sigil,
-  Switch,
-  PressurePlate,
-  PuzzleArranger
-};
-
-struct SceneObject {
-  math::Aabb bounds{};
-  ObjectKind kind{};
-};
 
 struct PlayerWorld {
   std::uintptr_t player{};
   std::uintptr_t world{};
-};
-
-struct SceneFrame {
-  math::Matrix4 projection{};
-  std::vector<SceneObject> objects;
-  std::uintptr_t world{};
-  std::uintptr_t renderer{};
 };
 
 class Scene {
