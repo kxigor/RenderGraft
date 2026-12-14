@@ -6,7 +6,7 @@
 
 namespace {
 
-using Fc3ComponentUnit = rgf::testing::Fc3ComponentFixture;
+using Fc3ComponentUnit = rgf::test::fc3::Fc3ComponentFixture;
 
 TEST_F(Fc3ComponentUnit, TakesTheMatrixFromTheComponentThatHoldsABasis) {
   const auto kMatrix{integrations::fc3::ReadComponentWorldMatrix(At(kEntity))};

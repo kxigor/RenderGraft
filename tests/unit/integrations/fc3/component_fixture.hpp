@@ -5,7 +5,7 @@
 #include "fc3_world.hpp"
 #include "internal/layout.hpp"
 
-namespace rgf::testing {
+namespace rgf::test::fc3 {
 
 // The component walk is what reaches a moving entity's real world matrix. The
 // engine picks the component by a class hash it gets through a virtual call;
@@ -51,4 +51,4 @@ class Fc3ComponentFixture : public Fc3World {
   }
 };
 
-}  // namespace rgf::testing
+}  // namespace rgf::test::fc3

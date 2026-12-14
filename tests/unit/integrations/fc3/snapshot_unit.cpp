@@ -11,13 +11,13 @@
 
 namespace {
 
-using rgf::testing::Fc3World;
-using rgf::testing::kAgentOne;
-using rgf::testing::kEntityArrayOne;
-using rgf::testing::kEntityArrayTwo;
-using rgf::testing::kEntityOne;
-using rgf::testing::kEntityTwo;
-using rgf::testing::kScheduler;
+using rgf::test::fc3::Fc3World;
+using rgf::test::fc3::kAgentOne;
+using rgf::test::fc3::kEntityArrayOne;
+using rgf::test::fc3::kEntityArrayTwo;
+using rgf::test::fc3::kEntityOne;
+using rgf::test::fc3::kEntityTwo;
+using rgf::test::fc3::kScheduler;
 
 // Everything here drives the half of the census the ESP actually draws from.
 // Before these, no test ever put a non-null pointer in an entity array, so the

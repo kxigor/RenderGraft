@@ -10,13 +10,13 @@
 
 namespace {
 
-using rgf::testing::Fc3World;
-using rgf::testing::kEntityArrayOne;
-using rgf::testing::kEntityArrayTwo;
-using rgf::testing::kEntityOne;
-using rgf::testing::kEntityTwo;
-using rgf::testing::kScheduler;
-using rgf::testing::kWorldWrap;
+using rgf::test::fc3::Fc3World;
+using rgf::test::fc3::kEntityArrayOne;
+using rgf::test::fc3::kEntityArrayTwo;
+using rgf::test::fc3::kEntityOne;
+using rgf::test::fc3::kEntityTwo;
+using rgf::test::fc3::kScheduler;
+using rgf::test::fc3::kWorldWrap;
 
 // ThreadSanitizer does not exist for this target, and the other suites are
 // single-threaded, so nothing there can observe the race the triple buffer

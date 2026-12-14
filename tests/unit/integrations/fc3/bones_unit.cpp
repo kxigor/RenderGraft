@@ -8,7 +8,7 @@
 
 namespace {
 
-using rgf::testing::Fc3ComponentFixture;
+using rgf::test::fc3::Fc3ComponentFixture;
 
 // The skeleton's pose rides in the same component that holds the world matrix,
 // and a bone is named only by a hash: the retail build keeps no bone name
