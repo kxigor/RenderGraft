@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace rgf::render::qt::internal {
+namespace rgf::render::qt {
 
 struct PointF {
   double x;
@@ -26,6 +26,10 @@ struct Color {
   std::uint16_t blue;
   std::uint16_t padding;
 };
+
+}  // namespace rgf::render::qt
+
+namespace rgf::render::qt::internal {
 
 inline constexpr std::size_t kPointFSize{16};
 inline constexpr std::size_t kPointFYOffset{8};
@@ -52,11 +56,3 @@ static_assert(offsetof(Color, green) == kColorGreenOffset);
 static_assert(offsetof(Color, blue) == kColorBlueOffset);
 
 }  // namespace rgf::render::qt::internal
-
-namespace rgf::render::qt {
-
-using internal::Color;
-using internal::PointF;
-using internal::RectF;
-
-}  // namespace rgf::render::qt

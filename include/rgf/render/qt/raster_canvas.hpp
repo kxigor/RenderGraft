@@ -1,7 +1,7 @@
 #pragma once
 
 #include <rgf/render/qt/drawing_types.hpp>
-#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 
 namespace rgf::render::qt {
 
@@ -24,11 +24,10 @@ class RasterCanvas {
   friend class RasterTextHook;
   friend class RasterImageHook;
 
-  RasterCanvas(internal::PaintEngine& engine,
-               internal::FillColorFn fillColor) noexcept;
+  RasterCanvas(PaintEngine& engine, FillColorFn fillColor) noexcept;
 
-  internal::PaintEngine& kEngine_;
-  const internal::FillColorFn kFillColor_;
+  PaintEngine& kEngine_;
+  const FillColorFn kFillColor_;
 };
 
 }  // namespace rgf::render::qt

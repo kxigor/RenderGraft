@@ -16,12 +16,12 @@
 
 namespace {
 
-namespace qt = rgf::render::qt::internal;
-using rgf::render::qt::RasterCanvas;
-using rgf::render::qt::RasterImageHook;
-using rgf::render::qt::RasterTextHook;
+namespace qt = rgf::render::qt;
+using qt::RasterCanvas;
+using qt::RasterImageHook;
+using qt::RasterTextHook;
 using rgf::test::GetPaintEngine;
-using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
+using Table = std::array<void*, qt::internal::kRasterVirtualCount + 1>;
 
 enum class Event : std::uint8_t { Text, Fill };
 
@@ -43,20 +43,20 @@ constexpr qt::Color kColorB{.spec = 1,
 struct ProbeEngine : qt::PaintEngine {
   explicit ProbeEngine(void** table) : PaintEngine{table} {}
 
-  void Draw(const qt::PointF& position, const qt::TextItem& item) {
-    rgf::core::PointerCast<qt::DrawTextItemFn>(vtable[qt::kDrawTextItemSlot])(
-        this, position, item);
+  void Draw(const qt::PointF& position, const qt::internal::TextItem& item) {
+    rgf::core::PointerCast<qt::internal::DrawTextItemFn>(
+        vtable[qt::kDrawTextItemSlot])(this, position, item);
   }
 
   std::vector<Event> events;
   const qt::PointF* originalPosition{nullptr};
-  const qt::TextItem* originalItem{nullptr};
+  const qt::internal::TextItem* originalItem{nullptr};
   qt::RectF rectangle{};
   std::vector<qt::Color> colors;
 };
 
 void OriginalDraw(qt::PaintEngine* engine, const qt::PointF& position,
-                  const qt::TextItem& item) {
+                  const qt::internal::TextItem& item) {
   // Test callbacks only receive ProbeEngine instances.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
   auto* probe{static_cast<ProbeEngine*>(engine)};
@@ -88,7 +88,8 @@ bool MaskImage(const RasterCanvas& canvas, const qt::RectF& bounds) noexcept {
   return true;
 }
 
-double PixmapRatio([[maybe_unused]] const qt::PlatformPixmap* pixmap) {
+double PixmapRatio(
+    [[maybe_unused]] const qt::internal::PlatformPixmap* pixmap) {
   return kImagePixelRatio;
 }
 
@@ -98,35 +99,36 @@ void DrawImages(ProbeEngine& engine) {
   constexpr std::int32_t kPixelDepth{32};
   const qt::RectF kBounds{.x = 2.0, .y = 1.0, .width = 2.0, .height = 1.0};
   const qt::PointF kPosition{.x = 2.0, .y = 1.0};
-  qt::ImageData imageData{.referenceCount = 1,
-                          .width = kPixelWidth,
-                          .height = kPixelHeight,
-                          .depth = kPixelDepth,
-                          .byteCount = 0,
-                          .devicePixelRatio = kImagePixelRatio};
-  const qt::Image kImage{.device = {}, .data = &imageData};
-  std::array<void*, qt::kPixmapDevicePixelRatioSlot + 1> pixmapTable{};
-  pixmapTable[qt::kPixmapDevicePixelRatioSlot] =
+  qt::internal::ImageData imageData{.referenceCount = 1,
+                                    .width = kPixelWidth,
+                                    .height = kPixelHeight,
+                                    .depth = kPixelDepth,
+                                    .byteCount = 0,
+                                    .devicePixelRatio = kImagePixelRatio};
+  const qt::internal::Image kImage{.device = {}, .data = &imageData};
+  std::array<void*, qt::internal::kPixmapDevicePixelRatioSlot + 1>
+      pixmapTable{};
+  pixmapTable[qt::internal::kPixmapDevicePixelRatioSlot] =
       rgf::core::PointerCast<void*>(&PixmapRatio);
-  qt::PlatformPixmap pixmapData{.vtable = pixmapTable.data(),
-                                .referenceCount = 1,
-                                .width = kPixelWidth,
-                                .height = kPixelHeight,
-                                .depth = kPixelDepth};
-  const qt::Pixmap kPixmap{.device = {}, .data = &pixmapData};
+  qt::internal::PlatformPixmap pixmapData{.vtable = pixmapTable.data(),
+                                          .referenceCount = 1,
+                                          .width = kPixelWidth,
+                                          .height = kPixelHeight,
+                                          .depth = kPixelDepth};
+  const qt::internal::Pixmap kPixmap{.device = {}, .data = &pixmapData};
 
-  rgf::core::PointerCast<qt::DrawPixmapRectFn>(
+  rgf::core::PointerCast<qt::internal::DrawPixmapRectFn>(
       engine.vtable[qt::kDrawPixmapRectSlot])(&engine, kBounds, kPixmap,
                                               kBounds);
-  rgf::core::PointerCast<qt::DrawTiledPixmapFn>(
+  rgf::core::PointerCast<qt::internal::DrawTiledPixmapFn>(
       engine.vtable[qt::kDrawTiledPixmapSlot])(&engine, kBounds, kPixmap,
                                                kPosition);
-  rgf::core::PointerCast<qt::DrawImageRectFn>(
+  rgf::core::PointerCast<qt::internal::DrawImageRectFn>(
       engine.vtable[qt::kDrawImageRectSlot])(&engine, kBounds, kImage, kBounds,
                                              0);
-  rgf::core::PointerCast<qt::DrawPixmapPointFn>(
+  rgf::core::PointerCast<qt::internal::DrawPixmapPointFn>(
       engine.vtable[qt::kDrawPixmapPointSlot])(&engine, kPosition, kPixmap);
-  rgf::core::PointerCast<qt::DrawImagePointFn>(
+  rgf::core::PointerCast<qt::internal::DrawImagePointFn>(
       engine.vtable[qt::kDrawImagePointSlot])(&engine, kPosition, kImage);
 }
 
@@ -203,7 +205,8 @@ TEST_F(RasterTextHookUnit,
   EXPECT_DOUBLE_EQ(engine_.rectangle.height, 16.75);
 
   const qt::PointF kOtherPosition{.x = -7.125, .y = 101.5};
-  const qt::TextItem kOtherItem{.descent = 112, .ascent = 408, .width = 1200};
+  const qt::internal::TextItem kOtherItem{
+      .descent = 112, .ascent = 408, .width = 1200};
   engine_.Draw(kOtherPosition, kOtherItem);
 
   EXPECT_EQ(engine_.originalPosition, &kOtherPosition);

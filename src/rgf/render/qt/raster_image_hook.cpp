@@ -20,8 +20,8 @@ namespace {
   return result;
 }
 
-[[nodiscard]] internal::RectF ImageBounds(
-    const internal::PointF& position, const internal::Image& image) noexcept {
+[[nodiscard]] RectF ImageBounds(const PointF& position,
+                                const internal::Image& image) noexcept {
   if (image.data == nullptr) {
     return {};
   }
@@ -35,8 +35,8 @@ namespace {
           .height = static_cast<double>(image.data->height) / kRatio};
 }
 
-[[nodiscard]] internal::RectF PixmapBounds(
-    const internal::PointF& position, const internal::Pixmap& pixmap) noexcept {
+[[nodiscard]] RectF PixmapBounds(const PointF& position,
+                                 const internal::Pixmap& pixmap) noexcept {
   if (pixmap.data == nullptr) {
     return {};
   }
@@ -53,31 +53,29 @@ namespace {
 
 }  // namespace
 
-RasterImageHook::RasterImageHook(internal::PaintEngine* engine,
-                                 void** rasterVtable,
+RasterImageHook::RasterImageHook(PaintEngine* engine, void** rasterVtable,
                                  ImageCallback onImage) noexcept
     : kEngine_{FindEngine(engine, rasterVtable, onImage)},
       kOriginalTable_{kEngine_ != nullptr ? kEngine_->vtable : nullptr},
       kCanonicalTable_{rasterVtable},
-      kFillColor_{kEngine_ != nullptr
-                      ? core::PointerCast<internal::FillColorFn>(
-                            kCanonicalTable_[internal::kFillColorSlot])
-                      : nullptr},
+      kFillColor_{kEngine_ != nullptr ? core::PointerCast<FillColorFn>(
+                                            kCanonicalTable_[kFillColorSlot])
+                                      : nullptr},
       kOnImage_{onImage},
       kPrevious_{Current()},
       table_{CloneTable(kOriginalTable_)} {
   if (!IsActive()) {
     return;
   }
-  std::get<internal::kDrawPixmapRectSlot + 1>(table_) =
+  std::get<kDrawPixmapRectSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawPixmapRect);
-  std::get<internal::kDrawTiledPixmapSlot + 1>(table_) =
+  std::get<kDrawTiledPixmapSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawTiledPixmap);
-  std::get<internal::kDrawImageRectSlot + 1>(table_) =
+  std::get<kDrawImageRectSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawImageRect);
-  std::get<internal::kDrawPixmapPointSlot + 1>(table_) =
+  std::get<kDrawPixmapPointSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawPixmapPoint);
-  std::get<internal::kDrawImagePointSlot + 1>(table_) =
+  std::get<kDrawImagePointSlot + 1>(table_) =
       core::PointerCast<void*>(&DrawImagePoint);
   Current() = this;
   kEngine_->vtable = table_.data() + 1;
@@ -93,8 +91,7 @@ RasterImageHook::~RasterImageHook() {
 
 bool RasterImageHook::IsActive() const noexcept { return kEngine_ != nullptr; }
 
-bool RasterImageHook::IsInstalledOn(
-    const internal::PaintEngine& engine) noexcept {
+bool RasterImageHook::IsInstalledOn(const PaintEngine& engine) noexcept {
   for (const auto* hook{Current()}; hook != nullptr; hook = hook->kPrevious_) {
     if (hook->kEngine_ == &engine && engine.vtable == hook->table_.data() + 1) {
       return true;
@@ -103,9 +100,9 @@ bool RasterImageHook::IsInstalledOn(
   return false;
 }
 
-internal::PaintEngine* RasterImageHook::FindEngine(
-    internal::PaintEngine* engine, void** rasterVtable,
-    ImageCallback onImage) noexcept {
+PaintEngine* RasterImageHook::FindEngine(PaintEngine* engine,
+                                         void** rasterVtable,
+                                         ImageCallback onImage) noexcept {
   if (engine == nullptr || rasterVtable == nullptr || onImage == nullptr) {
     return nullptr;
   }
@@ -121,7 +118,7 @@ const RasterImageHook*& RasterImageHook::Current() noexcept {
 }
 
 const RasterImageHook& RasterImageHook::Owner(
-    const internal::PaintEngine& engine) noexcept {
+    const PaintEngine& engine) noexcept {
   for (const auto* hook{Current()}; hook != nullptr; hook = hook->kPrevious_) {
     if (hook->kEngine_ == &engine) {
       return *hook;
@@ -130,66 +127,63 @@ const RasterImageHook& RasterImageHook::Owner(
   std::terminate();
 }
 
-void RasterImageHook::DrawPixmapRect(internal::PaintEngine* engine,
-                                     const internal::RectF& rectangle,
+void RasterImageHook::DrawPixmapRect(PaintEngine* engine,
+                                     const RectF& rectangle,
                                      const internal::Pixmap& pixmap,
-                                     const internal::RectF& source) noexcept {
+                                     const RectF& source) noexcept {
   const auto& hook{Owner(*engine)};
   if (!hook.Handle(rectangle)) {
     core::PointerCast<internal::DrawPixmapRectFn>(
-        hook.kCanonicalTable_[internal::kDrawPixmapRectSlot])(engine, rectangle,
-                                                              pixmap, source);
+        hook.kCanonicalTable_[kDrawPixmapRectSlot])(engine, rectangle, pixmap,
+                                                    source);
   }
 }
 
-void RasterImageHook::DrawTiledPixmap(internal::PaintEngine* engine,
-                                      const internal::RectF& rectangle,
+void RasterImageHook::DrawTiledPixmap(PaintEngine* engine,
+                                      const RectF& rectangle,
                                       const internal::Pixmap& pixmap,
-                                      const internal::PointF& source) noexcept {
+                                      const PointF& source) noexcept {
   const auto& hook{Owner(*engine)};
   if (!hook.Handle(rectangle)) {
     core::PointerCast<internal::DrawTiledPixmapFn>(
-        hook.kCanonicalTable_[internal::kDrawTiledPixmapSlot])(
-        engine, rectangle, pixmap, source);
+        hook.kCanonicalTable_[kDrawTiledPixmapSlot])(engine, rectangle, pixmap,
+                                                     source);
   }
 }
 
-void RasterImageHook::DrawImageRect(internal::PaintEngine* engine,
-                                    const internal::RectF& rectangle,
+void RasterImageHook::DrawImageRect(PaintEngine* engine, const RectF& rectangle,
                                     const internal::Image& image,
-                                    const internal::RectF& source,
+                                    const RectF& source,
                                     std::int32_t flags) noexcept {
   const auto& hook{Owner(*engine)};
   if (!hook.Handle(rectangle)) {
     core::PointerCast<internal::DrawImageRectFn>(
-        hook.kCanonicalTable_[internal::kDrawImageRectSlot])(
-        engine, rectangle, image, source, flags);
+        hook.kCanonicalTable_[kDrawImageRectSlot])(engine, rectangle, image,
+                                                   source, flags);
   }
 }
 
-void RasterImageHook::DrawPixmapPoint(internal::PaintEngine* engine,
-                                      const internal::PointF& position,
+void RasterImageHook::DrawPixmapPoint(PaintEngine* engine,
+                                      const PointF& position,
                                       const internal::Pixmap& pixmap) noexcept {
   const auto& hook{Owner(*engine)};
   if (!hook.Handle(PixmapBounds(position, pixmap))) {
     core::PointerCast<internal::DrawPixmapPointFn>(
-        hook.kCanonicalTable_[internal::kDrawPixmapPointSlot])(engine, position,
-                                                               pixmap);
+        hook.kCanonicalTable_[kDrawPixmapPointSlot])(engine, position, pixmap);
   }
 }
 
-void RasterImageHook::DrawImagePoint(internal::PaintEngine* engine,
-                                     const internal::PointF& position,
+void RasterImageHook::DrawImagePoint(PaintEngine* engine,
+                                     const PointF& position,
                                      const internal::Image& image) noexcept {
   const auto& hook{Owner(*engine)};
   if (!hook.Handle(ImageBounds(position, image))) {
     core::PointerCast<internal::DrawImagePointFn>(
-        hook.kCanonicalTable_[internal::kDrawImagePointSlot])(engine, position,
-                                                              image);
+        hook.kCanonicalTable_[kDrawImagePointSlot])(engine, position, image);
   }
 }
 
-bool RasterImageHook::Handle(const internal::RectF& bounds) const noexcept {
+bool RasterImageHook::Handle(const RectF& bounds) const noexcept {
   if (!std::isfinite(bounds.x) || !std::isfinite(bounds.y) ||
       !std::isfinite(bounds.width) || !std::isfinite(bounds.height) ||
       bounds.width <= 0.0 || bounds.height <= 0.0) {

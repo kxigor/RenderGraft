@@ -7,19 +7,19 @@
 namespace rgf::test::telegram {
 
 using DeviceTable =
-    std::array<void*, render::qt::internal::kPaintDeviceRedirectedSlot + 1>;
+    std::array<void*, render::qt::kPaintDeviceRedirectedSlot + 1>;
 
 struct ProbeDevice {
   render::qt::internal::PaintDevice device;
   render::qt::internal::PaintDevice* redirected{};
-  render::qt::internal::PaintEngine* engine{};
+  render::qt::PaintEngine* engine{};
   mutable unsigned int redirectCalls{};
   mutable unsigned int engineCalls{};
 };
 
 inline void UnusedVirtual() {}
 
-[[nodiscard]] inline render::qt::internal::PaintEngine* DevicePaintEngine(
+[[nodiscard]] inline render::qt::PaintEngine* DevicePaintEngine(
     const render::qt::internal::PaintDevice* device) {
   const auto* kProbe{rgf::core::PointerCast<const ProbeDevice*>(device)};
   ++kProbe->engineCalls;
@@ -30,7 +30,7 @@ inline void UnusedVirtual() {}
     render::qt::internal::RedirectedDeviceFn redirected) {
   DeviceTable table{};
   table.fill(rgf::core::PointerCast<void*>(&UnusedVirtual));
-  table.at(render::qt::internal::kPaintDeviceRedirectedSlot) =
+  table.at(render::qt::kPaintDeviceRedirectedSlot) =
       rgf::core::PointerCast<void*>(redirected);
   table.at(render::qt::internal::kPaintDevicePaintEngineSlot) =
       rgf::core::PointerCast<void*>(&DevicePaintEngine);

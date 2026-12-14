@@ -9,11 +9,10 @@ namespace rgf::render::qt {
 class RasterTextHook {
  public:
   using AfterTextCallback = void (*)(const RasterCanvas& canvas,
-                                     const internal::RectF& bounds) noexcept;
+                                     const RectF& bounds) noexcept;
 
-  RasterTextHook(internal::Painter& painter,
-                 internal::GetPaintEngineFn getPaintEngine, void** rasterVtable,
-                 AfterTextCallback afterText) noexcept;
+  RasterTextHook(Painter& painter, GetPaintEngineFn getPaintEngine,
+                 void** rasterVtable, AfterTextCallback afterText) noexcept;
 
   RasterTextHook(const RasterTextHook&) = delete;
   RasterTextHook& operator=(const RasterTextHook&) = delete;
@@ -26,16 +25,15 @@ class RasterTextHook {
  private:
   [[nodiscard]] static const RasterTextHook*& Current() noexcept;
   [[nodiscard]] static const RasterTextHook& Owner(
-      const internal::PaintEngine& engine) noexcept;
+      const PaintEngine& engine) noexcept;
 
-  static void DrawTextItem(internal::PaintEngine* engine,
-                           const internal::PointF& position,
+  static void DrawTextItem(PaintEngine* engine, const PointF& position,
                            const internal::TextItem& item) noexcept;
 
-  internal::PaintEngine* const kEngine_;
+  PaintEngine* const kEngine_;
   void** const kOriginalTable_;
   const internal::DrawTextItemFn kOriginalDraw_;
-  const internal::FillColorFn kFillColor_;
+  const FillColorFn kFillColor_;
   const AfterTextCallback kAfterText_;
   const RasterTextHook* const kPrevious_;
   std::array<void*, internal::kRasterVirtualCount + 1> table_;

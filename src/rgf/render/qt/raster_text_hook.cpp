@@ -10,9 +10,9 @@ namespace rgf::render::qt {
 
 namespace {
 
-[[nodiscard]] internal::PaintEngine* FindEngine(
-    const internal::Painter& painter, internal::GetPaintEngineFn getPaintEngine,
-    void* const* rasterVtable) noexcept {
+[[nodiscard]] PaintEngine* FindEngine(const Painter& painter,
+                                      GetPaintEngineFn getPaintEngine,
+                                      void* const* rasterVtable) noexcept {
   auto* engine{getPaintEngine(&painter)};
   return engine != nullptr && (engine->vtable == rasterVtable ||
                                RasterImageHook::IsInstalledOn(*engine))
@@ -31,8 +31,8 @@ namespace {
   return result;
 }
 
-[[nodiscard]] internal::RectF TextBounds(
-    const internal::PointF& position, const internal::TextItem& item) noexcept {
+[[nodiscard]] RectF TextBounds(const PointF& position,
+                               const internal::TextItem& item) noexcept {
   const double kAscent{static_cast<double>(item.ascent) /
                        internal::kFixedScale};
   const double kDescent{static_cast<double>(item.descent) /
@@ -45,27 +45,27 @@ namespace {
 
 }  // namespace
 
-RasterTextHook::RasterTextHook(internal::Painter& painter,
-                               internal::GetPaintEngineFn getPaintEngine,
+RasterTextHook::RasterTextHook(Painter& painter,
+                               GetPaintEngineFn getPaintEngine,
                                void** rasterVtable,
                                AfterTextCallback afterText) noexcept
     : kEngine_{FindEngine(painter, getPaintEngine, rasterVtable)},
       kOriginalTable_{kEngine_ != nullptr ? kEngine_->vtable : nullptr},
       kOriginalDraw_{kOriginalTable_ != nullptr
                          ? core::PointerCast<internal::DrawTextItemFn>(
-                               kOriginalTable_[internal::kDrawTextItemSlot])
+                               kOriginalTable_[kDrawTextItemSlot])
                          : nullptr},
-      kFillColor_{kOriginalTable_ != nullptr
-                      ? core::PointerCast<internal::FillColorFn>(
-                            kOriginalTable_[internal::kFillColorSlot])
-                      : nullptr},
+      kFillColor_{
+          kOriginalTable_ != nullptr
+              ? core::PointerCast<FillColorFn>(kOriginalTable_[kFillColorSlot])
+              : nullptr},
       kAfterText_{afterText},
       kPrevious_{Current()},
       table_{CloneTable(kOriginalTable_)} {
   if (kEngine_ == nullptr) {
     return;
   }
-  std::get<internal::kDrawTextItemSlot + 1>(table_) =
+  std::get<kDrawTextItemSlot + 1>(table_) =
       core::PointerCast<void*>(&RasterTextHook::DrawTextItem);
   Current() = this;
   kEngine_->vtable = table_.data() + 1;
@@ -85,7 +85,7 @@ const RasterTextHook*& RasterTextHook::Current() noexcept {
 }
 
 const RasterTextHook& RasterTextHook::Owner(
-    const internal::PaintEngine& engine) noexcept {
+    const PaintEngine& engine) noexcept {
   for (const auto* hook{Current()}; hook != nullptr; hook = hook->kPrevious_) {
     if (hook->kEngine_ == &engine) {
       return *hook;
@@ -94,11 +94,10 @@ const RasterTextHook& RasterTextHook::Owner(
   std::terminate();
 }
 
-void RasterTextHook::DrawTextItem(internal::PaintEngine* engine,
-                                  const internal::PointF& position,
+void RasterTextHook::DrawTextItem(PaintEngine* engine, const PointF& position,
                                   const internal::TextItem& item) noexcept {
   const auto& hook{Owner(*engine)};
-  const internal::RectF kBounds{TextBounds(position, item)};
+  const RectF kBounds{TextBounds(position, item)};
   hook.kOriginalDraw_(engine, position, item);
   const RasterCanvas kCanvas{*engine, hook.kFillColor_};
   hook.kAfterText_(kCanvas, kBounds);

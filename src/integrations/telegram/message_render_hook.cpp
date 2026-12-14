@@ -21,10 +21,10 @@ CallbackTargetStorage() noexcept {
 }  // namespace
 
 std::expected<std::unique_ptr<MessageRenderHook>, std::error_code>
-MessageRenderHook::Create(
-    rgf::hook::Vtable messageTable,
-    rgf::render::qt::internal::GetPaintEngineFn getPaintEngine,
-    void** rasterTable, DWORD guiThreadId, MaskCallback mask) {
+MessageRenderHook::Create(rgf::hook::Vtable messageTable,
+                          rgf::render::qt::GetPaintEngineFn getPaintEngine,
+                          void** rasterTable, DWORD guiThreadId,
+                          MaskCallback mask) {
   if (messageTable.Get() == nullptr || getPaintEngine == nullptr ||
       rasterTable == nullptr || guiThreadId == 0 || !mask) {
     return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
@@ -48,8 +48,8 @@ MessageRenderHook::Create(
 
 MessageRenderHook::MessageRenderHook(
     rgf::hook::VmtHook messageDrawHook,
-    rgf::render::qt::internal::GetPaintEngineFn getPaintEngine,
-    void** rasterTable, DWORD guiThreadId, MaskCallback mask) noexcept
+    rgf::render::qt::GetPaintEngineFn getPaintEngine, void** rasterTable,
+    DWORD guiThreadId, MaskCallback mask) noexcept
     : messageDrawHook_{std::move(messageDrawHook)},
       kOriginalMessageDraw_{
           messageDrawHook_.Original<internal::MessageDrawFn>()},
@@ -108,15 +108,13 @@ std::expected<void, std::error_code> MessageRenderHook::Disable() noexcept {
 }
 
 void MessageRenderHook::MessageDrawDetour(
-    const internal::Message* message,
-    rgf::render::qt::internal::Painter& painter,
+    const internal::Message* message, rgf::render::qt::Painter& painter,
     const internal::PaintContext& context) noexcept {
   RequireCallbackTarget().DrawMessage(message, painter, context);
 }
 
 void MessageRenderHook::DrawMessage(
-    const internal::Message* message,
-    rgf::render::qt::internal::Painter& painter,
+    const internal::Message* message, rgf::render::qt::Painter& painter,
     const internal::PaintContext& context) noexcept {
   if (GetCurrentThreadId() != kGuiThreadId_) {
     foreignThreadObserved_.store(true, std::memory_order_relaxed);
@@ -145,7 +143,7 @@ void MessageRenderHook::DrawMessage(
 
 void MessageRenderHook::OnTextDrawn(
     const rgf::render::qt::RasterCanvas& canvas,
-    const rgf::render::qt::internal::RectF& bounds) noexcept {
+    const rgf::render::qt::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   ++target.textCalls_;
   if (target.TryMask(canvas, bounds)) {
@@ -155,7 +153,7 @@ void MessageRenderHook::OnTextDrawn(
 
 bool MessageRenderHook::OnImageDraw(
     const rgf::render::qt::RasterCanvas& canvas,
-    const rgf::render::qt::internal::RectF& bounds) noexcept {
+    const rgf::render::qt::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   ++target.imageCalls_;
   if (!target.TryMask(canvas, bounds)) {
@@ -167,7 +165,7 @@ bool MessageRenderHook::OnImageDraw(
 
 bool MessageRenderHook::TryMask(
     const rgf::render::qt::RasterCanvas& canvas,
-    const rgf::render::qt::internal::RectF& bounds) const noexcept {
+    const rgf::render::qt::RectF& bounds) const noexcept {
   return messageInfo_ != nullptr && kMask_(*messageInfo_, canvas, bounds);
 }
 

@@ -107,14 +107,14 @@ std::expected<void, std::error_code> AvatarHook::Disable() noexcept {
 }
 
 void AvatarHook::PaintUserpicDetour(
-    const internal::PeerData* peer, rgf::render::qt::internal::Painter& painter,
+    const internal::PeerData* peer, rgf::render::qt::Painter& painter,
     internal::PeerUserpicView& view,
     internal::PaintUserpicContext& context) noexcept {
   RequireCallbackTarget().PaintUserpic(peer, painter, view, context);
 }
 
 void AvatarHook::PaintUserpic(const internal::PeerData* peer,
-                              rgf::render::qt::internal::Painter& painter,
+                              rgf::render::qt::Painter& painter,
                               internal::PeerUserpicView& view,
                               internal::PaintUserpicContext& context) noexcept {
   if (GetCurrentThreadId() != kGuiThreadId_) {
@@ -137,9 +137,8 @@ void AvatarHook::PaintUserpic(const internal::PeerData* peer,
   --drawDepth_;
 }
 
-bool AvatarHook::OnImageDraw(
-    const rgf::render::qt::RasterCanvas& canvas,
-    const rgf::render::qt::internal::RectF& bounds) noexcept {
+bool AvatarHook::OnImageDraw(const rgf::render::qt::RasterCanvas& canvas,
+                             const rgf::render::qt::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   if (!target.currentOwner_) {
     return false;

@@ -36,7 +36,7 @@ struct Message {
   std::array<std::byte, kMessageItemOffset> prefix{};
   std::uint64_t item{};
   mutable unsigned int originalCalls{};
-  mutable rgf::render::qt::internal::Painter* receivedPainter{nullptr};
+  mutable rgf::render::qt::Painter* receivedPainter{nullptr};
   mutable const PaintContext* receivedContext{nullptr};
   std::function<void()> duringDraw;
   bool drawsText{true};
@@ -46,12 +46,12 @@ struct Message {
 
 namespace {
 
-namespace qt = rgf::render::qt::internal;
+namespace qt = rgf::render::qt;
 namespace telegram = integrations::telegram::internal;
 using integrations::telegram::MessageInfo;
 using integrations::telegram::MessageRenderHook;
 using integrations::telegram::MessageSenderFilter;
-using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
+using RasterTable = std::array<void*, qt::internal::kRasterVirtualCount + 1>;
 
 constexpr SIZE_T kPageSize{4096};
 constexpr std::int64_t kMessageId{-1234};
@@ -107,14 +107,14 @@ struct ProbeEngine : qt::PaintEngine {
   explicit ProbeEngine(void** table) : PaintEngine{table} {}
 
   void Draw() {
-    rgf::core::PointerCast<qt::DrawTextItemFn>(vtable[qt::kDrawTextItemSlot])(
-        this, kTextRun.position, kTextRun.item);
+    rgf::core::PointerCast<qt::internal::DrawTextItemFn>(
+        vtable[qt::kDrawTextItemSlot])(this, kTextRun.position, kTextRun.item);
   }
 
-  void DrawImage(const qt::RectF& rectangle, const qt::Image& image,
+  void DrawImage(const qt::RectF& rectangle, const qt::internal::Image& image,
                  const qt::RectF& source, std::int32_t flags) {
-    rgf::core::PointerCast<qt::DrawImageRectFn>(vtable[qt::kDrawImageRectSlot])(
-        this, rectangle, image, source, flags);
+    rgf::core::PointerCast<qt::internal::DrawImageRectFn>(
+        vtable[qt::kDrawImageRectSlot])(this, rectangle, image, source, flags);
   }
 
   std::vector<Event> events;
@@ -122,7 +122,7 @@ struct ProbeEngine : qt::PaintEngine {
   qt::Color color{};
   unsigned int imageCalls{};
   const qt::RectF* imageBounds{nullptr};
-  const qt::Image* image{nullptr};
+  const qt::internal::Image* image{nullptr};
   const qt::RectF* imageSource{nullptr};
   std::int32_t imageFlags{};
 };
@@ -134,12 +134,12 @@ struct ProbeEngine : qt::PaintEngine {
 }
 
 void OriginalText(qt::PaintEngine* engine, const qt::PointF& /*position*/,
-                  const qt::TextItem& /*item*/) {
+                  const qt::internal::TextItem& /*item*/) {
   Engine(engine).events.push_back(Event::Text);
 }
 
 void OriginalImage(qt::PaintEngine* engine, const qt::RectF& rectangle,
-                   const qt::Image& image, const qt::RectF& source,
+                   const qt::internal::Image& image, const qt::RectF& source,
                    std::int32_t flags) {
   auto& probe{Engine(engine)};
   ++probe.imageCalls;
@@ -209,10 +209,9 @@ class MessageRenderHookUnit : public ::testing::Test {
     auto createdHook{MessageRenderHook::Create(
         rgf::hook::Vtable{table}, &GetPaintEngine, rasterTable.data() + 1,
         GetCurrentThreadId(),
-        [this, calls = std::move(calls)](
-            const MessageInfo& info,
-            const rgf::render::qt::RasterCanvas& canvas,
-            const qt::RectF& bounds) noexcept {
+        [this, calls = std::move(calls)](const MessageInfo& info,
+                                         const qt::RasterCanvas& canvas,
+                                         const qt::RectF& bounds) noexcept {
           ++*calls;
           observedMessages.push_back(info);
           EXPECT_GE(hook->TextCalls() + hook->ImageCalls(), *calls);
@@ -249,7 +248,7 @@ class MessageRenderHookUnit : public ::testing::Test {
     return MessageRenderHook::Create(
         rgf::hook::Vtable{table}, &GetPaintEngine, rasterTable.data() + 1,
         GetCurrentThreadId(),
-        [](const MessageInfo&, const rgf::render::qt::RasterCanvas&,
+        [](const MessageInfo&, const qt::RasterCanvas&,
            const qt::RectF&) noexcept { return false; });
   }
 
@@ -265,8 +264,7 @@ class MessageRenderHookUnit : public ::testing::Test {
         rgf::hook::Vtable{table}, &GetPaintEngine, rasterTable.data() + 1,
         GetCurrentThreadId(),
         [this, filter = *kFilter, calls = std::move(calls)](
-            const MessageInfo& info,
-            const rgf::render::qt::RasterCanvas& canvas,
+            const MessageInfo& info, const qt::RasterCanvas& canvas,
             const qt::RectF& bounds) noexcept {
           ++*calls;
           observedMessages.push_back(info);
@@ -413,7 +411,7 @@ class MessageRenderHookUnit : public ::testing::Test {
   void** table{nullptr};
   RasterTable rasterTable{MakeRasterTable()};
   ProbeEngine engine{rasterTable.data() + 1};
-  qt::Image image{};
+  qt::internal::Image image{};
   qt::Painter painter{.engine = &engine};
   ProbePeer dialogPeer{.id = kDialogPeerId};
   ProbePeer fromPeer{.id = kFromPeerId};

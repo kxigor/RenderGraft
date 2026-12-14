@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <type_traits>
 
 namespace rgf::render::qt::internal {
@@ -33,9 +33,17 @@ struct WidgetHashData {
   WidgetHashSpan* spans;
 };
 
+}  // namespace rgf::render::qt::internal
+
+namespace rgf::render::qt {
+
 struct WidgetMapper {
-  WidgetHashData* data;
+  internal::WidgetHashData* data;
 };
+
+}  // namespace rgf::render::qt
+
+namespace rgf::render::qt::internal {
 
 inline constexpr std::size_t kWidgetHashDataSize{40};
 inline constexpr std::size_t kWidgetHashSizeOffset{8};
@@ -58,29 +66,29 @@ static_assert(offsetof(WidgetMapper, data) == 0);
 static_assert(offsetof(WidgetHashNode, windowId) == 0);
 static_assert(offsetof(WidgetHashSpan, offsets) == 0);
 static_assert(offsetof(WidgetHashData, referenceCount) == 0);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               sizeof(WidgetHashData) == kWidgetHashDataSize);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashData, size) == kWidgetHashSizeOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashData, numBuckets) ==
                   kWidgetHashBucketCountOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashData, seed) == kWidgetHashSeedOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashData, spans) == kWidgetHashSpansOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               sizeof(WidgetHashSpan) == kWidgetHashSpanSize);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashSpan, entries) == kWidgetHashEntriesOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashSpan, allocated) ==
                   kWidgetHashAllocatedOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashSpan, nextFree) == kWidgetHashNextFreeOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               sizeof(WidgetHashNode) == kWidgetHashNodeSize);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(WidgetHashNode, widget) == kWidgetHashWidgetOffset);
 
 }  // namespace rgf::render::qt::internal

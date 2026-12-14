@@ -166,14 +166,14 @@ std::expected<void, std::error_code> HistoryImageHook::Disable() noexcept {
 }
 
 void HistoryImageHook::PaintDetour(
-    rgf::render::qt::internal::Widget* widget,
-    rgf::render::qt::internal::PaintEvent* event) noexcept {
+    rgf::render::qt::Widget* widget,
+    rgf::render::qt::PaintEvent* event) noexcept {
   RequireCallbackTarget().PaintHistory(widget, event);
 }
 
 void HistoryImageHook::PaintHistory(
-    rgf::render::qt::internal::Widget* widget,
-    rgf::render::qt::internal::PaintEvent* event) noexcept {
+    rgf::render::qt::Widget* widget,
+    rgf::render::qt::PaintEvent* event) noexcept {
   const auto kOriginal{OriginalFor(*widget)};
   if (GetCurrentThreadId() != kGuiThreadId_) {
     foreignThreadObserved_.store(true, std::memory_order_relaxed);
@@ -196,9 +196,8 @@ void HistoryImageHook::PaintHistory(
   --drawDepth_;
 }
 
-bool HistoryImageHook::OnImage(
-    const rgf::render::qt::RasterCanvas& canvas,
-    const rgf::render::qt::internal::RectF& bounds) noexcept {
+bool HistoryImageHook::OnImage(const rgf::render::qt::RasterCanvas& canvas,
+                               const rgf::render::qt::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   ++target.imageCalls_;
   return target.kOnImage_(canvas, bounds);
@@ -265,7 +264,7 @@ HistoryImageHook::PreparePaintHooks(
 }
 
 internal::HistoryPaintFn HistoryImageHook::OriginalFor(
-    const rgf::render::qt::internal::Widget& widget) const noexcept {
+    const rgf::render::qt::Widget& widget) const noexcept {
   void** const kTable{*rgf::core::PointerCast<void** const*>(&widget)};
   for (const auto& binding : paintHooks_) {
     if (binding.Matches(kTable)) {

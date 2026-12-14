@@ -10,22 +10,22 @@
 
 namespace {
 
-namespace qt = rgf::render::qt::internal;
+namespace qt = rgf::render::qt;
 using DeviceTable = std::array<void*, qt::kPaintDeviceRedirectedSlot + 1>;
 
 struct ProbeDevice {
-  qt::PaintDevice object{};
-  qt::PaintDevice* redirected{};
+  qt::internal::PaintDevice object{};
+  qt::internal::PaintDevice* redirected{};
   qt::PaintEngine* engine{};
-  mutable const qt::PaintDevice* redirectedThis{};
-  mutable const qt::PaintDevice* engineThis{};
+  mutable const qt::internal::PaintDevice* redirectedThis{};
+  mutable const qt::internal::PaintDevice* engineThis{};
   mutable bool receivedNullOffset{false};
   mutable unsigned int engineCalls{};
 };
 
 struct ProbeWidget {
   void** primaryVtable{};
-  std::array<std::byte, qt::kWidgetPaintDeviceOffset - sizeof(void**)>
+  std::array<std::byte, qt::internal::kWidgetPaintDeviceOffset - sizeof(void**)>
       padding{};
   ProbeDevice secondary;
   mutable unsigned int primaryCalls{};
@@ -34,30 +34,32 @@ struct ProbeWidget {
 static_assert(std::is_standard_layout_v<ProbeDevice>);
 static_assert(std::is_standard_layout_v<ProbeWidget>);
 static_assert(offsetof(ProbeDevice, object) == 0);
-static_assert(offsetof(ProbeWidget, secondary) == qt::kWidgetPaintDeviceOffset);
+static_assert(offsetof(ProbeWidget, secondary) ==
+              qt::internal::kWidgetPaintDeviceOffset);
 
-qt::PaintDevice* Redirected(const qt::PaintDevice* device, qt::Point* offset) {
+qt::internal::PaintDevice* Redirected(const qt::internal::PaintDevice* device,
+                                      qt::internal::Point* offset) {
   const auto* kProbe{rgf::core::PointerCast<const ProbeDevice*>(device)};
   kProbe->redirectedThis = device;
   kProbe->receivedNullOffset = offset == nullptr;
   return kProbe->redirected;
 }
 
-qt::PaintEngine* Engine(const qt::PaintDevice* device) {
+qt::PaintEngine* Engine(const qt::internal::PaintDevice* device) {
   const auto* kProbe{rgf::core::PointerCast<const ProbeDevice*>(device)};
   kProbe->engineThis = device;
   ++kProbe->engineCalls;
   return kProbe->engine;
 }
 
-qt::PaintDevice* PrimaryRedirected(const qt::PaintDevice* device,
-                                   qt::Point* /*offset*/) {
+qt::internal::PaintDevice* PrimaryRedirected(
+    const qt::internal::PaintDevice* device, qt::internal::Point* /*offset*/) {
   const auto* kWidget{rgf::core::PointerCast<const ProbeWidget*>(device)};
   ++kWidget->primaryCalls;
   return kWidget->secondary.redirected;
 }
 
-qt::PaintEngine* PrimaryEngine(const qt::PaintDevice* device) {
+qt::PaintEngine* PrimaryEngine(const qt::internal::PaintDevice* device) {
   const auto* kWidget{rgf::core::PointerCast<const ProbeWidget*>(device)};
   ++kWidget->primaryCalls;
   return kWidget->secondary.engine;
@@ -67,11 +69,11 @@ struct FakeQtHost {
   FakeQtHost() {
     primaryTable[qt::kPaintDeviceRedirectedSlot] =
         rgf::core::PointerCast<void*>(&PrimaryRedirected);
-    primaryTable[qt::kPaintDevicePaintEngineSlot] =
+    primaryTable[qt::internal::kPaintDevicePaintEngineSlot] =
         rgf::core::PointerCast<void*>(&PrimaryEngine);
     deviceTable[qt::kPaintDeviceRedirectedSlot] =
         rgf::core::PointerCast<void*>(&Redirected);
-    deviceTable[qt::kPaintDevicePaintEngineSlot] =
+    deviceTable[qt::internal::kPaintDevicePaintEngineSlot] =
         rgf::core::PointerCast<void*>(&Engine);
     widget.primaryVtable = primaryTable.data();
     widget.secondary.object.vtable = deviceTable.data();
@@ -99,7 +101,7 @@ struct FakeQtHost {
 TEST(WidgetPaintEngineUnit, UsesTheSecondaryBaseAndItsRedirectedPaintEngine) {
   const FakeQtHost kHost{};
 
-  const auto kEngine{rgf::render::qt::WidgetPaintEngine(kHost.Widget())};
+  const auto kEngine{qt::WidgetPaintEngine(kHost.Widget())};
 
   ASSERT_TRUE(kEngine.has_value());
   EXPECT_EQ(*kEngine, &kHost.backingEngine);
@@ -116,7 +118,7 @@ TEST(WidgetPaintEngineUnit, RejectsAWidgetOutsideRedirectedPainting) {
   FakeQtHost host{};
   host.widget.secondary.redirected = nullptr;
 
-  const auto kEngine{rgf::render::qt::WidgetPaintEngine(host.Widget())};
+  const auto kEngine{qt::WidgetPaintEngine(host.Widget())};
 
   ASSERT_FALSE(kEngine.has_value());
   EXPECT_EQ(kEngine.error(), std::make_error_code(std::errc::not_supported));
@@ -129,7 +131,7 @@ TEST(WidgetPaintEngineUnit, RejectsARedirectedDeviceWithoutAPaintEngine) {
   FakeQtHost host{};
   host.target.engine = nullptr;
 
-  const auto kEngine{rgf::render::qt::WidgetPaintEngine(host.Widget())};
+  const auto kEngine{qt::WidgetPaintEngine(host.Widget())};
 
   ASSERT_FALSE(kEngine.has_value());
   EXPECT_EQ(kEngine.error(), std::make_error_code(std::errc::not_supported));
@@ -139,7 +141,7 @@ TEST(WidgetPaintEngineUnit, RejectsARedirectedDeviceWithoutAPaintEngine) {
 
 TEST(WidgetPaintEngineUnit, ResolvesTheCurrentBackingStoreOnEveryCall) {
   FakeQtHost host{};
-  const auto kFirst{rgf::render::qt::WidgetPaintEngine(host.Widget())};
+  const auto kFirst{qt::WidgetPaintEngine(host.Widget())};
   ASSERT_TRUE(kFirst.has_value());
   EXPECT_EQ(*kFirst, &host.backingEngine);
 
@@ -149,7 +151,7 @@ TEST(WidgetPaintEngineUnit, ResolvesTheCurrentBackingStoreOnEveryCall) {
   replacement.engine = &replacementEngine;
   host.widget.secondary.redirected = &replacement.object;
 
-  const auto kSecond{rgf::render::qt::WidgetPaintEngine(host.Widget())};
+  const auto kSecond{qt::WidgetPaintEngine(host.Widget())};
 
   ASSERT_TRUE(kSecond.has_value());
   EXPECT_EQ(*kSecond, &replacementEngine);

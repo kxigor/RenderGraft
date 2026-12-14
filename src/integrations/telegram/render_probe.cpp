@@ -35,7 +35,7 @@ CreateMessageHook(const RenderTarget& target, DWORD guiThread,
       guiThread,
       [filter](const MessageInfo& message,
                const rgf::render::qt::RasterCanvas& canvas,
-               const rgf::render::qt::internal::RectF& bounds) noexcept {
+               const rgf::render::qt::RectF& bounds) noexcept {
         if (!filter.Matches(message)) {
           return false;
         }
@@ -52,7 +52,7 @@ CreateAvatarHook(const RenderTarget& target, DWORD guiThread,
   return AvatarHook::Create(
       kHistoryTables, target.UserpicPaint(), target.RasterTable(), guiThread,
       [filter](std::uint64_t owner, const rgf::render::qt::RasterCanvas& canvas,
-               const rgf::render::qt::internal::RectF& bounds) noexcept {
+               const rgf::render::qt::RectF& bounds) noexcept {
         if (!filter.Matches(owner)) {
           return false;
         }

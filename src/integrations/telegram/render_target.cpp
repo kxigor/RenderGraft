@@ -6,7 +6,7 @@
 #include <cstring>
 #include <integrations/telegram/render_target.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <rgf/win/error.hpp>
 #include <rgf/win/module_view.hpp>
 #include <span>
@@ -145,9 +145,9 @@ namespace {
   for (const auto kTable :
        std::array{internal::kHistoryPaintDeviceTableRva,
                   internal::kTopicHistoryPaintDeviceTableRva}) {
-    const auto kChecked{CheckSlot(
-        base, kTable, rgf::render::qt::internal::kPaintDeviceRedirectedSlot,
-        internal::kWidgetRedirectedRva)};
+    const auto kChecked{CheckSlot(base, kTable,
+                                  rgf::render::qt::kPaintDeviceRedirectedSlot,
+                                  internal::kWidgetRedirectedRva)};
     if (!kChecked) {
       return kChecked;
     }
@@ -162,16 +162,11 @@ namespace {
     return kHistories;
   }
   constexpr std::array<std::pair<std::size_t, std::uintptr_t>, 5> kSlots{
-      {{rgf::render::qt::internal::kDrawPixmapRectSlot,
-        internal::kDrawPixmapRectRva},
-       {rgf::render::qt::internal::kDrawTiledPixmapSlot,
-        internal::kDrawTiledPixmapRva},
-       {rgf::render::qt::internal::kDrawImageRectSlot,
-        internal::kDrawImageRectRva},
-       {rgf::render::qt::internal::kDrawPixmapPointSlot,
-        internal::kDrawPixmapPointRva},
-       {rgf::render::qt::internal::kDrawImagePointSlot,
-        internal::kDrawImagePointRva}}};
+      {{rgf::render::qt::kDrawPixmapRectSlot, internal::kDrawPixmapRectRva},
+       {rgf::render::qt::kDrawTiledPixmapSlot, internal::kDrawTiledPixmapRva},
+       {rgf::render::qt::kDrawImageRectSlot, internal::kDrawImageRectRva},
+       {rgf::render::qt::kDrawPixmapPointSlot, internal::kDrawPixmapPointRva},
+       {rgf::render::qt::kDrawImagePointSlot, internal::kDrawImagePointRva}}};
   for (const auto& [kSlot, kFunctionRva] : kSlots) {
     const auto kChecked{
         CheckSlot(base, internal::kRasterVtableRva, kSlot, kFunctionRva)};
@@ -191,13 +186,13 @@ namespace {
     return kMessage;
   }
   const auto kText{CheckSlot(base, internal::kRasterVtableRva,
-                             rgf::render::qt::internal::kDrawTextItemSlot,
+                             rgf::render::qt::kDrawTextItemSlot,
                              internal::kDrawTextItemRva)};
   if (!kText) {
     return kText;
   }
   const auto kFill{CheckSlot(base, internal::kRasterVtableRva,
-                             rgf::render::qt::internal::kFillColorSlot,
+                             rgf::render::qt::kFillColorSlot,
                              internal::kFillColorRva)};
   if (!kFill) {
     return kFill;
@@ -252,9 +247,8 @@ void** RenderTarget::RasterTable() const noexcept {
   return rgf::core::PointerCast<void**>(base_ + internal::kRasterVtableRva);
 }
 
-rgf::render::qt::internal::GetPaintEngineFn RenderTarget::PaintEngine()
-    const noexcept {
-  return rgf::core::PointerCast<rgf::render::qt::internal::GetPaintEngineFn>(
+rgf::render::qt::GetPaintEngineFn RenderTarget::PaintEngine() const noexcept {
+  return rgf::core::PointerCast<rgf::render::qt::GetPaintEngineFn>(
       base_ + internal::kGetPaintEngineRva);
 }
 
@@ -265,9 +259,9 @@ internal::PaintPeerUserpicFn RenderTarget::UserpicPaint() const noexcept {
 
 rgf::render::qt::WidgetUpdater RenderTarget::WidgetUpdates() const noexcept {
   return rgf::render::qt::WidgetUpdater{
-      rgf::core::PointerCast<rgf::render::qt::internal::WidgetMapper**>(
+      rgf::core::PointerCast<rgf::render::qt::WidgetMapper**>(
           base_ + internal::kWidgetMapperRva),
-      rgf::core::PointerCast<rgf::render::qt::internal::UpdateWidgetFn>(
+      rgf::core::PointerCast<rgf::render::qt::UpdateWidgetFn>(
           base_ + internal::kUpdateWidgetRva)};
 }
 

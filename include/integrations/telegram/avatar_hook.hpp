@@ -12,6 +12,7 @@
 #include <optional>
 #include <rgf/hook/inline_hook.hpp>
 #include <rgf/hook/vtable.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <rgf/render/qt/raster_canvas.hpp>
 #include <span>
 #include <system_error>
@@ -22,7 +23,7 @@ class AvatarHook {
  public:
   using MaskCallback = std::move_only_function<bool(
       std::uint64_t, const rgf::render::qt::RasterCanvas&,
-      const rgf::render::qt::internal::RectF&) const noexcept>;
+      const rgf::render::qt::RectF&) const noexcept>;
 
   [[nodiscard]] static std::expected<std::unique_ptr<AvatarHook>,
                                      std::error_code>
@@ -59,17 +60,16 @@ class AvatarHook {
 
   [[nodiscard]] static AvatarHook& RequireCallbackTarget() noexcept;
   static void PaintUserpicDetour(
-      const internal::PeerData* peer,
-      rgf::render::qt::internal::Painter& painter,
+      const internal::PeerData* peer, rgf::render::qt::Painter& painter,
       internal::PeerUserpicView& view,
       internal::PaintUserpicContext& context) noexcept;
   void PaintUserpic(const internal::PeerData* peer,
-                    rgf::render::qt::internal::Painter& painter,
+                    rgf::render::qt::Painter& painter,
                     internal::PeerUserpicView& view,
                     internal::PaintUserpicContext& context) noexcept;
   [[nodiscard]] static bool OnImageDraw(
       const rgf::render::qt::RasterCanvas& canvas,
-      const rgf::render::qt::internal::RectF& bounds) noexcept;
+      const rgf::render::qt::RectF& bounds) noexcept;
 
   rgf::hook::InlineHook paintHook_;
   const std::unique_ptr<HistoryImageHook> kHistoryHook_;

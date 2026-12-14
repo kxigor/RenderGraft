@@ -2,8 +2,7 @@
 
 namespace rgf::render::qt {
 
-RasterCanvas::RasterCanvas(internal::PaintEngine& engine,
-                           internal::FillColorFn fillColor) noexcept
+RasterCanvas::RasterCanvas(PaintEngine& engine, FillColorFn fillColor) noexcept
     : kEngine_{engine}, kFillColor_{fillColor} {}
 
 void RasterCanvas::FillRect(const RectF& rectangle,

@@ -1,10 +1,10 @@
 #pragma once
 
-#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 
 namespace integrations::telegram::internal {
 
-using HistoryPaintFn = void (*)(rgf::render::qt::internal::Widget* widget,
-                                rgf::render::qt::internal::PaintEvent* event);
+using HistoryPaintFn = void (*)(rgf::render::qt::Widget* widget,
+                                rgf::render::qt::PaintEvent* event);
 
 }  // namespace integrations::telegram::internal

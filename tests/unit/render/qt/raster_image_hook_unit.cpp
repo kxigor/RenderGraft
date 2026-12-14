@@ -13,10 +13,10 @@
 
 namespace {
 
-namespace qt = rgf::render::qt::internal;
-using rgf::render::qt::RasterCanvas;
-using rgf::render::qt::RasterImageHook;
-using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
+namespace qt = rgf::render::qt;
+using qt::RasterCanvas;
+using qt::RasterImageHook;
+using Table = std::array<void*, qt::internal::kRasterVirtualCount + 1>;
 
 constexpr qt::Color kColorA{.spec = 1,
                             .alpha = 0xffff,
@@ -41,8 +41,8 @@ struct ProbeEngine : qt::PaintEngine {
 
   unsigned int originalCalls{};
   const qt::RectF* originalRectangle{nullptr};
-  const qt::Image* originalImage{nullptr};
-  const qt::Pixmap* originalPixmap{nullptr};
+  const qt::internal::Image* originalImage{nullptr};
+  const qt::internal::Pixmap* originalPixmap{nullptr};
   const qt::PointF* originalPosition{nullptr};
   const qt::PointF* originalTileOrigin{nullptr};
   const qt::RectF* originalSource{nullptr};
@@ -58,7 +58,8 @@ struct ProbeEngine : qt::PaintEngine {
 }
 
 void OriginalPixmapRect(qt::PaintEngine* engine, const qt::RectF& rectangle,
-                        const qt::Pixmap& pixmap, const qt::RectF& source) {
+                        const qt::internal::Pixmap& pixmap,
+                        const qt::RectF& source) {
   auto& probe{Probe(engine)};
   ++probe.originalCalls;
   probe.originalRectangle = &rectangle;
@@ -67,7 +68,8 @@ void OriginalPixmapRect(qt::PaintEngine* engine, const qt::RectF& rectangle,
 }
 
 void OriginalTiledPixmap(qt::PaintEngine* engine, const qt::RectF& rectangle,
-                         const qt::Pixmap& pixmap, const qt::PointF& source) {
+                         const qt::internal::Pixmap& pixmap,
+                         const qt::PointF& source) {
   auto& probe{Probe(engine)};
   ++probe.originalCalls;
   probe.originalRectangle = &rectangle;
@@ -76,8 +78,8 @@ void OriginalTiledPixmap(qt::PaintEngine* engine, const qt::RectF& rectangle,
 }
 
 void OriginalImageRect(qt::PaintEngine* engine, const qt::RectF& rectangle,
-                       const qt::Image& image, const qt::RectF& source,
-                       std::int32_t flags) {
+                       const qt::internal::Image& image,
+                       const qt::RectF& source, std::int32_t flags) {
   auto& probe{Probe(engine)};
   ++probe.originalCalls;
   probe.originalRectangle = &rectangle;
@@ -87,7 +89,7 @@ void OriginalImageRect(qt::PaintEngine* engine, const qt::RectF& rectangle,
 }
 
 void OriginalPixmapPoint(qt::PaintEngine* engine, const qt::PointF& position,
-                         const qt::Pixmap& pixmap) {
+                         const qt::internal::Pixmap& pixmap) {
   auto& probe{Probe(engine)};
   ++probe.originalCalls;
   probe.originalPosition = &position;
@@ -95,7 +97,7 @@ void OriginalPixmapPoint(qt::PaintEngine* engine, const qt::PointF& position,
 }
 
 void OriginalImagePoint(qt::PaintEngine* engine, const qt::PointF& position,
-                        const qt::Image& image) {
+                        const qt::internal::Image& image) {
   auto& probe{Probe(engine)};
   ++probe.originalCalls;
   probe.originalPosition = &position;
@@ -151,7 +153,7 @@ void UnusedVirtual() {}
   return table;
 }
 
-struct ProbePixmap : qt::PlatformPixmap {
+struct ProbePixmap : qt::internal::PlatformPixmap {
   explicit ProbePixmap(void** table)
       : PlatformPixmap{.vtable = table,
                        .referenceCount = 1,
@@ -163,7 +165,8 @@ struct ProbePixmap : qt::PlatformPixmap {
   mutable unsigned int ratioCalls{};
 };
 
-[[nodiscard]] double DevicePixelRatio(const qt::PlatformPixmap* pixmap) {
+[[nodiscard]] double DevicePixelRatio(
+    const qt::internal::PlatformPixmap* pixmap) {
   // The test platform getter is bound exclusively to ProbePixmap objects.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
   const auto* probe{static_cast<const ProbePixmap*>(pixmap)};
@@ -171,40 +174,41 @@ struct ProbePixmap : qt::PlatformPixmap {
   return probe->ratio;
 }
 
-[[nodiscard]] std::array<void*, qt::kPixmapDevicePixelRatioSlot + 1>
+[[nodiscard]] std::array<void*, qt::internal::kPixmapDevicePixelRatioSlot + 1>
 MakePixmapTable() {
-  std::array<void*, qt::kPixmapDevicePixelRatioSlot + 1> table{};
-  table[qt::kPixmapDevicePixelRatioSlot] =
+  std::array<void*, qt::internal::kPixmapDevicePixelRatioSlot + 1> table{};
+  table[qt::internal::kPixmapDevicePixelRatioSlot] =
       rgf::core::PointerCast<void*>(&DevicePixelRatio);
   return table;
 }
 
 void DrawImageRect(ProbeEngine& engine, const qt::RectF& bounds,
-                   const qt::Image& image, const qt::RectF& source) {
-  rgf::core::PointerCast<qt::DrawImageRectFn>(
+                   const qt::internal::Image& image, const qt::RectF& source) {
+  rgf::core::PointerCast<qt::internal::DrawImageRectFn>(
       engine.vtable[qt::kDrawImageRectSlot])(&engine, bounds, image, source,
                                              kImageFlags);
 }
 
 void DrawImagePoint(ProbeEngine& engine, const qt::PointF& position,
-                    const qt::Image& image) {
-  rgf::core::PointerCast<qt::DrawImagePointFn>(
+                    const qt::internal::Image& image) {
+  rgf::core::PointerCast<qt::internal::DrawImagePointFn>(
       engine.vtable[qt::kDrawImagePointSlot])(&engine, position, image);
 }
 
 void DrawPixmapPoint(ProbeEngine& engine, const qt::PointF& position,
-                     const qt::Pixmap& pixmap) {
-  rgf::core::PointerCast<qt::DrawPixmapPointFn>(
+                     const qt::internal::Pixmap& pixmap) {
+  rgf::core::PointerCast<qt::internal::DrawPixmapPointFn>(
       engine.vtable[qt::kDrawPixmapPointSlot])(&engine, position, pixmap);
 }
 
 void DrawAllRoutes(ProbeEngine& engine, const qt::RectF& bounds,
-                   const qt::Image& image, const qt::Pixmap& pixmap,
+                   const qt::internal::Image& image,
+                   const qt::internal::Pixmap& pixmap,
                    const qt::PointF& position) {
   DrawImageRect(engine, bounds, image, bounds);
-  rgf::core::PointerCast<qt::DrawPixmapRectFn>(
+  rgf::core::PointerCast<qt::internal::DrawPixmapRectFn>(
       engine.vtable[qt::kDrawPixmapRectSlot])(&engine, bounds, pixmap, bounds);
-  rgf::core::PointerCast<qt::DrawTiledPixmapFn>(
+  rgf::core::PointerCast<qt::internal::DrawTiledPixmapFn>(
       engine.vtable[qt::kDrawTiledPixmapSlot])(&engine, bounds, pixmap,
                                                position);
   DrawImagePoint(engine, position, image);
@@ -222,17 +226,17 @@ class RasterImageHookUnit : public ::testing::Test {
  protected:
   Table table_{MakeTable()};
   ProbeEngine engine_{table_.data() + 1};
-  std::array<void*, qt::kPixmapDevicePixelRatioSlot + 1> pixmapTable_{
+  std::array<void*, qt::internal::kPixmapDevicePixelRatioSlot + 1> pixmapTable_{
       MakePixmapTable()};
   ProbePixmap platform_{pixmapTable_.data()};
-  qt::Pixmap pixmap_{.device = {}, .data = &platform_};
-  qt::ImageData imageData_{.referenceCount = 1,
-                           .width = kPixelWidth,
-                           .height = kPixelHeight,
-                           .depth = kPixelDepth,
-                           .byteCount = 0,
-                           .devicePixelRatio = kPixelRatio};
-  qt::Image image_{.device = {}, .data = &imageData_};
+  qt::internal::Pixmap pixmap_{.device = {}, .data = &platform_};
+  qt::internal::ImageData imageData_{.referenceCount = 1,
+                                     .width = kPixelWidth,
+                                     .height = kPixelHeight,
+                                     .depth = kPixelDepth,
+                                     .byteCount = 0,
+                                     .devicePixelRatio = kPixelRatio};
+  qt::internal::Image image_{.device = {}, .data = &imageData_};
   const qt::PointF kPosition_{.x = -7.125, .y = 30.5};
   const qt::RectF kBounds_{.x = 3.5, .y = -4.25, .width = 75.0, .height = 42.5};
   const qt::RectF kSource_{.x = 1.0, .y = 2.0, .width = 50.0, .height = 40.0};
@@ -275,7 +279,7 @@ TEST_F(RasterImageHookUnit, DeclinedImageRectPreservesArgumentsAndFlags) {
 TEST_F(RasterImageHookUnit, DeclinedPixmapRectPreservesArguments) {
   const RasterImageHook kHook{&engine_, table_.data() + 1, &PassThrough};
 
-  rgf::core::PointerCast<qt::DrawPixmapRectFn>(
+  rgf::core::PointerCast<qt::internal::DrawPixmapRectFn>(
       engine_.vtable[qt::kDrawPixmapRectSlot])(&engine_, kBounds_, pixmap_,
                                                kSource_);
 
@@ -289,7 +293,7 @@ TEST_F(RasterImageHookUnit, DeclinedPixmapRectPreservesArguments) {
 TEST_F(RasterImageHookUnit, DeclinedTiledPixmapPreservesArguments) {
   const RasterImageHook kHook{&engine_, table_.data() + 1, &PassThrough};
 
-  rgf::core::PointerCast<qt::DrawTiledPixmapFn>(
+  rgf::core::PointerCast<qt::internal::DrawTiledPixmapFn>(
       engine_.vtable[qt::kDrawTiledPixmapSlot])(&engine_, kBounds_, pixmap_,
                                                 kPosition_);
 
@@ -375,8 +379,8 @@ TEST_F(RasterImageHookUnit, PointPixmapUsesItsPlatformDimensionsAndRatio) {
 
 TEST_F(RasterImageHookUnit, NullPointImagesAndPixmapsDoNotReadDataOrDrawMasks) {
   const RasterImageHook kHook{&engine_, table_.data() + 1, &MaskA};
-  const qt::Image kImage{};
-  const qt::Pixmap kPixmap{};
+  const qt::internal::Image kImage{};
+  const qt::internal::Pixmap kPixmap{};
 
   DrawImagePoint(engine_, kPosition_, kImage);
   DrawPixmapPoint(engine_, kPosition_, kPixmap);

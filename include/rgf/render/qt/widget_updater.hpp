@@ -3,15 +3,15 @@
 #include <windows.h>
 
 #include <expected>
-#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <system_error>
 
 namespace rgf::render::qt {
 
 class WidgetUpdater {
  public:
-  WidgetUpdater(internal::WidgetMapper* const* mapper,
-                internal::UpdateWidgetFn updateWidget) noexcept;
+  WidgetUpdater(WidgetMapper* const* mapper,
+                UpdateWidgetFn updateWidget) noexcept;
 
   WidgetUpdater(const WidgetUpdater&) = delete;
   WidgetUpdater& operator=(const WidgetUpdater&) = delete;
@@ -25,8 +25,8 @@ class WidgetUpdater {
       HWND window) const noexcept;
 
  private:
-  internal::WidgetMapper* const* const kMapper_;
-  const internal::UpdateWidgetFn kUpdateWidget_;
+  WidgetMapper* const* const kMapper_;
+  const UpdateWidgetFn kUpdateWidget_;
 };
 
 }  // namespace rgf::render::qt

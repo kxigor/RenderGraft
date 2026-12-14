@@ -13,17 +13,17 @@
 #include <thread>
 #include <type_traits>
 
-namespace rgf::render::qt::internal {
+namespace rgf::render::qt {
 
 struct Widget {
   unsigned int updateCalls{};
 };
 
-}  // namespace rgf::render::qt::internal
+}  // namespace rgf::render::qt
 
 namespace {
 
-namespace qt = rgf::render::qt::internal;
+namespace qt = rgf::render::qt;
 
 using WindowOwner =
     std::unique_ptr<std::remove_pointer_t<HWND>, decltype(&DestroyWindow)>;
@@ -44,7 +44,7 @@ void UpdateWidget(qt::Widget* widget) { ++widget->updateCalls; }
 struct FakeQtHost {
   FakeQtHost() {
     for (auto& span : spans) {
-      span.offsets.fill(qt::kWidgetHashUnusedEntry);
+      span.offsets.fill(qt::internal::kWidgetHashUnusedEntry);
     }
     spans.front().offsets.back() = 1;
   }
@@ -64,23 +64,25 @@ struct FakeQtHost {
 
   WindowOwner window{CreateProbeWindow()};
   qt::Widget widget{};
-  std::array<qt::WidgetHashNode, 2> entries{
-      qt::WidgetHashNode{.windowId = WindowId() + 1, .widget = nullptr},
-      qt::WidgetHashNode{.windowId = WindowId(), .widget = &widget}};
-  std::array<qt::WidgetHashSpan, 2> spans{
-      qt::WidgetHashSpan{.offsets = {},
-                         .entries = entries.data(),
-                         .allocated = 2,
-                         .nextFree = 2},
-      qt::WidgetHashSpan{}};
-  qt::WidgetHashData data{.referenceCount = 1,
-                          .size = 1,
-                          .numBuckets = qt::kWidgetHashSpanBucketCount,
-                          .seed = 0,
-                          .spans = spans.data()};
+  std::array<qt::internal::WidgetHashNode, 2> entries{
+      qt::internal::WidgetHashNode{.windowId = WindowId() + 1,
+                                   .widget = nullptr},
+      qt::internal::WidgetHashNode{.windowId = WindowId(), .widget = &widget}};
+  std::array<qt::internal::WidgetHashSpan, 2> spans{
+      qt::internal::WidgetHashSpan{.offsets = {},
+                                   .entries = entries.data(),
+                                   .allocated = 2,
+                                   .nextFree = 2},
+      qt::internal::WidgetHashSpan{}};
+  qt::internal::WidgetHashData data{
+      .referenceCount = 1,
+      .size = 1,
+      .numBuckets = qt::internal::kWidgetHashSpanBucketCount,
+      .seed = 0,
+      .spans = spans.data()};
   qt::WidgetMapper mapper{&data};
   qt::WidgetMapper* currentMapper{&mapper};
-  rgf::render::qt::WidgetUpdater updater{&currentMapper, &UpdateWidget};
+  qt::WidgetUpdater updater{&currentMapper, &UpdateWidget};
 };
 
 class WidgetUpdaterUnit : public ::testing::Test {
@@ -110,14 +112,14 @@ TEST_F(WidgetUpdaterUnit, UsesTheCurrentMapperAndHashDataForEveryUpdate) {
   auto& host{Host()};
   ASSERT_TRUE(host.updater.Update(host.window.get()).has_value());
   qt::Widget otherWidget{};
-  qt::WidgetHashNode otherNode{.windowId = host.WindowId(),
-                               .widget = &otherWidget};
-  qt::WidgetHashSpan otherSpan{};
-  otherSpan.offsets.fill(qt::kWidgetHashUnusedEntry);
+  qt::internal::WidgetHashNode otherNode{.windowId = host.WindowId(),
+                                         .widget = &otherWidget};
+  qt::internal::WidgetHashSpan otherSpan{};
+  otherSpan.offsets.fill(qt::internal::kWidgetHashUnusedEntry);
   otherSpan.offsets.back() = 0;
   otherSpan.entries = &otherNode;
   otherSpan.allocated = 1;
-  qt::WidgetHashData otherData{host.data};
+  qt::internal::WidgetHashData otherData{host.data};
   otherData.spans = &otherSpan;
   qt::WidgetMapper otherMapper{&otherData};
   host.currentMapper = &otherMapper;
@@ -131,11 +133,12 @@ TEST_F(WidgetUpdaterUnit, UsesTheCurrentMapperAndHashDataForEveryUpdate) {
 
 TEST_F(WidgetUpdaterUnit, FindsAWidgetInALaterSpan) {
   auto& host{Host()};
-  host.spans.front().offsets.fill(qt::kWidgetHashUnusedEntry);
+  host.spans.front().offsets.fill(qt::internal::kWidgetHashUnusedEntry);
   host.spans.back().offsets.back() = 1;
   host.spans.back().entries = host.entries.data();
   host.spans.back().allocated = 2;
-  host.data.numBuckets = host.spans.size() * qt::kWidgetHashSpanBucketCount;
+  host.data.numBuckets =
+      host.spans.size() * qt::internal::kWidgetHashSpanBucketCount;
 
   const auto kResult{host.updater.Update(host.window.get())};
 
@@ -145,7 +148,7 @@ TEST_F(WidgetUpdaterUnit, FindsAWidgetInALaterSpan) {
 
 TEST_F(WidgetUpdaterUnit, DoesNotVisitSpansOutsideTheHostBucketCount) {
   auto& host{Host()};
-  host.spans.front().offsets.fill(qt::kWidgetHashUnusedEntry);
+  host.spans.front().offsets.fill(qt::internal::kWidgetHashUnusedEntry);
   host.spans.back().offsets[0] = 1;
   host.spans.back().entries = host.entries.data();
   host.spans.back().allocated = 2;
@@ -155,7 +158,7 @@ TEST_F(WidgetUpdaterUnit, DoesNotVisitSpansOutsideTheHostBucketCount) {
 
 TEST_F(WidgetUpdaterUnit, IgnoresAllocatedEntriesWithoutALiveBucket) {
   auto& host{Host()};
-  host.spans.front().offsets.fill(qt::kWidgetHashUnusedEntry);
+  host.spans.front().offsets.fill(qt::internal::kWidgetHashUnusedEntry);
 
   host.ExpectFailure(ERROR_NOT_FOUND);
 }
@@ -198,7 +201,7 @@ TEST_F(WidgetUpdaterUnit, RejectsAWidgetMapWithoutBuckets) {
 
 TEST_F(WidgetUpdaterUnit, RejectsABucketCountSmallerThanOneSpan) {
   auto& host{Host()};
-  host.data.numBuckets = qt::kWidgetHashSpanBucketCount / 2;
+  host.data.numBuckets = qt::internal::kWidgetHashSpanBucketCount / 2;
 
   host.ExpectFailure(ERROR_INVALID_DATA);
 }
@@ -206,7 +209,8 @@ TEST_F(WidgetUpdaterUnit, RejectsABucketCountSmallerThanOneSpan) {
 TEST_F(WidgetUpdaterUnit, RejectsANonPowerOfTwoBucketCount) {
   auto& host{Host()};
   constexpr std::size_t kNonPowerOfTwoSpans{3};
-  host.data.numBuckets = qt::kWidgetHashSpanBucketCount * kNonPowerOfTwoSpans;
+  host.data.numBuckets =
+      qt::internal::kWidgetHashSpanBucketCount * kNonPowerOfTwoSpans;
 
   host.ExpectFailure(ERROR_INVALID_DATA);
 }
@@ -234,7 +238,7 @@ TEST_F(WidgetUpdaterUnit, RejectsAnEntryOffsetOutsideAllocatedStorage) {
 
 TEST_F(WidgetUpdaterUnit, RejectsAnAllocationLargerThanASpan) {
   auto& host{Host()};
-  host.spans.front().allocated = qt::kWidgetHashSpanBucketCount + 1;
+  host.spans.front().allocated = qt::internal::kWidgetHashSpanBucketCount + 1;
 
   host.ExpectFailure(ERROR_INVALID_DATA);
 }

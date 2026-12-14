@@ -4,7 +4,7 @@
 #include <expected>
 #include <integrations/telegram/internal/userpic.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <rgf/render/qt/widget_updater.hpp>
 #include <system_error>
 
@@ -26,8 +26,7 @@ class RenderTarget {
   [[nodiscard]] rgf::hook::Vtable HistoryTable() const noexcept;
   [[nodiscard]] rgf::hook::Vtable TopicHistoryTable() const noexcept;
   [[nodiscard]] void** RasterTable() const noexcept;
-  [[nodiscard]] rgf::render::qt::internal::GetPaintEngineFn PaintEngine()
-      const noexcept;
+  [[nodiscard]] rgf::render::qt::GetPaintEngineFn PaintEngine() const noexcept;
   [[nodiscard]] internal::PaintPeerUserpicFn UserpicPaint() const noexcept;
   [[nodiscard]] rgf::render::qt::WidgetUpdater WidgetUpdates() const noexcept;
 

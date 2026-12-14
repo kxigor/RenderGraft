@@ -3,8 +3,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <rgf/render/qt/drawing_types.hpp>
-#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <type_traits>
+
+namespace rgf::render::qt {
+
+struct PaintEngine {
+  void** vtable;
+};
+
+}  // namespace rgf::render::qt
 
 namespace rgf::render::qt::internal {
 
@@ -56,10 +64,6 @@ struct TextItem {
   std::int32_t width;
 };
 
-struct PaintEngine {
-  void** vtable;
-};
-
 using RedirectedDeviceFn = PaintDevice* (*)(const PaintDevice* device,
                                             Point* offset);
 using GetDevicePaintEngineFn = PaintEngine* (*)(const PaintDevice* device);
@@ -79,13 +83,6 @@ using DrawImagePointFn = void (*)(PaintEngine* engine, const PointF& position,
 using PixmapDevicePixelRatioFn = double (*)(const PlatformPixmap* pixmap);
 
 inline constexpr std::size_t kRasterVirtualCount{56};
-inline constexpr std::size_t kDrawPixmapRectSlot{15};
-inline constexpr std::size_t kDrawTextItemSlot{16};
-inline constexpr std::size_t kDrawTiledPixmapSlot{17};
-inline constexpr std::size_t kDrawImageRectSlot{18};
-inline constexpr std::size_t kFillColorSlot{39};
-inline constexpr std::size_t kDrawPixmapPointSlot{42};
-inline constexpr std::size_t kDrawImagePointSlot{43};
 inline constexpr std::size_t kPixmapDevicePixelRatioSlot{19};
 
 inline constexpr std::size_t kImageDataOffset{16};
@@ -97,7 +94,6 @@ inline constexpr std::size_t kPixmapHeightOffset{16};
 
 // QWidget's QPaintDevice base and virtual entries in the inspected MSVC ABI.
 inline constexpr std::size_t kWidgetPaintDeviceOffset{16};
-inline constexpr std::size_t kPaintDeviceRedirectedSlot{5};
 inline constexpr std::size_t kPaintDevicePaintEngineSlot{2};
 
 inline constexpr double kFixedScale{64.0};
@@ -118,15 +114,15 @@ static_assert(offsetof(PaintEngine, vtable) == 0);
 static_assert(offsetof(PaintDevice, vtable) == 0);
 static_assert(offsetof(ImageData, width) == kImageWidthOffset);
 static_assert(offsetof(ImageData, height) == kImageHeightOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(Image, data) == kImageDataOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(Pixmap, data) == kImageDataOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(ImageData, devicePixelRatio) == kImageRatioOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(PlatformPixmap, width) == kPixmapWidthOffset);
-static_assert(sizeof(void*) != kWidgetHostPointerSize ||
+static_assert(sizeof(void*) != kHostPointerSize ||
               offsetof(PlatformPixmap, height) == kPixmapHeightOffset);
 static_assert(sizeof(TextItem) == kTextItemMetricsSize);
 static_assert(offsetof(TextItem, descent) == 0);

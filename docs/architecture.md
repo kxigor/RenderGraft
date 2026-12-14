@@ -103,7 +103,7 @@ The [Far Cry 3 umbrella header](../include/integrations/fc3/fc3.hpp) still group
 
 The [private FC3 headers](../src/integrations/fc3/internal) live in the adapter source tree. The [tests](../tests/unit/integrations/fc3/CMakeLists.txt) that need them get a private include path to the FC3 directory. Linking the library does not add that path to a consumer's include directories.
 
-For Qt drawing, [`drawing_types.hpp`](../include/rgf/render/qt/drawing_types.hpp) exposes `PointF`, `RectF`, and `Color` in `rgf::render::qt`. These names refer to the same types defined in `rgf::render::qt::internal`. [`RasterCanvas`](../include/rgf/render/qt/raster_canvas.hpp) uses those types without pulling in image or widget layouts. Each layout header keeps its size and offset checks beside the definitions.
+For Qt drawing, [`drawing_types.hpp`](../include/rgf/render/qt/drawing_types.hpp) defines `PointF`, `RectF`, and `Color` in `rgf::render::qt`. The [paint API](../include/rgf/render/qt/paint_api.hpp) provides opaque types, callback signatures, and the paint slots used by Telegram. The ABI describes Qt 6.12.0 built with MSVC for Windows x64. The adapter owns application addresses and build checks. Use `rgf::render::qt` for public types previously qualified with `internal` and rebuild clients.
 
 The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../include/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
 

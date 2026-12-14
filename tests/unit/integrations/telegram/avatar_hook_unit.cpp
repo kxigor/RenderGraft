@@ -30,10 +30,10 @@
 
 namespace {
 
-namespace qt = rgf::render::qt::internal;
+namespace qt = rgf::render::qt;
 namespace telegram = integrations::telegram::internal;
 using integrations::telegram::AvatarHook;
-using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
+using RasterTable = std::array<void*, qt::internal::kRasterVirtualCount + 1>;
 using rgf::test::telegram::DeviceTable;
 using rgf::test::telegram::MakeDeviceTable;
 using rgf::test::telegram::ProbeDevice;
@@ -54,8 +54,8 @@ constexpr std::int32_t kImageFlags{0x2468};
 constexpr qt::RectF kBounds{
     .x = 12.0, .y = 24.0, .width = 48.0, .height = 48.0};
 constexpr qt::RectF kSource{.x = 2.0, .y = 3.0, .width = 24.0, .height = 24.0};
-constexpr qt::Image kPhotoImage{};
-constexpr qt::Image kInitialsImage{};
+constexpr qt::internal::Image kPhotoImage{};
+constexpr qt::internal::Image kInitialsImage{};
 constexpr qt::Color kColor{.spec = 1,
                            .alpha = 0xffff,
                            .red = 0xa0a0,
@@ -68,22 +68,24 @@ enum class Event : unsigned char { Image, Text, Mask };
 struct ProbeEngine : qt::PaintEngine {
   explicit ProbeEngine(void** table) : PaintEngine{table} {}
 
-  void DrawImage(const qt::Image& image = kPhotoImage) {
-    rgf::core::PointerCast<qt::DrawImageRectFn>(vtable[qt::kDrawImageRectSlot])(
-        this, kBounds, image, kSource, kImageFlags);
+  void DrawImage(const qt::internal::Image& image = kPhotoImage) {
+    rgf::core::PointerCast<qt::internal::DrawImageRectFn>(
+        vtable[qt::kDrawImageRectSlot])(this, kBounds, image, kSource,
+                                        kImageFlags);
   }
 
   void DrawInitials() {
     const qt::PointF kPosition{.x = kBounds.x, .y = kBounds.y};
-    const qt::TextItem kItem{.descent = 128, .ascent = 512, .width = 1024};
-    rgf::core::PointerCast<qt::DrawTextItemFn>(vtable[qt::kDrawTextItemSlot])(
-        this, kPosition, kItem);
+    const qt::internal::TextItem kItem{
+        .descent = 128, .ascent = 512, .width = 1024};
+    rgf::core::PointerCast<qt::internal::DrawTextItemFn>(
+        vtable[qt::kDrawTextItemSlot])(this, kPosition, kItem);
   }
 
   unsigned int imageCalls{};
   unsigned int textCalls{};
   const qt::RectF* rectangle{nullptr};
-  const qt::Image* image{nullptr};
+  const qt::internal::Image* image{nullptr};
   const qt::RectF* source{nullptr};
   std::int32_t flags{};
   std::vector<Event> events;
@@ -96,7 +98,7 @@ struct ProbeEngine : qt::PaintEngine {
 }
 
 void OriginalImage(qt::PaintEngine* engine, const qt::RectF& rectangle,
-                   const qt::Image& image, const qt::RectF& source,
+                   const qt::internal::Image& image, const qt::RectF& source,
                    std::int32_t flags) {
   auto& probe{Engine(engine)};
   ++probe.imageCalls;
@@ -108,7 +110,7 @@ void OriginalImage(qt::PaintEngine* engine, const qt::RectF& rectangle,
 }
 
 void OriginalText(qt::PaintEngine* engine, const qt::PointF& /*position*/,
-                  const qt::TextItem& /*item*/) {
+                  const qt::internal::TextItem& /*item*/) {
   auto& probe{Engine(engine)};
   ++probe.textCalls;
   probe.events.push_back(Event::Text);
@@ -130,8 +132,8 @@ void FillColor(qt::PaintEngine* engine, const qt::RectF& /*rectangle*/,
   return table;
 }
 
-[[nodiscard]] qt::PaintDevice* RedirectedDevice(const qt::PaintDevice* device,
-                                                qt::Point* /*offset*/) {
+[[nodiscard]] qt::internal::PaintDevice* RedirectedDevice(
+    const qt::internal::PaintDevice* device, qt::internal::Point* /*offset*/) {
   const auto* probe{rgf::core::PointerCast<const ProbeDevice*>(device)};
   ++probe->redirectCalls;
   return probe->redirected;
@@ -149,7 +151,7 @@ struct PainterRecord {
 };
 
 struct ContextRecord {
-  qt::Point position{.x = 12, .y = 24};
+  qt::internal::Point position{.x = 12, .y = 24};
   std::int32_t size{48};
   std::uint8_t shape{};
   std::array<std::byte, kContextPaddingSize> padding{};
@@ -218,13 +220,14 @@ struct PaintState {
 
 struct ProbeWidget {
   void** vtable{nullptr};
-  std::array<std::byte, qt::kWidgetPaintDeviceOffset - sizeof(void**)>
+  std::array<std::byte, qt::internal::kWidgetPaintDeviceOffset - sizeof(void**)>
       primary{};
   ProbeDevice device;
   PaintState* paint{nullptr};
 };
 
-static_assert(offsetof(ProbeWidget, device) == qt::kWidgetPaintDeviceOffset);
+static_assert(offsetof(ProbeWidget, device) ==
+              qt::internal::kWidgetPaintDeviceOffset);
 
 void OriginalHistoryPaint(qt::Widget* widget, qt::PaintEvent* /*event*/) {
   auto& state{*rgf::core::PointerCast<ProbeWidget*>(widget)->paint};
@@ -252,7 +255,7 @@ class AvatarHookUnit : public ::testing::Test {
   void CreateHook(std::span<const rgf::hook::Vtable> historyTables) {
     auto created{AvatarHook::Create(
         historyTables, Target(), rasterTable.data() + 1, GetCurrentThreadId(),
-        [this](std::uint64_t owner, const rgf::render::qt::RasterCanvas& canvas,
+        [this](std::uint64_t owner, const qt::RasterCanvas& canvas,
                const qt::RectF& bounds) noexcept {
           observedOwners.push_back(owner);
           if (owner != kSelectedId) {

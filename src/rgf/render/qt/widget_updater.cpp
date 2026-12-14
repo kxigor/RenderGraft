@@ -12,8 +12,8 @@ namespace rgf::render::qt {
 
 namespace {
 
-[[nodiscard]] std::expected<internal::Widget*, std::error_code> FindWidget(
-    const internal::WidgetMapper* mapper, std::uintptr_t windowId) noexcept {
+[[nodiscard]] std::expected<Widget*, std::error_code> FindWidget(
+    const WidgetMapper* mapper, std::uintptr_t windowId) noexcept {
   if (mapper == nullptr || mapper->data == nullptr || mapper->data->size == 0) {
     return std::unexpected{
         std::error_code{ERROR_NOT_FOUND, std::system_category()}};
@@ -50,8 +50,8 @@ namespace {
 
 }  // namespace
 
-WidgetUpdater::WidgetUpdater(internal::WidgetMapper* const* mapper,
-                             internal::UpdateWidgetFn updateWidget) noexcept
+WidgetUpdater::WidgetUpdater(WidgetMapper* const* mapper,
+                             UpdateWidgetFn updateWidget) noexcept
     : kMapper_{mapper}, kUpdateWidget_{updateWidget} {}
 
 std::expected<void, std::error_code> WidgetUpdater::Update(
