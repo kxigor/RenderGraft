@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <expected>
 #include <rgf/core/cast.hpp>
+#include <rgf/integrations/doom3/internal/layout.hpp>
+#include <rgf/integrations/doom3/module.hpp>
 #include <rgf/integrations/doom3/scene.hpp>
 #include <rgf/process/memory.hpp>
 #include <system_error>

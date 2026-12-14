@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgf/integrations/doom3/internal/layout.hpp>
+#include <rgf/integrations/doom3/internal/input.hpp>
 #include <rgf/integrations/doom3/settings.hpp>
 #include <rgf/math/screen_types.hpp>
 
