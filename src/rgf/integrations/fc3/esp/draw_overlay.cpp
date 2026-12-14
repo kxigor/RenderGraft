@@ -3,10 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
-#include <rgf/esp/internal/draw.hpp>
-#include <rgf/esp/internal/projection.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/math/angle.hpp>
+
+#include "draw.hpp"
+#include "projection.hpp"
 
 namespace rgf::esp {
 

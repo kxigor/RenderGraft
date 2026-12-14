@@ -1,9 +1,10 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <rgf/esp/internal/palette.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
 #include <rgf/integrations/fc3/internal/structs.hpp>
+
+#include "palette.hpp"
 
 namespace {
 

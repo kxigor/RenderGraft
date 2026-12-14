@@ -7,6 +7,7 @@ add_library(rgf_esp STATIC
   panel_pools.cpp
   esp.cpp
 )
+add_library(rgf::integrations::fc3::esp ALIAS rgf_esp)
 add_library(rgf::esp ALIAS rgf_esp)
 
 target_link_libraries(rgf_esp PUBLIC rgf::integrations::fc3::settings rgf::math)

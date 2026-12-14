@@ -4,9 +4,10 @@
 #include <array>
 #include <cstdint>
 #include <functional>
-#include <rgf/esp/internal/panel.hpp>
-#include <rgf/esp/internal/projection.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
+
+#include "panel.hpp"
+#include "projection.hpp"
 
 namespace rgf::esp {
 

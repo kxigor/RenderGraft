@@ -4,10 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <rgf/esp/internal/panel.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/render/dxgi/overlay.hpp>
+
+#include "panel.hpp"
 
 namespace rgf::esp {
 

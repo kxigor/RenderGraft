@@ -54,3 +54,4 @@ target_link_libraries(rgf_integrations_fc3
 rgf_configure_library(rgf_integrations_fc3)
 
 add_subdirectory(aimbot)
+add_subdirectory(esp)

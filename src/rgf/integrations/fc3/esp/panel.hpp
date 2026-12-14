@@ -4,8 +4,9 @@
 
 #include <cstdint>
 #include <optional>
-#include <rgf/esp/internal/projection.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
+
+#include "projection.hpp"
 
 namespace rgf::esp {
 

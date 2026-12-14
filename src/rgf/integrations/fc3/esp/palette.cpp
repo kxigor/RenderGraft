@@ -1,5 +1,6 @@
+#include "palette.hpp"
+
 #include <cstdint>
-#include <rgf/esp/internal/palette.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
 
