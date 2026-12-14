@@ -61,7 +61,7 @@ closes the menu.
 ## Vulkan rendering and reuse
 
 The reusable backend lives in `include/rgf/render/vulkan` and
-`src/render/vulkan`, exposed as `rgf::render::vulkan`. It accepts borrowed
+`src/rgf/render/vulkan`, exposed as `rgf::render::vulkan`. It accepts borrowed
 instance, physical-device, device, queue, and swapchain handles. It owns its
 ImGui context, render pass, image views, framebuffers, command buffers, fences,
 and semaphores. It leaves ownership of the application's Vulkan objects with

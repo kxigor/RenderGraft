@@ -8,6 +8,6 @@ add_gtest(telegram_unit
     render_target_unit.cpp
   LIBRARIES
     rgf::integrations::telegram project_options project_sanitizers project_coverage
-  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/src/integrations/telegram
+  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/src/rgf/integrations/telegram
   PROPERTIES TIMEOUT 30
 )

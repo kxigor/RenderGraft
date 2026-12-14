@@ -86,7 +86,7 @@ if(WIN32)
   add_subdirectory(third_party)  # Dear ImGui submodule + Win32/D3D11 backends
 endif()
 
-add_subdirectory(src)          # the rgf::* libraries (always)
+add_subdirectory(src/rgf)
 
 if(RGF_BUILD_DLL)
   add_subdirectory(dll)        # one shim per title; today only aimbot_fc3.dll
