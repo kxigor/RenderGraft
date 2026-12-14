@@ -13,8 +13,8 @@
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
 #include <rgf/hook/wnd_proc_hook.hpp>
+#include <rgf/integrations/fc3/menu.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
-#include <rgf/menu/menu.hpp>
 #include <rgf/render/dxgi/overlay.hpp>
 #include <rgf/render/dxgi/present_hook.hpp>
 #include <rgf/render/dxgi/probe.hpp>

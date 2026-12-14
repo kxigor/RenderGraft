@@ -3,8 +3,8 @@
 #include <windows.h>
 
 #include <atomic>
+#include <rgf/integrations/fc3/menu.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
-#include <rgf/menu/menu.hpp>
 
 // NOLINTNEXTLINE(readability-identifier-naming)
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd,

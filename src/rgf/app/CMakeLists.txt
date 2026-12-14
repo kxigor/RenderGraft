@@ -14,7 +14,7 @@ add_library(rgf::app ALIAS rgf_app)
 # the hook library is part of what rgf::app's users compile against.
 target_link_libraries(rgf_app
   PUBLIC rgf::hook
-  PRIVATE rgf::render rgf::menu rgf::win rgf::core
-          rgf::integrations::fc3::settings
+  PRIVATE rgf::render rgf::win rgf::core
+          rgf::integrations::fc3::menu rgf::integrations::fc3::settings
 )
 rgf_configure_library(rgf_app)

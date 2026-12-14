@@ -15,7 +15,7 @@ The working adapters run inside the application whose rendering they customize. 
 | Shared UI | `rgf::ui` | Draw labelled rectangles and the shared menu controls with ImGui. |
 | Qt graphics | `rgf::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
-| Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::menu`, `rgf::integrations::fc3::settings` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
+| Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
 
 The `rgf::*` names identify C++ namespaces and CMake target aliases. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/rgf/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
 
@@ -33,7 +33,7 @@ The hook pauses the other threads in its process snapshot during each patch. If 
 
 ## Current boundaries
 
-The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The C++ namespace remains `rgf::config`. The old include path and CMake alias `rgf::config` refer to the same settings and the same `Current()` instance.
+The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The C++ namespace remains `rgf::config`. The old include path and CMake alias `rgf::config` refer to the same settings and the same `Current()` instance. The [Far Cry 3 menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend. The `rgf::menu` alias and its original header remain available.
 
 The [ImGui targets](../third_party/CMakeLists.txt) separate the core library (`rgf::imgui::core`) from its Win32, Direct3D 11, OpenGL 2, and Vulkan backends. Code that only draws widgets or uses draw lists links the core. The `rgf::imgui` alias still provides the Win32 and Direct3D 11 combination for existing callers.
 
