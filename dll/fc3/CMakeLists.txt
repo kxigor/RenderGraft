@@ -13,29 +13,14 @@ if(NOT WIN32)
   message(FATAL_ERROR "The DLL shim targets Windows. Configure under MSYS2 UCRT64 (or MSVC).")
 endif()
 
-add_library(aimbot_fc3 SHARED
-  dllmain.cpp
-  farcry3.cpp
-  target.cpp
-  assist.cpp
-  steady.cpp
-  probe.cpp
-)
+add_library(aimbot_fc3 SHARED dllmain.cpp)
 
 set_target_properties(aimbot_fc3 PROPERTIES
   PREFIX ""            # -> aimbot_fc3.dll, not libaimbot_fc3.dll
   OUTPUT_NAME "aimbot_fc3"
 )
 
-target_link_libraries(aimbot_fc3
-  PRIVATE
-    rgf::aimbot
-    rgf::integrations::fc3::session
-    rgf::module
-    rgf::integrations::fc3   # pulls in rgf::process transitively
-    rgf::esp          # world-to-screen boxes drawn from the frame callback
-    rgf::win
-)
+target_link_libraries(aimbot_fc3 PRIVATE rgf::integrations::fc3::adapter rgf::module)
 
 # Dev-time interface targets are optional (see root CMakeLists).
 if(TARGET project_options)

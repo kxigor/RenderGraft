@@ -4,7 +4,7 @@
 
 #include "internal.hpp"
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 void SteadyAim() noexcept {
   static hook::HeldPatch recoil{&integrations::fc3::SuppressRecoil};
@@ -21,4 +21,4 @@ void SteadyAim() noexcept {
   emptyMagazine.Follow(kSettings.infiniteAmmo.load());
 }
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter

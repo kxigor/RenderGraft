@@ -8,7 +8,7 @@
 
 #include "internal.hpp"
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 namespace {
 
@@ -101,4 +101,4 @@ void LogStatus(std::uint64_t frames) {
       kReport.viewportHeight);
 }
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter

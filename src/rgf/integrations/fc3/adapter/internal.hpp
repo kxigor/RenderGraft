@@ -2,11 +2,11 @@
 
 #include <cstdint>
 #include <optional>
-#include <rgf/aimbot/aimbot.hpp>
+#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 [[nodiscard]] std::optional<float> PriorityOf(
     const integrations::fc3::EntityInfo& entity,
@@ -30,4 +30,4 @@ void ProbeTrace();
 
 void LogStatus(std::uint64_t frames);
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter

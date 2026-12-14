@@ -5,16 +5,16 @@
 #include <rgf/app/detour_guard.hpp>
 #include <rgf/app/scoped_hooks.hpp>
 #include <rgf/core/calling_convention.hpp>
-#include <rgf/esp/esp.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
+#include <rgf/integrations/fc3/esp/esp.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/process/memory.hpp>
 
 #include "internal.hpp"
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 namespace {
 
@@ -63,4 +63,4 @@ void FarCry3::OnFrame() noexcept {
   esp::DrawFrame();
 }
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter

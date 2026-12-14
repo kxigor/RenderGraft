@@ -1,7 +1,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
-#include <rgf/aimbot/aimbot.hpp>
+#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
@@ -13,7 +13,7 @@
 
 #include "internal.hpp"
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 namespace {
 
@@ -158,4 +158,4 @@ void UpdateReach() noexcept {
   }
 }
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter

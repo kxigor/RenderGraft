@@ -2,7 +2,7 @@
 
 #include <rgf/app/game.hpp>
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 class FarCry3 final : public app::Game {
  public:
@@ -13,4 +13,4 @@ class FarCry3 final : public app::Game {
   void OnFrame() noexcept override;
 };
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter

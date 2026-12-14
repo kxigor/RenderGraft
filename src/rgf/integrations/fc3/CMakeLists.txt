@@ -55,3 +55,22 @@ rgf_configure_library(rgf_integrations_fc3)
 
 add_subdirectory(aimbot)
 add_subdirectory(esp)
+
+if(RGF_BUILD_DLL)
+  add_library(rgf_integrations_fc3_adapter OBJECT
+    adapter.cpp
+    adapter/farcry3.cpp
+    adapter/target.cpp
+    adapter/assist.cpp
+    adapter/steady.cpp
+    adapter/probe.cpp
+  )
+  add_library(rgf::integrations::fc3::adapter ALIAS rgf_integrations_fc3_adapter)
+  target_link_libraries(rgf_integrations_fc3_adapter PRIVATE
+    rgf::integrations::fc3::aimbot rgf::integrations::fc3::session
+    rgf::integrations::fc3 rgf::integrations::fc3::esp
+    rgf::integrations::fc3::settings rgf::app::support
+    rgf::core rgf::hook rgf::process rgf::math rgf::win
+  )
+  rgf_configure_library(rgf_integrations_fc3_adapter)
+endif()

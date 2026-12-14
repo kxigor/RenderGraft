@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
-#include <rgf/aimbot/aimbot.hpp>
+#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/math/angle.hpp>
@@ -13,7 +13,7 @@
 
 #include "internal.hpp"
 
-namespace rgf::dll {
+namespace rgf::integrations::fc3::adapter {
 
 namespace {
 
@@ -109,4 +109,4 @@ void RunAssist() noexcept {
            *kRest <= math::HalfAngle(kSettings.autoFireCone.load()));
 }
 
-}  // namespace rgf::dll
+}  // namespace rgf::integrations::fc3::adapter
