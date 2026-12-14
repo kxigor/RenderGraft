@@ -19,6 +19,7 @@
 #include <rgf/integrations/telegram/message_sender_filter.hpp>
 #include <rgf/qt/internal/abi.hpp>
 #include <support/qt/painter.hpp>
+#include <support/qt/text_run.hpp>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -57,8 +58,7 @@ constexpr std::int64_t kMessageId{-1234};
 constexpr std::int64_t kNestedMessageId{-5678};
 constexpr std::uint64_t kDialogPeerId{0x2000000001234};
 constexpr std::uint64_t kFromPeerId{0x5678};
-constexpr qt::PointF kPosition{.x = 20.0, .y = 30.0};
-constexpr qt::TextItem kItem{.descent = 224, .ascent = 848, .width = 5616};
+constexpr rgf::test::TextRun kTextRun{rgf::test::kSampleText};
 constexpr qt::RectF kImageBounds{
     .x = 10.0, .y = 20.0, .width = 80.0, .height = 60.0};
 constexpr qt::RectF kImageSource{
@@ -108,7 +108,7 @@ struct ProbeEngine : qt::PaintEngine {
 
   void Draw() {
     rgf::core::PointerCast<qt::DrawTextItemFn>(vtable[qt::kDrawTextItemSlot])(
-        this, kPosition, kItem);
+        this, kTextRun.position, kTextRun.item);
   }
 
   void DrawImage(const qt::RectF& rectangle, const qt::Image& image,

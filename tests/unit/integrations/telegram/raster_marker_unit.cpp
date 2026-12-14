@@ -7,6 +7,7 @@
 #include <rgf/qt/internal/abi.hpp>
 #include <rgf/qt/raster_text_hook.hpp>
 #include <support/qt/painter.hpp>
+#include <support/qt/text_run.hpp>
 #include <vector>
 
 namespace {
@@ -52,14 +53,14 @@ TEST(RasterMarkerUnit, CoversTheTextRunWithOpaquePurpleAfterDrawing) {
   table[qt::kFillColorSlot + 1] = rgf::core::PointerCast<void*>(&FillColor);
   ProbeEngine engine{table.data() + 1};
   qt::Painter painter{.engine = &engine};
-  const qt::PointF kPosition{.x = 20.0, .y = 30.0};
-  const qt::TextItem kItem{.descent = 224, .ascent = 848, .width = 5616};
+  const rgf::test::TextRun kTextRun{rgf::test::kSampleText};
   const rgf::qt::RasterTextHook kHook{
       painter, &GetPaintEngine, table.data() + 1,
       &rgf::integrations::telegram::DrawRasterMarker};
 
   rgf::core::PointerCast<qt::DrawTextItemFn>(
-      engine.vtable[qt::kDrawTextItemSlot])(&engine, kPosition, kItem);
+      engine.vtable[qt::kDrawTextItemSlot])(&engine, kTextRun.position,
+                                            kTextRun.item);
 
   EXPECT_EQ(engine.events, (std::vector{Event::Text, Event::Marker}));
   EXPECT_DOUBLE_EQ(engine.markerRectangle.x, 18.0);

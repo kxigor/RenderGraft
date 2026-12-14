@@ -11,6 +11,7 @@
 #include <rgf/qt/raster_text_hook.hpp>
 #include <span>
 #include <support/qt/painter.hpp>
+#include <support/qt/text_run.hpp>
 #include <vector>
 
 namespace {
@@ -151,8 +152,7 @@ class RasterTextHookUnit : public ::testing::Test {
   Table table_{MakeTable()};
   ProbeEngine engine_{table_.data() + 1};
   qt::Painter painter_{.engine = &engine_};
-  const qt::PointF kPosition_{.x = 20.0, .y = 30.0};
-  const qt::TextItem kItem_{.descent = 224, .ascent = 848, .width = 5616};
+  const rgf::test::TextRun kTextRun_{rgf::test::kSampleText};
 };
 
 }  // namespace
@@ -161,12 +161,12 @@ TEST_F(RasterTextHookUnit, ForwardsOriginalArgumentsBeforeCallingAfterText) {
   const RasterTextHook kHook{painter_, &GetPaintEngine, table_.data() + 1,
                              &AfterTextA};
 
-  engine_.Draw(kPosition_, kItem_);
+  engine_.Draw(kTextRun_.position, kTextRun_.item);
 
-  EXPECT_EQ(engine_.originalPosition, &kPosition_);
-  EXPECT_EQ(engine_.originalItem, &kItem_);
+  EXPECT_EQ(engine_.originalPosition, &kTextRun_.position);
+  EXPECT_EQ(engine_.originalItem, &kTextRun_.item);
   EXPECT_EQ(engine_.events, (std::vector{Event::Text, Event::Fill}));
-  EXPECT_DOUBLE_EQ(engine_.rectangle.x, kPosition_.x);
+  EXPECT_DOUBLE_EQ(engine_.rectangle.x, kTextRun_.position.x);
   EXPECT_DOUBLE_EQ(engine_.rectangle.y, 16.75);
 }
 
@@ -174,9 +174,9 @@ TEST_F(RasterTextHookUnit, CanvasForwardsTheRequestedRectangleAndColor) {
   const RasterTextHook kHook{painter_, &GetPaintEngine, table_.data() + 1,
                              &AfterTextA};
 
-  engine_.Draw(kPosition_, kItem_);
+  engine_.Draw(kTextRun_.position, kTextRun_.item);
 
-  EXPECT_DOUBLE_EQ(engine_.rectangle.x, kPosition_.x);
+  EXPECT_DOUBLE_EQ(engine_.rectangle.x, kTextRun_.position.x);
   EXPECT_DOUBLE_EQ(engine_.rectangle.y, 16.75);
   EXPECT_DOUBLE_EQ(engine_.rectangle.width, 87.75);
   EXPECT_DOUBLE_EQ(engine_.rectangle.height, 16.75);
@@ -195,7 +195,7 @@ TEST_F(RasterTextHookUnit,
   const RasterTextHook kHook{painter_, &GetPaintEngine, table_.data() + 1,
                              &AfterTextA};
 
-  engine_.Draw(kPosition_, kItem_);
+  engine_.Draw(kTextRun_.position, kTextRun_.item);
 
   EXPECT_DOUBLE_EQ(engine_.rectangle.x, 20.0);
   EXPECT_DOUBLE_EQ(engine_.rectangle.y, 16.75);
@@ -239,11 +239,11 @@ TEST_F(RasterTextHookUnit, RestoresTheEngineAndStopsCallbacksOnDestruction) {
   {
     const RasterTextHook kHook{painter_, &GetPaintEngine, kOriginalVtable,
                                &AfterTextA};
-    engine_.Draw(kPosition_, kItem_);
+    engine_.Draw(kTextRun_.position, kTextRun_.item);
   }
 
   EXPECT_EQ(engine_.vtable, kOriginalVtable);
-  engine_.Draw(kPosition_, kItem_);
+  engine_.Draw(kTextRun_.position, kTextRun_.item);
   EXPECT_EQ(engine_.events,
             (std::vector{Event::Text, Event::Fill, Event::Text}));
 }
@@ -254,7 +254,7 @@ TEST_F(RasterTextHookUnit, LeavesOtherObjectsSharingTheVtableUnchanged) {
   const RasterTextHook kHook{painter_, &GetPaintEngine, kOriginalVtable,
                              &AfterTextA};
 
-  other.Draw(kPosition_, kItem_);
+  other.Draw(kTextRun_.position, kTextRun_.item);
 
   EXPECT_EQ(other.vtable, kOriginalVtable);
   EXPECT_EQ(other.events, (std::vector{Event::Text}));
@@ -267,7 +267,7 @@ TEST_F(RasterTextHookUnit, SkipsAnEngineWithAnotherVtable) {
     const RasterTextHook kHook{painter_, &GetPaintEngine, other.data() + 1,
                                &AfterTextA};
     EXPECT_EQ(engine_.vtable, kOriginalVtable);
-    engine_.Draw(kPosition_, kItem_);
+    engine_.Draw(kTextRun_.position, kTextRun_.item);
   }
 
   EXPECT_EQ(engine_.vtable, kOriginalVtable);
@@ -280,7 +280,7 @@ TEST_F(RasterTextHookUnit, AcceptsAPainterWithoutAnActiveEngine) {
   {
     const RasterTextHook kHook{painter, &GetPaintEngine, kOriginalVtable,
                                &AfterTextA};
-    engine_.Draw(kPosition_, kItem_);
+    engine_.Draw(kTextRun_.position, kTextRun_.item);
   }
 
   EXPECT_EQ(engine_.vtable, kOriginalVtable);
@@ -297,10 +297,10 @@ TEST_F(RasterTextHookUnit, NestedHooksOnOneEngineKeepTheOuterCallbackAndTable) {
       const RasterTextHook kInner{painter_, &GetPaintEngine, kOriginalVtable,
                                   &AfterTextB};
       EXPECT_EQ(engine_.vtable, kOuterVtable);
-      engine_.Draw(kPosition_, kItem_);
+      engine_.Draw(kTextRun_.position, kTextRun_.item);
     }
     EXPECT_EQ(engine_.vtable, kOuterVtable);
-    engine_.Draw(kPosition_, kItem_);
+    engine_.Draw(kTextRun_.position, kTextRun_.item);
   }
 
   EXPECT_EQ(engine_.vtable, kOriginalVtable);
@@ -324,13 +324,13 @@ TEST_F(RasterTextHookUnit,
       const RasterTextHook kInner{otherPainter, &GetPaintEngine,
                                   kOriginalVtable, &AfterTextB};
       EXPECT_NE(other.vtable, engine_.vtable);
-      other.Draw(kPosition_, kItem_);
-      engine_.Draw(kPosition_, kItem_);
+      other.Draw(kTextRun_.position, kTextRun_.item);
+      engine_.Draw(kTextRun_.position, kTextRun_.item);
     }
     EXPECT_EQ(other.vtable, kOriginalVtable);
     EXPECT_EQ(engine_.vtable, kOuterVtable);
-    engine_.Draw(kPosition_, kItem_);
-    other.Draw(kPosition_, kItem_);
+    engine_.Draw(kTextRun_.position, kTextRun_.item);
+    other.Draw(kTextRun_.position, kTextRun_.item);
   }
 
   EXPECT_EQ(engine_.vtable, kOriginalVtable);
@@ -367,11 +367,11 @@ TEST_F(RasterTextHookUnit, KeepsAllImageOperationsMaskedInsideATextScope) {
   const RasterTextHook kText{painter_, &GetPaintEngine, table_.data() + 1,
                              &AfterTextA};
 
-  engine_.Draw(kPosition_, kItem_);
+  engine_.Draw(kTextRun_.position, kTextRun_.item);
   DrawImages(engine_);
 
-  EXPECT_EQ(engine_.originalPosition, &kPosition_);
-  EXPECT_EQ(engine_.originalItem, &kItem_);
+  EXPECT_EQ(engine_.originalPosition, &kTextRun_.position);
+  EXPECT_EQ(engine_.originalItem, &kTextRun_.item);
   EXPECT_EQ(engine_.events,
             (std::vector{Event::Text, Event::Fill, Event::Fill, Event::Fill,
                          Event::Fill, Event::Fill, Event::Fill}));
@@ -396,7 +396,7 @@ TEST_F(RasterTextHookUnit, RestoresTheImageScopeAndRecognizesItsExactEngine) {
       const RasterTextHook kText{painter_, &GetPaintEngine, kOriginalVtable,
                                  &AfterTextA};
       EXPECT_FALSE(RasterImageHook::IsInstalledOn(engine_));
-      engine_.Draw(kPosition_, kItem_);
+      engine_.Draw(kTextRun_.position, kTextRun_.item);
     }
     EXPECT_EQ(engine_.vtable, kImageVtable);
     EXPECT_TRUE(RasterImageHook::IsInstalledOn(engine_));
@@ -417,7 +417,7 @@ TEST_F(RasterTextHookUnit, NestedTextScopesWithinImagesKeepTheOuterCallback) {
       const RasterTextHook kInner{painter_, &GetPaintEngine, table_.data() + 1,
                                   &AfterTextB};
       EXPECT_EQ(engine_.vtable, kTextVtable);
-      engine_.Draw(kPosition_, kItem_);
+      engine_.Draw(kTextRun_.position, kTextRun_.item);
     }
     EXPECT_EQ(engine_.vtable, kTextVtable);
     DrawImages(engine_);
