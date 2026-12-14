@@ -2,12 +2,13 @@
 #include <cstdint>
 #include <expected>
 #include <rgf/hook/patch.hpp>
-#include <rgf/integrations/fc3/internal/layout/module.hpp>
-#include <rgf/integrations/fc3/internal/signatures.hpp>
 #include <rgf/integrations/fc3/weapon.hpp>
 #include <rgf/process/scan.hpp>
 #include <span>
 #include <system_error>
+
+#include "internal/layout/module.hpp"
+#include "internal/signatures.hpp"
 
 namespace rgf::integrations::fc3 {
 

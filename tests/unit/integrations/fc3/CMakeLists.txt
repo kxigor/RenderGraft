@@ -22,10 +22,12 @@ add_gtest(aimbot_unit
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )
 
+set(rgf_fc3_dir "${PROJECT_SOURCE_DIR}/src/rgf/integrations/fc3")
+
 add_gtest(esp_unit
   SOURCES colour_unit.cpp
   LIBRARIES rgf_esp_palette
-  INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/src/rgf/integrations/fc3/esp"
+  INCLUDE_DIRECTORIES "${rgf_fc3_dir}"
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )
 
@@ -39,5 +41,6 @@ add_gtest(fc3_unit
     kind_unit.cpp
     error_unit.cpp
   LIBRARIES rgf::integrations::fc3
+  INCLUDE_DIRECTORIES "${rgf_fc3_dir}"
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

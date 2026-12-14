@@ -1,6 +1,7 @@
+#include "internal/kind.hpp"
+
 #include <cstdint>
-#include <rgf/integrations/fc3/internal/kind.hpp>
-#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/entity_info.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 
 namespace rgf::integrations::fc3 {

@@ -2,10 +2,11 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/integrations/fc3/internal/read.hpp>
-#include <rgf/integrations/fc3/internal/snapshot.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/process/memory.hpp>
+
+#include "internal/read.hpp"
+#include "internal/snapshot_writer.hpp"
 
 extern "C" {
 __declspec(dllexport) const void* rgfSnapshot{nullptr};

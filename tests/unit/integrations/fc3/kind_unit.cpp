@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <rgf/integrations/fc3/fc3.hpp>
-#include <rgf/integrations/fc3/internal/kind.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
+
+#include "internal/kind.hpp"
 
 namespace {
 

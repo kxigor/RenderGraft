@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <rgf/core/calling_convention.hpp>
+#include <rgf/integrations/doom3/internal/input.hpp>
+#include <rgf/integrations/doom3/internal/render_view.hpp>
 #include <rgf/math/vec3.hpp>
 
 namespace rgf::integrations::doom3::internal {
@@ -11,9 +13,6 @@ namespace rgf::integrations::doom3::internal {
 struct Actor;
 struct Physics;
 
-inline constexpr std::size_t kKeyCount{254};
-
-inline constexpr std::size_t kAxisCount{3};
 inline constexpr std::uintptr_t kEntityHealthOffset{0xbc};
 inline constexpr std::uintptr_t kEntityFlagsOffset{0xc0};
 
@@ -21,16 +20,6 @@ struct Angles {
   float pitch{};
   float yaw{};
   float roll{};
-};
-
-struct Basis {
-  [[nodiscard]] math::Vec3 Project(const math::Vec3& vector) const noexcept {
-    return math::Vec3{.x = axes.at(0).Dot(vector),
-                      .y = axes.at(1).Dot(vector),
-                      .z = axes.at(2).Dot(vector)};
-  }
-
-  std::array<math::Vec3, kAxisCount> axes{};
 };
 
 struct Link {
@@ -66,29 +55,6 @@ struct GameState {
   std::int32_t frame{};
   std::int32_t previousTime{};
   std::int32_t time{};
-};
-
-struct RenderView {
-  std::int32_t identity{};
-  std::int32_t x{};
-  std::int32_t y{};
-  std::int32_t width{};
-  std::int32_t height{};
-  float horizontalFov{};
-  float verticalFov{};
-  math::Vec3 origin{};
-  Basis axis{};
-};
-
-struct MousePosition {
-  std::int32_t x{};
-  std::int32_t y{};
-};
-
-struct InputState {
-  std::array<std::uint8_t, kKeyCount> keys{};
-  MousePosition mouse{};
-  bool focused{};
 };
 
 struct TypeRange {
@@ -129,9 +95,7 @@ inline constexpr std::uintptr_t kAiTypeRangeRva{0x4dd914};
 inline constexpr std::uintptr_t kTypeIndexOffset{0x2c};
 inline constexpr std::uintptr_t kNameOffset{0x48};
 inline constexpr std::uintptr_t kRenderViewOffset{0xa4};
-inline constexpr std::size_t kRenderViewOriginOffset{0x1c};
-inline constexpr std::size_t kRenderViewAxisOffset{0x28};
-inline constexpr std::size_t kRenderViewPrefixSize{0x4c};
+
 inline constexpr std::uintptr_t kPhysicsOffset{0x248};
 inline constexpr std::uintptr_t kPhysicsBoundsSlot{13};
 inline constexpr std::uintptr_t kPhysicsOriginSlot{32};
@@ -161,10 +125,7 @@ inline constexpr std::uintptr_t kKeyStateOffset{0x194};
 inline constexpr std::uintptr_t kMousePositionOffset{0xac0};
 inline constexpr std::uintptr_t kInhibitUsercmdRva{0x602f0};
 inline constexpr std::int32_t kMenuInputSubsystem{2};
-inline constexpr std::size_t kInsertKey{143};
-inline constexpr std::size_t kMouse1Key{187};
-inline constexpr std::size_t kMouse2Key{188};
-inline constexpr std::uintptr_t kMouse4Key{190};
+
 inline constexpr std::uint32_t kHiddenFlag{8};
 inline constexpr std::int32_t kMaxEntities{4096};
 inline constexpr unsigned kEntityNumberBits{12};
@@ -173,10 +134,6 @@ static_assert(offsetof(EntityState, health) == kEntityHealthOffset);
 static_assert(offsetof(EntityState, flags) == kEntityFlagsOffset);
 static_assert(offsetof(PlayerControl, viewAngles) ==
               kViewAnglesOffset - kPlayerControlOffset);
-static_assert(sizeof(Basis) == kAxisCount * sizeof(math::Vec3));
 static_assert(sizeof(Angles) == sizeof(math::Vec3));
-static_assert(offsetof(RenderView, origin) == kRenderViewOriginOffset);
-static_assert(offsetof(RenderView, axis) == kRenderViewAxisOffset);
-static_assert(sizeof(RenderView) == kRenderViewPrefixSize);
 
 }  // namespace rgf::integrations::doom3::internal

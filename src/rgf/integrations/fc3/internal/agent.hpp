@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/pawn_info.hpp>
 
 namespace rgf::integrations::fc3 {
 

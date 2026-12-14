@@ -11,7 +11,7 @@
 #include <rgf/hook/vtable.hpp>
 #include <rgf/integrations/telegram/internal/message.hpp>
 #include <rgf/integrations/telegram/message_info.hpp>
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/qt/internal/paint_api.hpp>
 #include <rgf/qt/raster_canvas.hpp>
 #include <system_error>
 

@@ -5,6 +5,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <rgf/integrations/talos/internal/camera.hpp>
+#include <rgf/integrations/talos/internal/input.hpp>
 #include <rgf/math/aabb.hpp>
 #include <rgf/math/matrix4.hpp>
 #include <rgf/math/vec3.hpp>
@@ -14,30 +16,6 @@ namespace rgf::integrations::talos::internal {
 struct Entity;
 struct Renderer;
 struct Renderable;
-
-inline constexpr std::size_t kMouseButtons{5};
-
-struct MouseInput {
-  USHORT flags{};
-  USHORT reserved{};
-  USHORT buttonFlags{};
-  SHORT buttonData{};
-  ULONG rawButtons{};
-  LONG x{};
-  LONG y{};
-  ULONG extraInformation{};
-};
-
-struct RawInput {
-  RAWINPUTHEADER header{};
-  std::array<std::byte, sizeof(RAWINPUT) - sizeof(RAWINPUTHEADER)> payload{};
-};
-
-static_assert(sizeof(MouseInput) == sizeof(RAWMOUSE));
-static_assert(offsetof(MouseInput, buttonFlags) ==
-              offsetof(RAWMOUSE, usButtonFlags));
-static_assert(offsetof(MouseInput, x) == offsetof(RAWMOUSE, lLastX));
-static_assert(sizeof(RawInput) == sizeof(RAWINPUT));
 
 using Set2DProjectionFn = void (*)(Renderer*);
 using InputMessageFn = void (*)(const MSG*, std::int32_t);
@@ -87,7 +65,6 @@ inline constexpr std::uintptr_t kClassNameOffset{0x10};
 inline constexpr std::uintptr_t kRendererCameraOffset{0x3668};
 inline constexpr std::uintptr_t kRendererRegionOffset{0x46b0};
 inline constexpr std::uintptr_t kRegionRectanglesOffset{0x10};
-inline constexpr std::size_t kViewCells{12};
 
 struct PointerArray {
   std::uintptr_t data{};
@@ -104,11 +81,6 @@ struct RegistryEntry {
   std::uint32_t padding{};
 };
 
-struct Camera {
-  math::Matrix4 projection{};
-  std::array<double, kViewCells> view{};
-};
-
 struct Rectangle {
   std::int32_t left{};
   std::int32_t top{};
@@ -117,9 +89,7 @@ struct Rectangle {
 };
 
 inline constexpr std::size_t kRegistryEntrySize{0x18};
-inline constexpr std::size_t kCameraViewOffset{0x40};
 
 static_assert(sizeof(RegistryEntry) == kRegistryEntrySize);
-static_assert(offsetof(Camera, view) == kCameraViewOffset);
 
 }  // namespace rgf::integrations::talos::internal

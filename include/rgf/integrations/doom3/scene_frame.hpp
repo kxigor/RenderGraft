@@ -2,7 +2,7 @@
 
 #include <chrono>
 #include <cstdint>
-#include <rgf/integrations/doom3/internal/layout.hpp>
+#include <rgf/integrations/doom3/internal/render_view.hpp>
 #include <rgf/math/aabb.hpp>
 #include <rgf/math/vec3.hpp>
 #include <string>

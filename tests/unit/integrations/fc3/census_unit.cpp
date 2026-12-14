@@ -1,11 +1,12 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <rgf/integrations/fc3/fc3.hpp>
-#include <rgf/integrations/fc3/internal/limits.hpp>
+#include <rgf/integrations/fc3/census.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 #include <tuple>
 
 #include "fc3_world.hpp"
+#include "internal/limits.hpp"
 
 namespace {
 

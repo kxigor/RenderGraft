@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <rgf/integrations/fc3/internal/bones.hpp>
-#include <rgf/integrations/fc3/internal/components.hpp>
-#include <rgf/integrations/fc3/internal/layout.hpp>
 
 #include "fc3_world.hpp"
+#include "internal/bones.hpp"
+#include "internal/components.hpp"
+#include "internal/layout.hpp"
 
 namespace {
 

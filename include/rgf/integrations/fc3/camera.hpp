@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
-#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/camera_basis.hpp>
+#include <rgf/math/angle.hpp>
+#include <rgf/math/vec3.hpp>
 #include <system_error>
 
 namespace rgf::integrations::fc3 {

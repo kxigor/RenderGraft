@@ -3,7 +3,10 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
-#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/entity_info.hpp>
+#include <rgf/integrations/fc3/rejection.hpp>
+#include <rgf/math/aabb.hpp>
+#include <rgf/math/matrix4.hpp>
 
 namespace rgf::integrations::fc3 {
 

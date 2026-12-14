@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <rgf/integrations/talos/internal/layout.hpp>
+#include <rgf/integrations/talos/module.hpp>
 #include <rgf/integrations/talos/projection.hpp>
 #include <rgf/integrations/talos/scene.hpp>
 #include <rgf/process/memory.hpp>

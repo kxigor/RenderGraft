@@ -1,7 +1,7 @@
 #pragma once
 
 #include <expected>
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/qt/internal/paint_api.hpp>
 #include <system_error>
 
 namespace rgf::qt {

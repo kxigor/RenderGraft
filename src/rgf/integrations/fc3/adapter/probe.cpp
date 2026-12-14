@@ -4,8 +4,10 @@
 #include <expected>
 #include <optional>
 #include <rgf/app/log.hpp>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/camera.hpp>
+#include <rgf/integrations/fc3/diagnostics.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
+#include <rgf/integrations/fc3/trace.hpp>
 #include <system_error>
 
 namespace rgf::integrations::fc3::adapter {

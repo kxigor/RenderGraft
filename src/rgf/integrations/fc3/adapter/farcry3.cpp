@@ -7,9 +7,11 @@
 #include <rgf/core/calling_convention.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
+#include <rgf/integrations/fc3/census.hpp>
 #include <rgf/integrations/fc3/esp/esp.hpp>
-#include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
+#include <rgf/integrations/fc3/update.hpp>
 #include <rgf/process/memory.hpp>
 
 #include "assist.hpp"

@@ -3,12 +3,18 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
-#include <rgf/integrations/talos/internal/layout.hpp>
-#include <rgf/integrations/talos/module.hpp>
 #include <rgf/integrations/talos/scene_frame.hpp>
 #include <system_error>
 
 namespace rgf::integrations::talos {
+
+class Module;
+
+namespace internal {
+
+struct Renderer;
+
+}  // namespace internal
 
 struct PlayerWorld {
   std::uintptr_t player{};

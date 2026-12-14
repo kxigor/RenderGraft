@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <rgf/core/cast.hpp>
+#include <rgf/qt/internal/raster_layout.hpp>
 #include <rgf/qt/widget_paint_engine.hpp>
 
 namespace rgf::qt {

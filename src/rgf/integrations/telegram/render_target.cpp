@@ -6,6 +6,7 @@
 #include <cstring>
 #include <rgf/core/cast.hpp>
 #include <rgf/integrations/telegram/render_target.hpp>
+#include <rgf/qt/internal/raster_layout.hpp>
 #include <rgf/win/error.hpp>
 #include <rgf/win/module_view.hpp>
 #include <span>

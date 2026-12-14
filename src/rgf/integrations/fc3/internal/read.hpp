@@ -1,7 +1,8 @@
 #pragma once
 
-#include <rgf/integrations/fc3/internal/layout.hpp>
 #include <rgf/process/reader.hpp>
+
+#include "layout.hpp"
 
 namespace rgf::integrations::fc3 {
 

@@ -4,7 +4,7 @@
 #include <expected>
 #include <rgf/hook/vtable.hpp>
 #include <rgf/integrations/telegram/internal/userpic.hpp>
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/qt/internal/paint_api.hpp>
 #include <rgf/qt/widget_updater.hpp>
 #include <system_error>
 
