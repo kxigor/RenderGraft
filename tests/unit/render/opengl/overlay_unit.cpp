@@ -1,4 +1,3 @@
-#include <GL/gl.h>
 #include <gtest/gtest.h>
 #include <imgui.h>
 #include <windows.h>
@@ -16,6 +15,7 @@
 #include <thread>
 #include <utility>
 
+#include "GL/gl.h"
 #include "context.hpp"
 
 namespace {
