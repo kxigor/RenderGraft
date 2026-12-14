@@ -123,12 +123,12 @@ TEST(MathProjectionUnit, TheEyePositionShiftsTheWorld) {
 }
 
 TEST(MathProjectionUnit, TheBasisIsUsedRatherThanTheWorldAxes) {
-  const rgf::math::Vec3 kLookRight{.x = 1.0F, .y = 0.0F, .z = 0.0F};
-  const rgf::math::Vec3 kRightOfThat{.x = 0.0F, .y = 0.0F, .z = -1.0F};
+  const rgf::math::Vec3 kRotatedForward{.x = 1.0F, .y = 0.0F, .z = 0.0F};
+  const rgf::math::Vec3 kRotatedRight{.x = 0.0F, .y = 0.0F, .z = -1.0F};
 
   const std::optional<rgf::math::ScreenPoint> kPoint{rgf::math::WorldToScreen(
       rgf::math::Multiply(
-          rgf::math::BuildView(kOrigin, kLookRight, kUp, kRightOfThat),
+          rgf::math::BuildView(kOrigin, kRotatedForward, kUp, kRotatedRight),
           rgf::math::BuildProjection(kFov, kAspect, kNear, kFar)),
       {.x = 10.0F, .y = 0.0F, .z = 0.0F}, kWidth, kHeight)};
 
