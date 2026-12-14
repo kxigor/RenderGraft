@@ -10,7 +10,7 @@
 
 namespace {
 
-using rgf::integrations::doom3::Aim;
+using integrations::doom3::Aim;
 using rgf::math::Radians;
 using rgf::math::Ray;
 using rgf::math::Vec3;

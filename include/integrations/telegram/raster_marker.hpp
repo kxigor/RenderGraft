@@ -3,9 +3,9 @@
 #include <rgf/qt/drawing_types.hpp>
 #include <rgf/qt/raster_canvas.hpp>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
-void DrawRasterMarker(const qt::RasterCanvas& canvas,
-                      const qt::RectF& bounds) noexcept;
+void DrawRasterMarker(const rgf::qt::RasterCanvas& canvas,
+                      const rgf::qt::RectF& bounds) noexcept;
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

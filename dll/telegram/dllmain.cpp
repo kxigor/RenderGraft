@@ -9,17 +9,17 @@
 namespace {
 
 void OnAttach() {
-  const auto kFilter{rgf::integrations::telegram::MessageSenderFilter::ForUser(
+  const auto kFilter{integrations::telegram::MessageSenderFilter::ForUser(
       RGF_TELEGRAM_MASKED_USER_ID)};
   if (!kFilter) {
-    rgf::integrations::telegram::RunDiagnostics(
+    integrations::telegram::RunDiagnostics(
         std::string{"render_probe=unavailable\nstep=validating the selected "
                     "Telegram user\nreason="} +
         kFilter.error().message() + "\n");
     return;
   }
-  rgf::integrations::telegram::RunRenderProbe(
-      *kFilter, &rgf::integrations::telegram::RunDiagnostics);
+  integrations::telegram::RunRenderProbe(
+      *kFilter, &integrations::telegram::RunDiagnostics);
 }
 
 }  // namespace

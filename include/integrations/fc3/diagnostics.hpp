@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 struct Diagnostics {
   [[nodiscard]] static Diagnostics Read() noexcept;
@@ -19,4 +19,4 @@ struct Diagnostics {
   std::int32_t viewportHeight{};
 };
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

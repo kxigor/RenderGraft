@@ -16,7 +16,7 @@
 
 #include "internal/kind.hpp"
 
-namespace rgf::integrations::fc3::adapter {
+namespace integrations::fc3::adapter {
 
 namespace {
 
@@ -34,7 +34,7 @@ namespace {
     integrations::fc3::Kind kind) noexcept {
   using integrations::fc3::Kind;
 
-  const config::Settings& kSettings{config::Current()};
+  const rgf::config::Settings& kSettings{rgf::config::Current()};
   switch (kind) {
     case Kind::Enemy:
       return Ranked(kSettings.aimEnemies.load(),
@@ -58,20 +58,21 @@ namespace {
   }
 }
 
-[[nodiscard]] aimbot::Choice ChoiceFromSettings() noexcept {
-  const config::Settings& kSettings{config::Current()};
+[[nodiscard]] rgf::aimbot::Choice ChoiceFromSettings() noexcept {
+  const rgf::config::Settings& kSettings{rgf::config::Current()};
 
-  return aimbot::Choice{
-      aimbot::Limits{/*maxDistance = */ kSettings.aimRange.load(),
-                     /*maxError    = */ math::Angle{math::HalfAngle(
-                         kSettings.aimConeDegrees.load())}},
-      aimbot::Weights{/*aim      = */ kSettings.aimWeightAim.load(),
-                      /*distance = */ kSettings.aimWeightDistance.load(),
-                      /*priority = */ kSettings.aimWeightPriority.load(),
-                      /*reach    = */ kSettings.aimWeightReach.load()}};
+  return rgf::aimbot::Choice{
+      rgf::aimbot::Limits{
+          /*maxDistance = */ kSettings.aimRange.load(),
+          /*maxError    = */ rgf::math::Angle{rgf::math::HalfAngle(
+              kSettings.aimConeDegrees.load())}},
+      rgf::aimbot::Weights{/*aim      = */ kSettings.aimWeightAim.load(),
+                           /*distance = */ kSettings.aimWeightDistance.load(),
+                           /*priority = */ kSettings.aimWeightPriority.load(),
+                           /*reach    = */ kSettings.aimWeightReach.load()}};
 }
 
-[[nodiscard]] std::optional<aimbot::Ranking> RankAgainstSettings(
+[[nodiscard]] std::optional<rgf::aimbot::Ranking> RankAgainstSettings(
     const integrations::fc3::EntityInfo& entity,
     const integrations::fc3::PawnInfo* self) noexcept {
   const std::optional<float> kPriority{PriorityOf(entity, self)};
@@ -79,14 +80,14 @@ namespace {
     return std::nullopt;
   }
 
-  return std::optional<aimbot::Ranking>{aimbot::Ranking{
+  return std::optional<rgf::aimbot::Ranking>{rgf::aimbot::Ranking{
       /*priority = */ *kPriority,
       /*reach    = */ integrations::fc3::ReachOf(entity.address)}};
 }
 
-[[nodiscard]] math::Ray ViewOf(
+[[nodiscard]] rgf::math::Ray ViewOf(
     const integrations::fc3::CameraBasis& camera) noexcept {
-  return math::Ray{.origin = camera.position, .direction = camera.forward};
+  return rgf::math::Ray{.origin = camera.position, .direction = camera.forward};
 }
 
 }  // namespace
@@ -101,16 +102,16 @@ std::optional<float> PriorityOf(
   return WantedKind(integrations::fc3::KindOf(entity, self));
 }
 
-std::optional<aimbot::Target> Pick(
+std::optional<rgf::aimbot::Target> Pick(
     const integrations::fc3::EntitySnapshot& snapshot,
     const integrations::fc3::CameraBasis& camera) noexcept {
-  return aimbot::ChooseTarget(snapshot, ViewOf(camera), ChoiceFromSettings(),
-                              &RankAgainstSettings,
-                              integrations::fc3::FindSelf(snapshot));
+  return rgf::aimbot::ChooseTarget(snapshot, ViewOf(camera),
+                                   ChoiceFromSettings(), &RankAgainstSettings,
+                                   integrations::fc3::FindSelf(snapshot));
 }
 
 std::uintptr_t CameraState(const integrations::fc3::EntitySnapshot& snapshot,
-                           const math::Vec3& forward) noexcept {
+                           const rgf::math::Vec3& forward) noexcept {
   if (CameraStateCache() != 0 &&
       integrations::fc3::ReproducesTheView(CameraStateCache(), forward)) {
     return CameraStateCache();
@@ -131,7 +132,7 @@ void UpdateReach() noexcept {
   static std::uint64_t frames{0};
   ++frames;
 
-  const aimbot::Choice kChoice{ChoiceFromSettings()};
+  const rgf::aimbot::Choice kChoice{ChoiceFromSettings()};
   if (!kChoice.WantsReach()) {
     return;
   }
@@ -146,12 +147,13 @@ void UpdateReach() noexcept {
       integrations::fc3::LastSnapshot()};
   const integrations::fc3::PawnInfo* const kSelf{
       integrations::fc3::FindSelf(kSnapshot)};
-  const math::Ray kView{ViewOf(*kCamera)};
+  const rgf::math::Ray kView{ViewOf(*kCamera)};
 
   for (const integrations::fc3::EntityInfo& kEntity :
        integrations::fc3::Entities(kSnapshot)) {
-    const std::optional<aimbot::Target> kCandidate{aimbot::CandidateOf(
-        kEntity, kView, kChoice, &RankAgainstSettings, kSelf)};
+    const std::optional<rgf::aimbot::Target> kCandidate{
+        rgf::aimbot::CandidateOf(kEntity, kView, kChoice, &RankAgainstSettings,
+                                 kSelf)};
     if (!kCandidate) {
       continue;
     }
@@ -161,4 +163,4 @@ void UpdateReach() noexcept {
   }
 }
 
-}  // namespace rgf::integrations::fc3::adapter
+}  // namespace integrations::fc3::adapter

@@ -15,7 +15,7 @@
 
 namespace rgf::test::telegram {
 
-namespace model = rgf::integrations::telegram::internal;
+namespace model = integrations::telegram::internal;
 
 inline constexpr std::uint64_t kFromPeerId{0x5678};
 

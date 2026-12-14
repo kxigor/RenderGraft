@@ -6,12 +6,12 @@
 #include <rgf/math/screen_types.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 struct CameraBasis;
 struct Diagnostics;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3
 
 namespace rgf::esp {
 

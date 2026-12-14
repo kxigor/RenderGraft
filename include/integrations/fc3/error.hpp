@@ -4,7 +4,7 @@
 #include <system_error>
 #include <type_traits>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 enum class Error : std::uint8_t {
   CameraUnavailable = 1,
@@ -17,8 +17,7 @@ enum class Error : std::uint8_t {
 // NOLINTNEXTLINE(readability-identifier-naming)
 [[nodiscard]] std::error_code make_error_code(Error error);
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3
 
 template <>
-struct std::is_error_code_enum<rgf::integrations::fc3::Error> : std::true_type {
-};
+struct std::is_error_code_enum<integrations::fc3::Error> : std::true_type {};

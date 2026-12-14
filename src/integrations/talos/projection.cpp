@@ -3,11 +3,11 @@
 #include <integrations/talos/projection.hpp>
 #include <limits>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 namespace {
 
 constexpr float kPerspectiveTolerance{0.001F};
-constexpr std::size_t kWRow{math::kOrder - 1};
+constexpr std::size_t kWRow{rgf::math::kOrder - 1};
 
 [[nodiscard]] bool Perspective(const internal::Camera& camera) noexcept {
   return std::fabs(camera.projection.Cell(kWRow, kWRow)) <
@@ -28,7 +28,7 @@ constexpr std::size_t kWRow{math::kOrder - 1};
 
 }  // namespace
 
-math::Vec3 CameraOrigin(const internal::Camera& camera) noexcept {
+rgf::math::Vec3 CameraOrigin(const internal::Camera& camera) noexcept {
   constexpr std::size_t kTranslationX{3};
   constexpr std::size_t kTranslationY{7};
   constexpr std::size_t kTranslationZ{11};
@@ -41,31 +41,31 @@ math::Vec3 CameraOrigin(const internal::Camera& camera) noexcept {
         (view.at(kSecondRow + column) * view.at(kTranslationY)) -
         (view.at(kThirdRow + column) * view.at(kTranslationZ)));
   }};
-  return math::Vec3{
+  return rgf::math::Vec3{
       .x = kCoordinate(0), .y = kCoordinate(1), .z = kCoordinate(2)};
 }
 
-std::optional<math::Matrix4> ViewProjection(
+std::optional<rgf::math::Matrix4> ViewProjection(
     const internal::Camera& camera) noexcept {
   if (!Perspective(camera) || !Finite(camera)) {
     return std::nullopt;
   }
-  math::Matrix4 view{};
+  rgf::math::Matrix4 view{};
   for (std::size_t row{}; row < kWRow; ++row) {
-    for (std::size_t column{}; column < math::kOrder; ++column) {
-      view.cells.at((column * math::kOrder) + row) =
-          static_cast<float>(camera.view.at((row * math::kOrder) + column));
+    for (std::size_t column{}; column < rgf::math::kOrder; ++column) {
+      view.cells.at((column * rgf::math::kOrder) + row) = static_cast<float>(
+          camera.view.at((row * rgf::math::kOrder) + column));
     }
   }
   view.cells.back() = 1.0F;
-  math::Matrix4 projection{};
-  for (std::size_t row{}; row < math::kOrder; ++row) {
-    for (std::size_t column{}; column < math::kOrder; ++column) {
-      projection.cells.at((column * math::kOrder) + row) =
+  rgf::math::Matrix4 projection{};
+  for (std::size_t row{}; row < rgf::math::kOrder; ++row) {
+    for (std::size_t column{}; column < rgf::math::kOrder; ++column) {
+      projection.cells.at((column * rgf::math::kOrder) + row) =
           camera.projection.Cell(row, column);
     }
   }
-  return math::Multiply(view, projection);
+  return rgf::math::Multiply(view, projection);
 }
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

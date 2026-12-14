@@ -28,7 +28,7 @@
 #include <system_error>
 #include <utility>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace {
 
 using internal::Actor;
@@ -36,13 +36,13 @@ using internal::Angles;
 using internal::DrawGameFn;
 using internal::UpdateDeltaViewAnglesFn;
 using internal::UpdateViewAnglesFn;
-using render::opengl::SwapBuffersFn;
+using rgf::render::opengl::SwapBuffersFn;
 
 struct Hooks {
-  hook::InlineHook view;
-  hook::InlineHook delta;
-  hook::InlineHook draw;
-  hook::InlineHook swap;
+  rgf::hook::InlineHook view;
+  rgf::hook::InlineHook delta;
+  rgf::hook::InlineHook draw;
+  rgf::hook::InlineHook swap;
 
   [[nodiscard]] std::expected<void, std::error_code> Enable() {
     const std::array kHooks{&delta, &view, &draw, &swap};
@@ -138,7 +138,7 @@ class Session {
   Settings settings_;
   World world_;
   Menu menu_;
-  render::opengl::Overlay overlay_;
+  rgf::render::opengl::Overlay overlay_;
   Hooks hooks_;
   const UpdateViewAnglesFn kViewOriginal_;
   const UpdateDeltaViewAnglesFn kDeltaOriginal_;
@@ -172,7 +172,7 @@ std::expected<void, std::error_code> Session::Start() {
   if (!kHooks) {
     return kHooks;
   }
-  app::Log("[rgf/doom3] camera, game Draw and SwapBuffers hooked\n");
+  rgf::app::Log("[rgf/doom3] camera, game Draw and SwapBuffers hooked\n");
   return {};
 }
 
@@ -182,7 +182,7 @@ std::expected<void, std::error_code> Session::Stop() {
   if (!kDisabled) {
     return kDisabled;
   }
-  app::WaitForDetours();
+  rgf::app::WaitForDetours();
   kModule_.InhibitInput(false);
   settings_.menu.store(false);
   const auto kReset{overlay_.Reset()};
@@ -196,7 +196,7 @@ std::expected<void, std::error_code> Session::Stop() {
 
 void RGF_ENGINE_CALL Session::UpdateView(Actor* player,
                                          std::uintptr_t reserved) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   const PlayerUpdate kUpdate{player};
   session.frames_.fetch_add(1, std::memory_order_relaxed);
@@ -206,7 +206,7 @@ void RGF_ENGINE_CALL Session::UpdateView(Actor* player,
 bool RGF_ENGINE_CALL Session::DrawGame(std::uintptr_t game,
                                        std::uintptr_t reserved,
                                        std::int32_t client) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   if (!session.stopping_.load()) {
     session.kModule_.InhibitInput(session.settings_.menu.load() &&
@@ -220,7 +220,7 @@ bool RGF_ENGINE_CALL Session::DrawGame(std::uintptr_t game,
 }
 
 BOOL WINAPI Session::Swap(HDC device) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   if (!session.stopping_.load()) {
     session.Present(device);
@@ -284,7 +284,7 @@ void Session::Fail(const std::error_code& error) noexcept {
   const std::scoped_lock kLock{mutex_};
   if (!failure_) {
     failure_ = error;
-    app::LogFailure("Doom 3 frame", error);
+    rgf::app::LogFailure("Doom 3 frame", error);
   }
   stopping_.store(true);
 }
@@ -292,12 +292,12 @@ void Session::Fail(const std::error_code& error) noexcept {
 void RGF_ENGINE_CALL Session::UpdateDelta(Actor* player,
                                           std::uintptr_t reserved,
                                           const Angles* angles) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
-  const std::uintptr_t kView{core::PointerCast<std::uintptr_t>(player) +
+  const std::uintptr_t kView{rgf::core::PointerCast<std::uintptr_t>(player) +
                              internal::kViewAnglesOffset};
   if (!session.stopping_.load() && UpdatingPlayer() == player &&
-      core::PointerCast<std::uintptr_t>(angles) == kView) {
+      rgf::core::PointerCast<std::uintptr_t>(angles) == kView) {
     session.Update(player);
   }
   session.kDeltaOriginal_(player, reserved, angles);
@@ -340,7 +340,7 @@ void Session::Report() const {
     const std::scoped_lock kLock{mutex_};
     stats = stats_;
   }
-  app::Logf(
+  rgf::app::Logf(
       "[rgf/doom3] frames=%llu corrections=%llu player=%08lx mouse4=%u "
       "candidates=%lu visible=%lu target=%lu\n",
       static_cast<unsigned long long>(frames_.load()),
@@ -350,7 +350,7 @@ void Session::Report() const {
       static_cast<unsigned long>(stats.candidates),
       static_cast<unsigned long>(stats.visible),
       static_cast<unsigned long>(stats.target));
-  app::Logf(
+  rgf::app::Logf(
       "[rgf/doom3] overlay=%llu entities=%lu boxes=%lu menu=%u esp=%u "
       "aim=%u cone=%.0f\n",
       static_cast<unsigned long long>(rendered_.load()),
@@ -362,14 +362,15 @@ void Session::Report() const {
       static_cast<double>(settings_.aimCone.load()));
 }
 
-[[nodiscard]] std::expected<win::ScopedHandle, std::error_code> CreateStop() {
+[[nodiscard]] std::expected<rgf::win::ScopedHandle, std::error_code>
+CreateStop() {
   const std::wstring kName{std::wstring{L"Local\\RenderGraft.Doom3.Stop."} +
                            std::to_wstring(GetCurrentProcessId())};
-  win::ScopedHandle event{CreateEventW(
+  rgf::win::ScopedHandle event{CreateEventW(
       /*lpEventAttributes = */ nullptr, /*bManualReset = */ TRUE,
       /*bInitialState = */ FALSE, /*lpName = */ kName.c_str())};
   if (!event) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
   if (GetLastError() == ERROR_ALREADY_EXISTS) {
     return std::unexpected{
@@ -389,7 +390,7 @@ void Session::Report() const {
         WaitForSingleObject(/*hHandle = */ event,
                             /*dwMilliseconds = */ kPollMilliseconds)};
     if (kWait == WAIT_FAILED) {
-      return std::unexpected{win::LastError()};
+      return std::unexpected{rgf::win::LastError()};
     }
     session.ObserveFocus();
     if (kWait == WAIT_OBJECT_0 || session.UnloadRequested()) {
@@ -412,27 +413,28 @@ void Session::Report() const {
                          const std::error_code& error) {
   static std::unique_ptr<Session> retained;
   retained = std::move(session);
-  app::LogFailure("removing Doom 3 hooks", error);
+  rgf::app::LogFailure("removing Doom 3 hooks", error);
   throw std::system_error{error, "Doom 3 hooks remain installed"};
 }
 
 [[nodiscard]] std::expected<Hooks, std::error_code> CreateHooks(
     const Module& module) {
-  auto view{hook::InlineHook::Create(module.UpdateViewAngles(),
-                                     &Session::UpdateView)};
+  auto view{rgf::hook::InlineHook::Create(module.UpdateViewAngles(),
+                                          &Session::UpdateView)};
   if (!view) {
     return std::unexpected{view.error()};
   }
-  auto delta{hook::InlineHook::Create(module.UpdateDeltaViewAngles(),
-                                      &Session::UpdateDelta)};
+  auto delta{rgf::hook::InlineHook::Create(module.UpdateDeltaViewAngles(),
+                                           &Session::UpdateDelta)};
   if (!delta) {
     return std::unexpected{delta.error()};
   }
-  auto draw{hook::InlineHook::Create(module.DrawGame(), &Session::DrawGame)};
+  auto draw{
+      rgf::hook::InlineHook::Create(module.DrawGame(), &Session::DrawGame)};
   if (!draw) {
     return std::unexpected{draw.error()};
   }
-  auto swap{render::opengl::CreateSwapHook(&Session::Swap)};
+  auto swap{rgf::render::opengl::CreateSwapHook(&Session::Swap)};
   if (!swap) {
     return std::unexpected{swap.error()};
   }
@@ -453,7 +455,7 @@ std::expected<void, std::error_code> Run() {
   if (!module) {
     return std::unexpected{module.error()};
   }
-  const auto kWindow{win::FindVisibleUnownedWindow(GetCurrentProcessId())};
+  const auto kWindow{rgf::win::FindVisibleUnownedWindow(GetCurrentProcessId())};
   if (!kWindow) {
     return std::unexpected{kWindow.error()};
   }
@@ -465,7 +467,7 @@ std::expected<void, std::error_code> Run() {
                                          *kWindow)};
   auto result{session->Start()};
   if (result) {
-    app::Log("[rgf/doom3] active, Mouse4 aim, Insert menu, End unload\n");
+    rgf::app::Log("[rgf/doom3] active, Mouse4 aim, Insert menu, End unload\n");
     result = WaitForStop(*session, stop->Get(), *kWindow);
   }
   const auto kStopped{session->Stop()};
@@ -473,8 +475,8 @@ std::expected<void, std::error_code> Run() {
     Retain(std::move(session), kStopped.error());
   }
   session->Report();
-  app::Log("[rgf/doom3] hooks removed\n");
+  rgf::app::Log("[rgf/doom3] hooks removed\n");
   return result;
 }
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

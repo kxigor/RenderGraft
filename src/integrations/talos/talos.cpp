@@ -25,7 +25,7 @@
 #include <string>
 #include <utility>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 namespace {
 
 constexpr std::size_t kVmtHookCount{2};
@@ -33,15 +33,16 @@ using DestroySwapchainFn = PFN_vkDestroySwapchainKHR;
 using QueuePresentFn = PFN_vkQueuePresentKHR;
 
 struct Hooks {
-  hook::InlineHook input;
-  hook::InlineHook scene;
-  hook::VmtHook destroy;
-  hook::VmtHook present;
+  rgf::hook::InlineHook input;
+  rgf::hook::InlineHook scene;
+  rgf::hook::VmtHook destroy;
+  rgf::hook::VmtHook present;
   std::size_t enabled{};
   bool inputEnabled{};
   bool sceneEnabled{};
 
-  [[nodiscard]] std::array<hook::VmtHook*, kVmtHookCount> Entries() noexcept {
+  [[nodiscard]] std::array<rgf::hook::VmtHook*, kVmtHookCount>
+  Entries() noexcept {
     return {&destroy, &present};
   }
 
@@ -100,7 +101,7 @@ struct Hooks {
 
 class Session {
  public:
-  Session(Module module, Hooks hooks, render::vulkan::Overlay overlay,
+  Session(Module module, Hooks hooks, rgf::render::vulkan::Overlay overlay,
           HWND window)
       : kModule_{std::move(module)},
         kWindow_{window},
@@ -149,7 +150,7 @@ class Session {
   Menu menu_;
   Scene scene_;
   Hooks hooks_;
-  render::vulkan::Overlay overlay_;
+  rgf::render::vulkan::Overlay overlay_;
   const internal::InputMessageFn kInputOriginal_;
   const internal::Set2DProjectionFn kSceneOriginal_;
   const DestroySwapchainFn kDestroyOriginal_;
@@ -211,7 +212,7 @@ std::expected<void, std::error_code> Session::Stop() {
   if (!kDisabled) {
     return kDisabled;
   }
-  app::WaitForDetours();
+  rgf::app::WaitForDetours();
   Session* expected{this};
   CurrentSession().compare_exchange_strong(expected, nullptr);
   return {};
@@ -219,7 +220,7 @@ std::expected<void, std::error_code> Session::Stop() {
 
 void Session::InputMessage(const MSG* message,
                            std::int32_t background) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   if (!session.stopping_.load() && background == 0) {
     const auto kMessage{session.menu_.Message(*message)};
@@ -238,7 +239,7 @@ void Session::InputMessage(const MSG* message,
 }
 
 void Session::Set2DProjection(internal::Renderer* renderer) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   session.sampled_.fetch_add(1, std::memory_order_relaxed);
   if (!session.stopping_.load()) {
@@ -274,7 +275,7 @@ void Session::Capture(const internal::Renderer* renderer) noexcept {
 
 VkResult VKAPI_CALL
 Session::QueuePresent(VkQueue queue, const VkPresentInfoKHR* present) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   const std::scoped_lock kLock{session.graphicsMutex_};
   session.presented_.fetch_add(1, std::memory_order_relaxed);
@@ -295,7 +296,7 @@ Session::QueuePresent(VkQueue queue, const VkPresentInfoKHR* present) noexcept {
 void VKAPI_CALL
 Session::DestroySwapchain(VkDevice device, VkSwapchainKHR swapchain,
                           const VkAllocationCallbacks* allocator) noexcept {
-  const app::DetourGuard kGuard{};
+  const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   const std::scoped_lock kLock{session.graphicsMutex_};
   if (device == session.kModule_.Device().device &&
@@ -367,7 +368,7 @@ void Session::Fail(const std::error_code& error) noexcept {
   const std::scoped_lock kLock{failureMutex_};
   if (!failure_) {
     failure_ = error;
-    app::LogFailure("Talos frame", error);
+    rgf::app::LogFailure("Talos frame", error);
   }
 }
 
@@ -381,7 +382,7 @@ bool Session::UnloadRequested() const noexcept {
 }
 
 void Session::Report() const {
-  app::Logf(
+  rgf::app::Logf(
       "[rgf/talos] present=%llu overlay=%llu capture=%llu sampled=%llu "
       "world=%p renderer=%p "
       "objects=%lu markers=%lu menu=%u esp=%u\n",
@@ -399,17 +400,17 @@ void Session::Report() const {
 
 [[nodiscard]] std::expected<Hooks, std::error_code> CreateHooks(
     const Module& module) {
-  auto input{
-      hook::InlineHook::Create(module.InputMessage(), &Session::InputMessage)};
+  auto input{rgf::hook::InlineHook::Create(module.InputMessage(),
+                                           &Session::InputMessage)};
   if (!input) {
     return std::unexpected{input.error()};
   }
-  auto scene{hook::InlineHook::Create(module.Set2DProjection(),
-                                      &Session::Set2DProjection)};
+  auto scene{rgf::hook::InlineHook::Create(module.Set2DProjection(),
+                                           &Session::Set2DProjection)};
   if (!scene) {
     return std::unexpected{scene.error()};
   }
-  auto destroy{hook::VmtHook::Create(module.DestroySwapchainTable(), 0)};
+  auto destroy{rgf::hook::VmtHook::Create(module.DestroySwapchainTable(), 0)};
   if (!destroy) {
     return std::unexpected{destroy.error()};
   }
@@ -417,7 +418,7 @@ void Session::Report() const {
   if (!kDestroy) {
     return std::unexpected{kDestroy.error()};
   }
-  auto present{hook::VmtHook::Create(module.PresentTable(), 0)};
+  auto present{rgf::hook::VmtHook::Create(module.PresentTable(), 0)};
   if (!present) {
     return std::unexpected{present.error()};
   }
@@ -431,14 +432,15 @@ void Session::Report() const {
                .present = std::move(*present)};
 }
 
-[[nodiscard]] std::expected<win::ScopedHandle, std::error_code> CreateStop() {
+[[nodiscard]] std::expected<rgf::win::ScopedHandle, std::error_code>
+CreateStop() {
   const std::wstring kName{std::wstring{L"Local\\RenderGraft.Talos.Stop."} +
                            std::to_wstring(GetCurrentProcessId())};
-  win::ScopedHandle event{CreateEventW(
+  rgf::win::ScopedHandle event{CreateEventW(
       /*lpEventAttributes = */ nullptr, /*bManualReset = */ TRUE,
       /*bInitialState = */ FALSE, /*lpName = */ kName.c_str())};
   if (!event) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
   if (GetLastError() == ERROR_ALREADY_EXISTS) {
     return std::unexpected{
@@ -456,7 +458,7 @@ void Session::Report() const {
     const DWORD kWait{WaitForSingleObject(
         /*hHandle = */ event, /*dwMilliseconds = */ kPollMilliseconds)};
     if (kWait == WAIT_FAILED) {
-      return std::unexpected{win::LastError()};
+      return std::unexpected{rgf::win::LastError()};
     }
     if (kWait == WAIT_OBJECT_0 || session.UnloadRequested()) {
       return {};
@@ -478,7 +480,7 @@ void Session::Report() const {
                          const std::error_code& error) {
   static std::unique_ptr<Session> retained;
   retained = std::move(session);
-  app::LogFailure("removing Talos hooks", error);
+  rgf::app::LogFailure("removing Talos hooks", error);
   throw std::system_error{error, "Talos hooks remain installed"};
 }
 
@@ -493,11 +495,11 @@ std::expected<void, std::error_code> Run() {
   if (!kModule) {
     return std::unexpected{kModule.error()};
   }
-  const auto kWindow{win::FindVisibleUnownedWindow(GetCurrentProcessId())};
+  const auto kWindow{rgf::win::FindVisibleUnownedWindow(GetCurrentProcessId())};
   if (!kWindow) {
     return std::unexpected{kWindow.error()};
   }
-  auto overlay{render::vulkan::Overlay::Bind(kModule->Device())};
+  auto overlay{rgf::render::vulkan::Overlay::Bind(kModule->Device())};
   if (!overlay) {
     return std::unexpected{overlay.error()};
   }
@@ -509,7 +511,7 @@ std::expected<void, std::error_code> Run() {
                                          std::move(*overlay), *kWindow)};
   auto result{session->Start()};
   if (result) {
-    app::Log(
+    rgf::app::Log(
         "[rgf/talos] Vulkan, world rendering and input hooked; Insert menu, "
         "End unload\n");
     result = WaitForStop(*session, stop->Get(), *kWindow);
@@ -519,8 +521,8 @@ std::expected<void, std::error_code> Run() {
     Retain(std::move(session), kStopped.error());
   }
   session->Report();
-  app::Log("[rgf/talos] GPU resources released, hooks removed\n");
+  rgf::app::Log("[rgf/talos] GPU resources released, hooks removed\n");
   return result;
 }
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

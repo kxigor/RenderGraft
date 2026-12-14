@@ -18,7 +18,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -27,7 +27,7 @@ constexpr std::size_t kReportChars{512};
 
 [[nodiscard]] std::expected<std::filesystem::path, std::error_code>
 ReportPath() {
-  const auto kModule{win::ModuleView::FromAddress(&kModuleAnchor)};
+  const auto kModule{rgf::win::ModuleView::FromAddress(&kModuleAnchor)};
   if (!kModule) {
     return std::unexpected{kModule.error()};
   }
@@ -40,7 +40,7 @@ ReportPath() {
 }
 
 [[nodiscard]] std::expected<std::string, std::error_code> ReadReport() {
-  const auto kImage{win::ModuleView::Executable()};
+  const auto kImage{rgf::win::ModuleView::Executable()};
   if (!kImage) {
     return std::unexpected{kImage.error()};
   }
@@ -51,7 +51,7 @@ ReportPath() {
           /*hModule    = */ kImage->Get(),
           /*lpmodinfo  = */ &image,
           /*cb         = */ static_cast<DWORD>(sizeof(image))) == FALSE) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
 
   std::array<char, kReportChars> text{};
@@ -71,7 +71,7 @@ ReportPath() {
 
 [[nodiscard]] std::expected<void, std::error_code> WriteReport(
     const std::filesystem::path& path, std::string_view text) {
-  const win::ScopedHandle kFile{CreateFileW(
+  const rgf::win::ScopedHandle kFile{CreateFileW(
       /*lpFileName            = */ path.c_str(),
       /*dwDesiredAccess       = */ GENERIC_WRITE,
       /*dwShareMode           = */ FILE_SHARE_READ,
@@ -80,7 +80,7 @@ ReportPath() {
       /*dwFlagsAndAttributes  = */ FILE_ATTRIBUTE_NORMAL,
       /*hTemplateFile         = */ nullptr)};
   if (!kFile) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
 
   DWORD written{};
@@ -90,7 +90,7 @@ ReportPath() {
           /*nNumberOfBytesToWrite  = */ static_cast<DWORD>(text.size()),
           /*lpNumberOfBytesWritten = */ &written,
           /*lpOverlapped           = */ nullptr) == FALSE) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
   if (written != text.size()) {
     return std::unexpected{std::make_error_code(std::errc::io_error)};
@@ -134,4 +134,4 @@ void RunDiagnostics(std::string_view details) noexcept {
   }
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

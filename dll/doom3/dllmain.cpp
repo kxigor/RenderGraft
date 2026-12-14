@@ -7,7 +7,7 @@
 namespace {
 
 void OnAttach() {
-  const auto kRun{rgf::integrations::doom3::Run()};
+  const auto kRun{integrations::doom3::Run()};
   if (!kRun) {
     rgf::app::LogFailure("Doom 3 session", kRun.error());
     rgf::app::Logf("[rgf/doom3] error=%d category=%s\n", kRun.error().value(),

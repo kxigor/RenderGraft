@@ -7,7 +7,7 @@
 
 #include "internal/message_layout.hpp"
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -22,12 +22,12 @@ namespace {
 [[nodiscard]] std::expected<internal::MessageFields, std::error_code>
 ReadMessageFields(const internal::Message& message) noexcept {
   const auto kItemAddress{
-      FieldAddress(core::PointerCast<std::uintptr_t>(&message),
+      FieldAddress(rgf::core::PointerCast<std::uintptr_t>(&message),
                    internal::kMessageItemOffset)};
   if (!kItemAddress) {
     return std::unexpected{kItemAddress.error()};
   }
-  const auto kItem{process::ReadAt<std::uint64_t>(*kItemAddress)};
+  const auto kItem{rgf::process::ReadAt<std::uint64_t>(*kItemAddress)};
   if (!kItem) {
     return std::unexpected{kItem.error()};
   }
@@ -35,7 +35,7 @@ ReadMessageFields(const internal::Message& message) noexcept {
   if (!kFieldsAddress) {
     return std::unexpected{kFieldsAddress.error()};
   }
-  return process::ReadAt<internal::MessageFields>(*kFieldsAddress);
+  return rgf::process::ReadAt<internal::MessageFields>(*kFieldsAddress);
 }
 
 [[nodiscard]] std::expected<std::uint64_t, std::error_code> ReadDialogPeerId(
@@ -44,7 +44,7 @@ ReadMessageFields(const internal::Message& message) noexcept {
   if (!kPeerAddress) {
     return std::unexpected{kPeerAddress.error()};
   }
-  const auto kPeer{process::ReadAt<std::uint64_t>(*kPeerAddress)};
+  const auto kPeer{rgf::process::ReadAt<std::uint64_t>(*kPeerAddress)};
   if (!kPeer) {
     return std::unexpected{kPeer.error()};
   }
@@ -88,4 +88,4 @@ std::uint64_t MessageInfo::FromPeerId() const noexcept { return kFromPeerId_; }
 
 bool MessageInfo::IsOutgoing() const noexcept { return kOutgoing_; }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

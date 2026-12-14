@@ -5,12 +5,12 @@
 #include "internal/layout/scheduler.hpp"
 #include "internal/module.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
-[[nodiscard]] const hook::Hook*& BoundUpdate() noexcept {
-  static const hook::Hook* hook{nullptr};
+[[nodiscard]] const rgf::hook::Hook*& BoundUpdate() noexcept {
+  static const rgf::hook::Hook* hook{nullptr};
   return hook;
 }
 
@@ -20,14 +20,14 @@ void** RunAllGroupSlot() noexcept {
   return std::bit_cast<void**>(Resolve(kRunAllGroupSlotAddress));
 }
 
-UpdateBinding::UpdateBinding(const hook::Hook& hook) noexcept {
+UpdateBinding::UpdateBinding(const rgf::hook::Hook& hook) noexcept {
   BoundUpdate() = &hook;
 }
 
 UpdateBinding::~UpdateBinding() { BoundUpdate() = nullptr; }
 
 RunAllGroupFn OriginalRunAllGroup() noexcept {
-  const hook::Hook* const kHook{BoundUpdate()};
+  const rgf::hook::Hook* const kHook{BoundUpdate()};
   if (kHook == nullptr) {
     return nullptr;
   }
@@ -35,4 +35,4 @@ RunAllGroupFn OriginalRunAllGroup() noexcept {
   return kHook->Original<RunAllGroupFn>();
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

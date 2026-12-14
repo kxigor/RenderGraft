@@ -3,11 +3,11 @@
 
 #include "adapter/farcry3.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 void Run() noexcept {
   adapter::FarCry3 game{};
-  app::Run(game);
+  rgf::app::Run(game);
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

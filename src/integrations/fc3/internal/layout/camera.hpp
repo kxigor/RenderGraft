@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // The basis the frame is actually drawn from, hanging off the camera manager.
 constexpr std::uintptr_t kViewPosition{0x04};
@@ -45,4 +45,4 @@ constexpr std::uintptr_t kViewAngleYaw{0x08};
 constexpr std::uintptr_t kCameraRecoilA{0x3C4};
 constexpr std::uintptr_t kCameraRecoilSource{0x5D4};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

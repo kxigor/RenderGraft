@@ -4,7 +4,7 @@
 #include <expected>
 #include <system_error>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace internal {
 
@@ -32,4 +32,4 @@ class MessageInfo {
   const bool kOutgoing_;
 };
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace rgf::integrations::telegram::internal {
+namespace integrations::telegram::internal {
 
 // Telegram Desktop 7.5.1, Windows x64, statically linked Qt 6.12.0.
 inline constexpr std::uint32_t kTimestamp{0x6b12c558};
@@ -64,4 +64,4 @@ inline constexpr std::array<std::uint8_t, 32> kUpdateWidgetCode{
     0x8b, 0x49, 0x08, 0x48, 0x89, 0x44, 0x24, 0x28, 0x48, 0x89, 0x44,
     0x24, 0x20, 0x8b, 0x42, 0x1c, 0x2b, 0x42, 0x14, 0x89, 0x44};
 
-}  // namespace rgf::integrations::telegram::internal
+}  // namespace integrations::telegram::internal

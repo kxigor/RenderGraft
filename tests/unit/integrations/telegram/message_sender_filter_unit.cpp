@@ -11,9 +11,9 @@
 
 namespace {
 
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::MessageInfo;
-using rgf::integrations::telegram::MessageSenderFilter;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::MessageInfo;
+using integrations::telegram::MessageSenderFilter;
 using rgf::test::telegram::kFromPeerId;
 using MessageSenderFilterUnit = rgf::test::telegram::MessageFixture;
 

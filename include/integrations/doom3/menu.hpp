@@ -4,7 +4,7 @@
 #include <integrations/doom3/settings.hpp>
 #include <rgf/math/screen_types.hpp>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 
 class Menu {
  public:
@@ -16,8 +16,8 @@ class Menu {
  private:
   Settings& kSettings_;
   internal::MousePosition previousMouse_{};
-  math::ScreenPoint cursor_{};
+  rgf::math::ScreenPoint cursor_{};
   bool insertHeld_{};
 };
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

@@ -12,7 +12,7 @@ extern "C" {
 __declspec(dllexport) const void* rgfSnapshot{nullptr};
 }
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -75,8 +75,8 @@ void BeginGeneration() noexcept {
   fresh.snapshot.ForgetCounts();
 
   Seen().fill(0);
-  process::ForgetRegionStats();
-  process::ForgetReadableRegions();
+  rgf::process::ForgetRegionStats();
+  rgf::process::ForgetReadableRegions();
 }
 
 }  // namespace
@@ -136,4 +136,4 @@ const EntitySnapshot& LastSnapshot() noexcept {
   return Buffers().at(PublishedIndex()).snapshot;
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

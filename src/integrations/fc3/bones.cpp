@@ -8,7 +8,7 @@
 #include "internal/limits.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 std::optional<BoneTable> BonesOf(std::uintptr_t component) noexcept {
   const Engine kComponent{component};
@@ -25,7 +25,7 @@ std::optional<BoneTable> BonesOf(std::uintptr_t component) noexcept {
 
 namespace {
 
-[[nodiscard]] std::optional<math::Vec3> ReadBonePosition(
+[[nodiscard]] std::optional<rgf::math::Vec3> ReadBonePosition(
     const RigidComponent& component, std::uint32_t key) noexcept {
   const std::optional<BoneTable> kTable{BonesOf(component.address)};
   if (!kTable) {
@@ -43,8 +43,8 @@ namespace {
       continue;
     }
 
-    const std::optional<math::Vec3> kLocal{
-        kEntry.Field<math::Vec3>(kBonePosePosition)};
+    const std::optional<rgf::math::Vec3> kLocal{
+        kEntry.Field<rgf::math::Vec3>(kBonePosePosition)};
     if (!kLocal || !kLocal->IsFinite()) {
       return std::nullopt;
     }
@@ -55,10 +55,10 @@ namespace {
   return std::nullopt;
 }
 
-[[nodiscard]] std::optional<math::Vec3> BoneNear(
+[[nodiscard]] std::optional<rgf::math::Vec3> BoneNear(
     const RigidComponent& component, std::uint32_t key,
-    const math::Vec3& origin) noexcept {
-  const std::optional<math::Vec3> kBone{ReadBonePosition(component, key)};
+    const rgf::math::Vec3& origin) noexcept {
+  const std::optional<rgf::math::Vec3> kBone{ReadBonePosition(component, key)};
   if (!kBone || (*kBone - origin).Length() > kMaxHeadOffset) {
     return std::nullopt;
   }
@@ -75,10 +75,11 @@ BonePoints ReadBonePoints(std::uintptr_t address) noexcept {
     return BonePoints{};
   }
 
-  const math::Vec3 kOrigin{kComponent->transform.Translation()};
-  const std::optional<math::Vec3> kHead{
+  const rgf::math::Vec3 kOrigin{kComponent->transform.Translation()};
+  const std::optional<rgf::math::Vec3> kHead{
       BoneNear(*kComponent, kHeadBoneKey, kOrigin)};
-  std::optional<math::Vec3> body{BoneNear(*kComponent, kSpineBoneKey, kOrigin)};
+  std::optional<rgf::math::Vec3> body{
+      BoneNear(*kComponent, kSpineBoneKey, kOrigin)};
   if (!body) {
     body = BoneNear(*kComponent, kSpineOneBoneKey, kOrigin);
   }
@@ -89,4 +90,4 @@ BonePoints ReadBonePoints(std::uintptr_t address) noexcept {
   return BonePoints{.head = kHead, .body = body};
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

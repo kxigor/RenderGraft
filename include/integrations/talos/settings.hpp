@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 
 struct Settings {
   std::atomic<bool> esp{true};
@@ -10,4 +10,4 @@ struct Settings {
   std::atomic<bool> unload{false};
 };
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

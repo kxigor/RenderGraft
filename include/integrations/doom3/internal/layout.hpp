@@ -8,7 +8,7 @@
 #include <rgf/core/calling_convention.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::doom3::internal {
+namespace integrations::doom3::internal {
 
 struct Actor;
 struct Physics;
@@ -66,9 +66,9 @@ using UpdateViewAnglesFn = void(RGF_ENGINE_CALL*)(Actor*, std::uintptr_t);
 using UpdateDeltaViewAnglesFn = void(RGF_ENGINE_CALL*)(Actor*, std::uintptr_t,
                                                        const Angles*);
 using GetViewPosFn = void(RGF_ENGINE_CALL*)(const Actor*, std::uintptr_t,
-                                            math::Vec3*, Basis*);
+                                            rgf::math::Vec3*, Basis*);
 using GetEyePositionFn = void(RGF_ENGINE_CALL*)(const Actor*, std::uintptr_t,
-                                                math::Vec3*);
+                                                rgf::math::Vec3*);
 using CanSeeFn = bool(RGF_ENGINE_CALL*)(const Actor*, std::uintptr_t,
                                         const Actor*, bool);
 using DrawGameFn = bool(RGF_ENGINE_CALL*)(std::uintptr_t, std::uintptr_t,
@@ -134,6 +134,6 @@ static_assert(offsetof(EntityState, health) == kEntityHealthOffset);
 static_assert(offsetof(EntityState, flags) == kEntityFlagsOffset);
 static_assert(offsetof(PlayerControl, viewAngles) ==
               kViewAnglesOffset - kPlayerControlOffset);
-static_assert(sizeof(Angles) == sizeof(math::Vec3));
+static_assert(sizeof(Angles) == sizeof(rgf::math::Vec3));
 
-}  // namespace rgf::integrations::doom3::internal
+}  // namespace integrations::doom3::internal

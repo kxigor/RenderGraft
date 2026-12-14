@@ -5,7 +5,7 @@
 #include <rgf/math/matrix4.hpp>
 #include <vector>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 
 enum class ObjectKind : std::uint8_t {
   Unknown,
@@ -22,15 +22,15 @@ enum class ObjectKind : std::uint8_t {
 };
 
 struct SceneObject {
-  math::Aabb bounds{};
+  rgf::math::Aabb bounds{};
   ObjectKind kind{};
 };
 
 struct SceneFrame {
-  math::Matrix4 projection{};
+  rgf::math::Matrix4 projection{};
   std::vector<SceneObject> objects;
   std::uintptr_t world{};
   std::uintptr_t renderer{};
 };
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

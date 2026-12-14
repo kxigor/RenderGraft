@@ -8,7 +8,7 @@
 
 #include "internal/build.hpp"
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -21,8 +21,8 @@ CallbackTargetStorage() noexcept {
 }  // namespace
 
 std::expected<std::unique_ptr<MessageRenderHook>, std::error_code>
-MessageRenderHook::Create(hook::Vtable messageTable,
-                          qt::internal::GetPaintEngineFn getPaintEngine,
+MessageRenderHook::Create(rgf::hook::Vtable messageTable,
+                          rgf::qt::internal::GetPaintEngineFn getPaintEngine,
                           void** rasterTable, DWORD guiThreadId,
                           MaskCallback mask) {
   if (messageTable.Get() == nullptr || getPaintEngine == nullptr ||
@@ -47,8 +47,8 @@ MessageRenderHook::Create(hook::Vtable messageTable,
 }
 
 MessageRenderHook::MessageRenderHook(
-    hook::VmtHook messageDrawHook,
-    qt::internal::GetPaintEngineFn getPaintEngine, void** rasterTable,
+    rgf::hook::VmtHook messageDrawHook,
+    rgf::qt::internal::GetPaintEngineFn getPaintEngine, void** rasterTable,
     DWORD guiThreadId, MaskCallback mask) noexcept
     : messageDrawHook_{std::move(messageDrawHook)},
       kOriginalMessageDraw_{
@@ -108,13 +108,13 @@ std::expected<void, std::error_code> MessageRenderHook::Disable() noexcept {
 }
 
 void MessageRenderHook::MessageDrawDetour(
-    const internal::Message* message, qt::internal::Painter& painter,
+    const internal::Message* message, rgf::qt::internal::Painter& painter,
     const internal::PaintContext& context) noexcept {
   RequireCallbackTarget().DrawMessage(message, painter, context);
 }
 
 void MessageRenderHook::DrawMessage(
-    const internal::Message* message, qt::internal::Painter& painter,
+    const internal::Message* message, rgf::qt::internal::Painter& painter,
     const internal::PaintContext& context) noexcept {
   if (GetCurrentThreadId() != kGuiThreadId_) {
     foreignThreadObserved_.store(true, std::memory_order_relaxed);
@@ -131,10 +131,10 @@ void MessageRenderHook::DrawMessage(
     metadataError_ = kInfo.error();
   }
   {
-    const qt::RasterImageHook kImages{kGetPaintEngine_(&painter), kRasterTable_,
-                                      &OnImageDraw};
-    const qt::RasterTextHook kTextHook{painter, kGetPaintEngine_, kRasterTable_,
-                                       &OnTextDrawn};
+    const rgf::qt::RasterImageHook kImages{kGetPaintEngine_(&painter),
+                                           kRasterTable_, &OnImageDraw};
+    const rgf::qt::RasterTextHook kTextHook{painter, kGetPaintEngine_,
+                                            kRasterTable_, &OnTextDrawn};
     kOriginalMessageDraw_(message, painter, context);
   }
   messageInfo_ = kPreviousInfo;
@@ -142,8 +142,8 @@ void MessageRenderHook::DrawMessage(
 }
 
 void MessageRenderHook::OnTextDrawn(
-    const qt::RasterCanvas& canvas,
-    const qt::internal::RectF& bounds) noexcept {
+    const rgf::qt::RasterCanvas& canvas,
+    const rgf::qt::internal::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   ++target.textCalls_;
   if (target.TryMask(canvas, bounds)) {
@@ -152,8 +152,8 @@ void MessageRenderHook::OnTextDrawn(
 }
 
 bool MessageRenderHook::OnImageDraw(
-    const qt::RasterCanvas& canvas,
-    const qt::internal::RectF& bounds) noexcept {
+    const rgf::qt::RasterCanvas& canvas,
+    const rgf::qt::internal::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   ++target.imageCalls_;
   if (!target.TryMask(canvas, bounds)) {
@@ -164,8 +164,8 @@ bool MessageRenderHook::OnImageDraw(
 }
 
 bool MessageRenderHook::TryMask(
-    const qt::RasterCanvas& canvas,
-    const qt::internal::RectF& bounds) const noexcept {
+    const rgf::qt::RasterCanvas& canvas,
+    const rgf::qt::internal::RectF& bounds) const noexcept {
   return messageInfo_ != nullptr && kMask_(*messageInfo_, canvas, bounds);
 }
 
@@ -208,10 +208,11 @@ std::error_code MessageRenderHook::MetadataError() const noexcept {
   return metadataError_;
 }
 
-std::expected<hook::VmtHook, std::error_code>
-MessageRenderHook::PrepareMessageDrawHook(hook::Vtable messageTable) noexcept {
+std::expected<rgf::hook::VmtHook, std::error_code>
+MessageRenderHook::PrepareMessageDrawHook(
+    rgf::hook::Vtable messageTable) noexcept {
   auto messageDrawHook{
-      hook::VmtHook::Create(messageTable, internal::kMessageDrawSlot)};
+      rgf::hook::VmtHook::Create(messageTable, internal::kMessageDrawSlot)};
   if (!messageDrawHook) {
     return std::unexpected{messageDrawHook.error()};
   }
@@ -230,4 +231,4 @@ MessageRenderHook& MessageRenderHook::RequireCallbackTarget() noexcept {
   return *target;
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

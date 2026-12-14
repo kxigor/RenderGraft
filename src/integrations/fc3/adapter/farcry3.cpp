@@ -19,16 +19,16 @@
 #include "steady.hpp"
 #include "target.hpp"
 
-namespace rgf::integrations::fc3::adapter {
+namespace integrations::fc3::adapter {
 
 namespace {
 
 constexpr std::uint64_t kStatusInterval{1800};
 
 void RGF_ENGINE_CALL RunAllGroupDetour(void* scheduler) {
-  const app::DetourGuard kInside{};
+  const rgf::app::DetourGuard kInside{};
 
-  if (config::Current().espEnabled.load()) {
+  if (rgf::config::Current().espEnabled.load()) {
     integrations::fc3::TakeCensus(std::bit_cast<std::uintptr_t>(scheduler));
   }
   ProbeTrace();
@@ -45,10 +45,10 @@ void RGF_ENGINE_CALL RunAllGroupDetour(void* scheduler) {
 
 const char* FarCry3::Name() const noexcept { return "Far Cry 3"; }
 
-void FarCry3::InstallHooks(app::ScopedHooks& hooks) {
+void FarCry3::InstallHooks(rgf::app::ScopedHooks& hooks) {
   hooks.Add<integrations::fc3::UpdateBinding>(
-      hook::VmtHook::Create(hook::Vtable{integrations::fc3::RunAllGroupSlot()},
-                            0),
+      rgf::hook::VmtHook::Create(
+          rgf::hook::Vtable{integrations::fc3::RunAllGroupSlot()}, 0),
       &RunAllGroupDetour, "entity update");
 }
 
@@ -56,7 +56,7 @@ void FarCry3::OnFrame() noexcept {
   static std::uint64_t frames{0};
   ++frames;
 
-  process::ForgetReadableRegions();
+  rgf::process::ForgetReadableRegions();
   integrations::fc3::PublishCensus();
   SteadyAim();
   RunAssist();
@@ -65,7 +65,7 @@ void FarCry3::OnFrame() noexcept {
     LogStatus(frames);
   }
 
-  esp::DrawFrame();
+  rgf::esp::DrawFrame();
 }
 
-}  // namespace rgf::integrations::fc3::adapter
+}  // namespace integrations::fc3::adapter

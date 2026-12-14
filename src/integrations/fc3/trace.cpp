@@ -12,7 +12,7 @@
 #include "internal/module.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -51,7 +51,8 @@ namespace {
 }
 
 [[nodiscard]] std::optional<TraceHit> ReadHit(std::uintptr_t hit) noexcept {
-  const std::optional<math::Vec3> kPoint{Engine{hit}.Field<math::Vec3>(0)};
+  const std::optional<rgf::math::Vec3> kPoint{
+      Engine{hit}.Field<rgf::math::Vec3>(0)};
   if (!kPoint || !kPoint->IsFinite()) {
     return std::nullopt;
   }
@@ -84,8 +85,8 @@ struct Filter {
 
 }  // namespace
 
-std::optional<int> TraceSegment(const math::Vec3& from,
-                                const math::Vec3& target) noexcept {
+std::optional<int> TraceSegment(const rgf::math::Vec3& from,
+                                const rgf::math::Vec3& target) noexcept {
   if (!from.IsFinite() || !target.IsFinite()) {
     return std::nullopt;
   }
@@ -112,8 +113,8 @@ std::optional<int> TraceSegment(const math::Vec3& from,
 
 #else
 
-std::optional<int> TraceSegment(const math::Vec3& /*from*/,
-                                const math::Vec3& /*target*/) noexcept {
+std::optional<int> TraceSegment(const rgf::math::Vec3& /*from*/,
+                                const rgf::math::Vec3& /*target*/) noexcept {
   return std::nullopt;
 }
 
@@ -153,4 +154,4 @@ std::optional<TraceAnswer> TraceLook(int query) noexcept {
   return TraceAnswer{.hits = *kCount, .first = *kFirst};
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

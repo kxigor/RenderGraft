@@ -8,23 +8,23 @@
 #include <rgf/math/vec3.hpp>
 #include <system_error>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 [[nodiscard]] std::expected<CameraBasis, std::error_code> ReadCamera() noexcept;
 
-[[nodiscard]] math::ViewAngles ViewAnglesTo(
-    const math::Vec3& direction) noexcept;
+[[nodiscard]] rgf::math::ViewAngles ViewAnglesTo(
+    const rgf::math::Vec3& direction) noexcept;
 
 [[nodiscard]] std::optional<std::uintptr_t> FindViewAngles(
-    std::uintptr_t playerEntity, const math::Vec3& forward) noexcept;
+    std::uintptr_t playerEntity, const rgf::math::Vec3& forward) noexcept;
 
 [[nodiscard]] bool ReproducesTheView(std::uintptr_t state,
-                                     const math::Vec3& forward) noexcept;
+                                     const rgf::math::Vec3& forward) noexcept;
 
-[[nodiscard]] std::optional<math::ViewAngles> ReadViewAngles(
+[[nodiscard]] std::optional<rgf::math::ViewAngles> ReadViewAngles(
     std::uintptr_t state) noexcept;
 
 bool WriteViewAngles(std::uintptr_t state,
-                     const math::ViewAngles& angles) noexcept;
+                     const rgf::math::ViewAngles& angles) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

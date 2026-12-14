@@ -7,7 +7,7 @@
 #include <integrations/fc3/rejection.hpp>
 #include <span>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 struct EntityCensus {
   std::uint32_t frames{};
@@ -88,4 +88,4 @@ struct EntitySnapshot {
   return {snapshot.items.data(), snapshot.count};
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

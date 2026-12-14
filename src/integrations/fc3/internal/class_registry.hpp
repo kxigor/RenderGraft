@@ -6,7 +6,7 @@
 
 #include "limits.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // The engine keeps no RTTI: class identity lives in a registry, and the only
 // part of it that needs the engine is obtaining an object's class descriptor,
@@ -50,4 +50,4 @@ class ClassProbe {
 // CastToCPawnAgent fails on an animal and CastToCAnimalAgentFC3 on a human.
 [[nodiscard]] ClassProbe& AgentProbe(AgentKind kind) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

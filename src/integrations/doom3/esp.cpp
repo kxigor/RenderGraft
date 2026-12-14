@@ -7,16 +7,16 @@
 #include <rgf/ui/labelled_box.hpp>
 #include <string>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace {
 
-void DrawEntity(const EspEntity& entity, const math::ScreenRect& rect) {
+void DrawEntity(const EspEntity& entity, const rgf::math::ScreenRect& rect) {
   constexpr ImU32 kVisible{0xff7fef70};
   constexpr ImU32 kOccluded{0xff40baff};
   const ImU32 kColor{entity.visible ? kVisible : kOccluded};
   const std::string kLabel{entity.name + "  " + std::to_string(entity.health) +
                            " HP"};
-  ui::DrawLabelledBox(rect, kLabel, kColor);
+  rgf::ui::DrawLabelledBox(rect, kLabel, kColor);
 }
 
 }  // namespace
@@ -38,4 +38,4 @@ std::size_t DrawEsp(const SceneFrame& scene) {
   return drawn;
 }
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

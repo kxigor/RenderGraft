@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // The collision world singleton and the query that walks it. The query is
 // __thiscall on the world -- it reaches its own core through +0x90 -- takes
@@ -51,4 +51,4 @@ constexpr std::uintptr_t kHitStride{0x30};
 constexpr std::uintptr_t kQueryFilterVtable{0x11568158};
 constexpr std::uint32_t kQueryFilterMask{0x11};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

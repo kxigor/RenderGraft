@@ -12,7 +12,7 @@
 #include "internal/layout.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -23,7 +23,7 @@ namespace {
   }
 
   const std::expected<std::uintptr_t, std::error_code> kBase{
-      process::ModuleBase(kModuleName)};
+      rgf::process::ModuleBase(kModuleName)};
   if (kBase) {
     base = *kBase;
   }
@@ -118,4 +118,4 @@ Diagnostics Diagnostics::Read() noexcept {
   return report;
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

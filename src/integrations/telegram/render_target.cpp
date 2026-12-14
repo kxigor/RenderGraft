@@ -14,7 +14,7 @@
 
 #include "internal/build.hpp"
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -31,7 +31,7 @@ namespace {
           /*lpBuffer            = */ destination.data(),
           /*nSize               = */ destination.size(),
           /*lpNumberOfBytesRead = */ &read) == FALSE) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
   if (read != destination.size()) {
     return std::unexpected{
@@ -79,7 +79,7 @@ namespace {
   if (!kRead) {
     return kRead;
   }
-  if (function != core::PointerCast<std::uintptr_t>(base + functionRva)) {
+  if (function != rgf::core::PointerCast<std::uintptr_t>(base + functionRva)) {
     return std::unexpected{UnsupportedBuild()};
   }
   return {};
@@ -146,7 +146,7 @@ namespace {
        std::array{internal::kHistoryPaintDeviceTableRva,
                   internal::kTopicHistoryPaintDeviceTableRva}) {
     const auto kChecked{CheckSlot(base, kTable,
-                                  qt::internal::kPaintDeviceRedirectedSlot,
+                                  rgf::qt::internal::kPaintDeviceRedirectedSlot,
                                   internal::kWidgetRedirectedRva)};
     if (!kChecked) {
       return kChecked;
@@ -162,11 +162,11 @@ namespace {
     return kHistories;
   }
   constexpr std::array<std::pair<std::size_t, std::uintptr_t>, 5> kSlots{
-      {{qt::internal::kDrawPixmapRectSlot, internal::kDrawPixmapRectRva},
-       {qt::internal::kDrawTiledPixmapSlot, internal::kDrawTiledPixmapRva},
-       {qt::internal::kDrawImageRectSlot, internal::kDrawImageRectRva},
-       {qt::internal::kDrawPixmapPointSlot, internal::kDrawPixmapPointRva},
-       {qt::internal::kDrawImagePointSlot, internal::kDrawImagePointRva}}};
+      {{rgf::qt::internal::kDrawPixmapRectSlot, internal::kDrawPixmapRectRva},
+       {rgf::qt::internal::kDrawTiledPixmapSlot, internal::kDrawTiledPixmapRva},
+       {rgf::qt::internal::kDrawImageRectSlot, internal::kDrawImageRectRva},
+       {rgf::qt::internal::kDrawPixmapPointSlot, internal::kDrawPixmapPointRva},
+       {rgf::qt::internal::kDrawImagePointSlot, internal::kDrawImagePointRva}}};
   for (const auto& [kSlot, kFunctionRva] : kSlots) {
     const auto kChecked{
         CheckSlot(base, internal::kRasterVtableRva, kSlot, kFunctionRva)};
@@ -186,13 +186,13 @@ namespace {
     return kMessage;
   }
   const auto kText{CheckSlot(base, internal::kRasterVtableRva,
-                             qt::internal::kDrawTextItemSlot,
+                             rgf::qt::internal::kDrawTextItemSlot,
                              internal::kDrawTextItemRva)};
   if (!kText) {
     return kText;
   }
   const auto kFill{CheckSlot(base, internal::kRasterVtableRva,
-                             qt::internal::kFillColorSlot,
+                             rgf::qt::internal::kFillColorSlot,
                              internal::kFillColorRva)};
   if (!kFill) {
     return kFill;
@@ -206,11 +206,11 @@ std::expected<RenderTarget, std::error_code> RenderTarget::Locate() {
   if constexpr (sizeof(void*) != sizeof(std::uint64_t)) {
     return std::unexpected{UnsupportedBuild()};
   }
-  const auto kModule{win::ModuleView::Executable()};
+  const auto kModule{rgf::win::ModuleView::Executable()};
   if (!kModule) {
     return std::unexpected{kModule.error()};
   }
-  auto* const kBase{core::PointerCast<std::byte*>(kModule->Get())};
+  auto* const kBase{rgf::core::PointerCast<std::byte*>(kModule->Get())};
   const auto kHeaders{CheckHeaders(kBase)};
   if (!kHeaders) {
     return std::unexpected{kHeaders.error()};
@@ -228,40 +228,41 @@ std::expected<RenderTarget, std::error_code> RenderTarget::Locate() {
 
 RenderTarget::RenderTarget(std::byte* base) noexcept : base_{base} {}
 
-hook::Vtable RenderTarget::MessageTable() const noexcept {
-  return hook::Vtable{
-      core::PointerCast<void**>(base_ + internal::kMessageTableRva)};
+rgf::hook::Vtable RenderTarget::MessageTable() const noexcept {
+  return rgf::hook::Vtable{
+      rgf::core::PointerCast<void**>(base_ + internal::kMessageTableRva)};
 }
 
-hook::Vtable RenderTarget::HistoryTable() const noexcept {
-  return hook::Vtable{
-      core::PointerCast<void**>(base_ + internal::kHistoryTableRva)};
+rgf::hook::Vtable RenderTarget::HistoryTable() const noexcept {
+  return rgf::hook::Vtable{
+      rgf::core::PointerCast<void**>(base_ + internal::kHistoryTableRva)};
 }
 
-hook::Vtable RenderTarget::TopicHistoryTable() const noexcept {
-  return hook::Vtable{
-      core::PointerCast<void**>(base_ + internal::kTopicHistoryTableRva)};
+rgf::hook::Vtable RenderTarget::TopicHistoryTable() const noexcept {
+  return rgf::hook::Vtable{
+      rgf::core::PointerCast<void**>(base_ + internal::kTopicHistoryTableRva)};
 }
 
 void** RenderTarget::RasterTable() const noexcept {
-  return core::PointerCast<void**>(base_ + internal::kRasterVtableRva);
+  return rgf::core::PointerCast<void**>(base_ + internal::kRasterVtableRva);
 }
 
-qt::internal::GetPaintEngineFn RenderTarget::PaintEngine() const noexcept {
-  return core::PointerCast<qt::internal::GetPaintEngineFn>(
+rgf::qt::internal::GetPaintEngineFn RenderTarget::PaintEngine() const noexcept {
+  return rgf::core::PointerCast<rgf::qt::internal::GetPaintEngineFn>(
       base_ + internal::kGetPaintEngineRva);
 }
 
 internal::PaintPeerUserpicFn RenderTarget::UserpicPaint() const noexcept {
-  return core::PointerCast<internal::PaintPeerUserpicFn>(
+  return rgf::core::PointerCast<internal::PaintPeerUserpicFn>(
       base_ + internal::kPaintUserpicRva);
 }
 
-qt::WidgetUpdater RenderTarget::WidgetUpdates() const noexcept {
-  return qt::WidgetUpdater{core::PointerCast<qt::internal::WidgetMapper**>(
-                               base_ + internal::kWidgetMapperRva),
-                           core::PointerCast<qt::internal::UpdateWidgetFn>(
-                               base_ + internal::kUpdateWidgetRva)};
+rgf::qt::WidgetUpdater RenderTarget::WidgetUpdates() const noexcept {
+  return rgf::qt::WidgetUpdater{
+      rgf::core::PointerCast<rgf::qt::internal::WidgetMapper**>(
+          base_ + internal::kWidgetMapperRva),
+      rgf::core::PointerCast<rgf::qt::internal::UpdateWidgetFn>(
+          base_ + internal::kUpdateWidgetRva)};
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

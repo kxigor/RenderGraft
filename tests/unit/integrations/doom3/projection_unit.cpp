@@ -6,10 +6,10 @@
 
 namespace {
 
-using rgf::integrations::doom3::EspEntity;
-using rgf::integrations::doom3::ProjectEntity;
-using rgf::integrations::doom3::internal::Basis;
-using rgf::integrations::doom3::internal::RenderView;
+using integrations::doom3::EspEntity;
+using integrations::doom3::ProjectEntity;
+using integrations::doom3::internal::Basis;
+using integrations::doom3::internal::RenderView;
 using rgf::math::Vec3;
 
 constexpr float kWidth{640.0F};

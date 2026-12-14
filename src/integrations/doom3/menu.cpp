@@ -8,7 +8,7 @@
 #include <rgf/math/scale.hpp>
 #include <rgf/ui/menu.hpp>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace {
 
 [[nodiscard]] float MouseDelta(std::int32_t current,
@@ -41,8 +41,9 @@ void Menu::Input(const internal::InputState& input) noexcept {
     const bool kOpen{!kSettings_.menu.load()};
     kSettings_.menu.store(kOpen);
     if (kOpen) {
-      cursor_ = math::ScreenPoint{.x = inputOutput.DisplaySize.x * math::kHalf,
-                                  .y = inputOutput.DisplaySize.y * math::kHalf};
+      cursor_ = rgf::math::ScreenPoint{
+          .x = inputOutput.DisplaySize.x * rgf::math::kHalf,
+          .y = inputOutput.DisplaySize.y * rgf::math::kHalf};
       previousMouse_ = input.mouse;
     }
   }
@@ -74,7 +75,7 @@ void Menu::Draw() noexcept {
   if (!open) {
     return;
   }
-  ui::SetNextMenuLayout();
+  rgf::ui::SetNextMenuLayout();
   if (ImGui::Begin("RenderGraft | Doom 3", &open,
                    ImGuiWindowFlags_AlwaysAutoResize)) {
     bool esp{kSettings_.esp.load()};
@@ -84,7 +85,7 @@ void Menu::Draw() noexcept {
     ImGui::TextDisabled("Green: visible   Orange: occluded");
     ImGui::Separator();
     AimControls(kSettings_);
-    if (ui::DrawUnloadButton()) {
+    if (rgf::ui::DrawUnloadButton()) {
       kSettings_.unload.store(true);
     }
   }
@@ -92,4 +93,4 @@ void Menu::Draw() noexcept {
   kSettings_.menu.store(open);
 }
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

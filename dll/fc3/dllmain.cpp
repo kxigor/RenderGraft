@@ -5,5 +5,5 @@
 
 BOOL APIENTRY DllMain(HINSTANCE instance, DWORD reason,
                       [[maybe_unused]] LPVOID reserved) {
-  return rgf::module::DllEntry(instance, reason, &rgf::integrations::fc3::Run);
+  return rgf::module::DllEntry(instance, reason, &integrations::fc3::Run);
 }

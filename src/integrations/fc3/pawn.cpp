@@ -7,7 +7,7 @@
 #include "internal/limits.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -86,4 +86,4 @@ std::optional<PawnInfo> ReadAgent(std::uintptr_t agent,
   return pawn;
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

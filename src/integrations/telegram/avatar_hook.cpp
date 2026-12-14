@@ -7,7 +7,7 @@
 
 #include "internal/peer.hpp"
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -19,7 +19,7 @@ namespace {
 }  // namespace
 
 std::expected<std::unique_ptr<AvatarHook>, std::error_code> AvatarHook::Create(
-    std::span<const hook::Vtable> historyTables,
+    std::span<const rgf::hook::Vtable> historyTables,
     internal::PaintPeerUserpicFn paintUserpic, void** rasterTable,
     DWORD guiThreadId, MaskCallback mask) {
   if (historyTables.empty() || paintUserpic == nullptr ||
@@ -29,7 +29,8 @@ std::expected<std::unique_ptr<AvatarHook>, std::error_code> AvatarHook::Create(
   if (CallbackTargetStorage().load(std::memory_order_acquire) != nullptr) {
     return std::unexpected{std::error_code{ERROR_BUSY, std::system_category()}};
   }
-  auto paintHook{hook::InlineHook::Create(paintUserpic, &PaintUserpicDetour)};
+  auto paintHook{
+      rgf::hook::InlineHook::Create(paintUserpic, &PaintUserpicDetour)};
   if (!paintHook) {
     return std::unexpected{paintHook.error()};
   }
@@ -47,7 +48,7 @@ std::expected<std::unique_ptr<AvatarHook>, std::error_code> AvatarHook::Create(
   return avatarHook;
 }
 
-AvatarHook::AvatarHook(hook::InlineHook paintHook,
+AvatarHook::AvatarHook(rgf::hook::InlineHook paintHook,
                        std::unique_ptr<HistoryImageHook> historyHook,
                        DWORD guiThreadId, MaskCallback mask) noexcept
     : paintHook_{std::move(paintHook)},
@@ -106,14 +107,14 @@ std::expected<void, std::error_code> AvatarHook::Disable() noexcept {
 }
 
 void AvatarHook::PaintUserpicDetour(
-    const internal::PeerData* peer, qt::internal::Painter& painter,
+    const internal::PeerData* peer, rgf::qt::internal::Painter& painter,
     internal::PeerUserpicView& view,
     internal::PaintUserpicContext& context) noexcept {
   RequireCallbackTarget().PaintUserpic(peer, painter, view, context);
 }
 
 void AvatarHook::PaintUserpic(const internal::PeerData* peer,
-                              qt::internal::Painter& painter,
+                              rgf::qt::internal::Painter& painter,
                               internal::PeerUserpicView& view,
                               internal::PaintUserpicContext& context) noexcept {
   if (GetCurrentThreadId() != kGuiThreadId_) {
@@ -124,7 +125,7 @@ void AvatarHook::PaintUserpic(const internal::PeerData* peer,
   ++drawDepth_;
   ++paintCalls_;
   const auto kOwner{
-      internal::ReadPeerId(core::PointerCast<std::uintptr_t>(peer))};
+      internal::ReadPeerId(rgf::core::PointerCast<std::uintptr_t>(peer))};
   const auto kPreviousOwner{std::exchange(
       currentOwner_, kOwner ? std::optional{*kOwner} : std::nullopt)};
   if (!kOwner) {
@@ -136,8 +137,8 @@ void AvatarHook::PaintUserpic(const internal::PeerData* peer,
   --drawDepth_;
 }
 
-bool AvatarHook::OnImageDraw(const qt::RasterCanvas& canvas,
-                             const qt::internal::RectF& bounds) noexcept {
+bool AvatarHook::OnImageDraw(const rgf::qt::RasterCanvas& canvas,
+                             const rgf::qt::internal::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   if (!target.currentOwner_) {
     return false;
@@ -190,4 +191,4 @@ std::error_code AvatarHook::PaintError() const noexcept {
   return kHistoryHook_->PaintError();
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

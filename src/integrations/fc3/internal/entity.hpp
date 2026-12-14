@@ -8,7 +8,7 @@
 #include <rgf/math/aabb.hpp>
 #include <rgf/math/matrix4.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Exactly what an entity's memory holds, before anything has been decided about
 // it. Reading and judging are separate because the read is what fails when the
@@ -17,8 +17,8 @@ namespace rgf::integrations::fc3 {
 struct RawEntity {
   std::uintptr_t address{};
   std::uintptr_t vtable{};
-  math::Matrix4 transform{};
-  math::Aabb box{};
+  rgf::math::Matrix4 transform{};
+  rgf::math::Aabb box{};
 };
 
 [[nodiscard]] std::optional<RawEntity> ReadEntity(
@@ -28,4 +28,4 @@ struct RawEntity {
 [[nodiscard]] std::expected<EntityInfo, Rejection> Classify(
     const RawEntity& raw) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

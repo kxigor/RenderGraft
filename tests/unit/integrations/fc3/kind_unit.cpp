@@ -6,9 +6,9 @@
 
 namespace {
 
-using rgf::integrations::fc3::AgentKind;
-using rgf::integrations::fc3::Kind;
-using rgf::integrations::fc3::PawnInfo;
+using integrations::fc3::AgentKind;
+using integrations::fc3::Kind;
+using integrations::fc3::PawnInfo;
 
 // Every value below was read out of the running game, so these cases pin
 // measured behaviour rather than an invented scheme. The player carries army 2
@@ -18,8 +18,8 @@ using rgf::integrations::fc3::PawnInfo;
 [[nodiscard]] PawnInfo Player() {
   return PawnInfo{.kind = AgentKind::Pawn,
                   .army = 2,
-                  .faction = rgf::integrations::fc3::kFactionUnknown,
-                  .agentType = rgf::integrations::fc3::kAgentPlayer,
+                  .faction = integrations::fc3::kFactionUnknown,
+                  .agentType = integrations::fc3::kAgentPlayer,
                   .ownArmyBit = 0x04,
                   .hostileMask = 0x03,
                   .reverseHostileMask = 0x00,
@@ -29,8 +29,8 @@ using rgf::integrations::fc3::PawnInfo;
 [[nodiscard]] PawnInfo Pirate() {
   return PawnInfo{.kind = AgentKind::Pawn,
                   .army = 1,
-                  .faction = rgf::integrations::fc3::kFactionPirate,
-                  .agentType = rgf::integrations::fc3::kAgentUnknown,
+                  .faction = integrations::fc3::kFactionPirate,
+                  .agentType = integrations::fc3::kAgentUnknown,
                   .ownArmyBit = 0x02,
                   .hostileMask = 0x03,
                   .reverseHostileMask = 0x00,
@@ -40,8 +40,8 @@ using rgf::integrations::fc3::PawnInfo;
 [[nodiscard]] PawnInfo Rakyat() {
   return PawnInfo{.kind = AgentKind::Pawn,
                   .army = 4,
-                  .faction = rgf::integrations::fc3::kFactionRebel,
-                  .agentType = rgf::integrations::fc3::kAgentUnknown,
+                  .faction = integrations::fc3::kFactionRebel,
+                  .agentType = integrations::fc3::kAgentUnknown,
                   .ownArmyBit = 0x10,
                   .hostileMask = 0x03,
                   .reverseHostileMask = 0x00,
@@ -51,8 +51,8 @@ using rgf::integrations::fc3::PawnInfo;
 [[nodiscard]] PawnInfo Civilian() {
   return PawnInfo{.kind = AgentKind::Pawn,
                   .army = 5,
-                  .faction = rgf::integrations::fc3::kFactionUnknown,
-                  .agentType = rgf::integrations::fc3::kAgentUnknown,
+                  .faction = integrations::fc3::kFactionUnknown,
+                  .agentType = integrations::fc3::kAgentUnknown,
                   .ownArmyBit = 0x20,
                   .hostileMask = 0x03,
                   .reverseHostileMask = 0x00,
@@ -64,13 +64,13 @@ using rgf::integrations::fc3::PawnInfo;
 TEST(Fc3KindUnit, APirateIsAnEnemyByFaction) {
   const PawnInfo kSelf{Player()};
 
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(Pirate(), &kSelf), Kind::Enemy);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(Pirate(), &kSelf), Kind::Enemy);
 }
 
 TEST(Fc3KindUnit, ARakyatIsAnAllyByFaction) {
   const PawnInfo kSelf{Player()};
 
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(Rakyat(), &kSelf), Kind::Ally);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(Rakyat(), &kSelf), Kind::Ally);
 }
 
 // Army 5 is a real army, and an earlier version answered "has an army, so it is
@@ -79,30 +79,28 @@ TEST(Fc3KindUnit, ARakyatIsAnAllyByFaction) {
 TEST(Fc3KindUnit, ACivilianWithAnArmyIsStillNotAnEnemy) {
   const PawnInfo kSelf{Player()};
 
-  EXPECT_FALSE(rgf::integrations::fc3::ArmiesHostile(kSelf, Civilian()));
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(Civilian(), &kSelf),
-            Kind::Civilian);
+  EXPECT_FALSE(integrations::fc3::ArmiesHostile(kSelf, Civilian()));
+  EXPECT_EQ(integrations::fc3::KindOfPawn(Civilian(), &kSelf), Kind::Civilian);
 }
 
 TEST(Fc3KindUnit, HostilityIsDecidedByTheMasksNotTheArmyNumber) {
   const PawnInfo kSelf{Player()};
 
-  EXPECT_TRUE(rgf::integrations::fc3::ArmiesHostile(kSelf, Pirate()));
+  EXPECT_TRUE(integrations::fc3::ArmiesHostile(kSelf, Pirate()));
 }
 
 TEST(Fc3KindUnit, TheAgentTypeOutranksTheFaction) {
   const PawnInfo kSelf{Player()};
 
   PawnInfo companion{Pirate()};
-  companion.agentType = rgf::integrations::fc3::kAgentCompanion;
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(companion, &kSelf), Kind::Ally);
+  companion.agentType = integrations::fc3::kAgentCompanion;
+  EXPECT_EQ(integrations::fc3::KindOfPawn(companion, &kSelf), Kind::Ally);
 
   PawnInfo civilian{Pirate()};
-  civilian.agentType = rgf::integrations::fc3::kAgentCivilian;
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(civilian, &kSelf),
-            Kind::Civilian);
+  civilian.agentType = integrations::fc3::kAgentCivilian;
+  EXPECT_EQ(integrations::fc3::KindOfPawn(civilian, &kSelf), Kind::Civilian);
 
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(Player(), &kSelf), Kind::Self);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(Player(), &kSelf), Kind::Self);
 }
 
 // The class of the agent settles it before any field is read, which is what
@@ -115,15 +113,15 @@ TEST(Fc3KindUnit, TheAgentClassOutranksEverything) {
   animal.ownArmyBit = 0x08;
   animal.hostileMask = 0x37;
   animal.reverseHostileMask = 0x00;
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(animal, &kSelf), Kind::Animal);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(animal, &kSelf), Kind::Animal);
 
   PawnInfo bird{Pirate()};
   bird.kind = AgentKind::SimpleAnimal;
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(bird, &kSelf), Kind::Bird);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(bird, &kSelf), Kind::Bird);
 
   PawnInfo vehicle{Pirate()};
   vehicle.kind = AgentKind::Vehicle;
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(vehicle, &kSelf), Kind::Vehicle);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(vehicle, &kSelf), Kind::Vehicle);
 }
 
 TEST(Fc3KindUnit, AnAnimalHostileToThePlayerIsAPredator) {
@@ -133,43 +131,41 @@ TEST(Fc3KindUnit, AnAnimalHostileToThePlayerIsAPredator) {
   predator.kind = AgentKind::Animal;
   predator.reverseHostileMask = kSelf.ownArmyBit;
 
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(predator, &kSelf),
-            Kind::Predator);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(predator, &kSelf), Kind::Predator);
 }
 
 // Without a player there is nobody to be hostile towards, and answering "enemy"
 // there once painted a whole village red.
 TEST(Fc3KindUnit, WithoutAPlayerNobodyBecomesAnEnemyByTheMasks) {
   PawnInfo stranger{Civilian()};
-  stranger.faction = rgf::integrations::fc3::kFactionUnknown;
+  stranger.faction = integrations::fc3::kFactionUnknown;
 
-  EXPECT_EQ(rgf::integrations::fc3::KindOfPawn(stranger, nullptr),
-            Kind::Civilian);
+  EXPECT_EQ(integrations::fc3::KindOfPawn(stranger, nullptr), Kind::Civilian);
 }
 
 TEST(Fc3KindUnit, AnEntityWithoutAPawnRecordIsAProp) {
-  const rgf::integrations::fc3::EntityInfo kEntity{};
+  const integrations::fc3::EntityInfo kEntity{};
 
-  EXPECT_EQ(rgf::integrations::fc3::KindOf(kEntity, nullptr), Kind::Prop);
+  EXPECT_EQ(integrations::fc3::KindOf(kEntity, nullptr), Kind::Prop);
 }
 
 TEST(Fc3KindUnit, FindSelfPicksThePlayerAndNotTheNearestPawn) {
-  static rgf::integrations::fc3::EntitySnapshot snapshot{};
+  static integrations::fc3::EntitySnapshot snapshot{};
   snapshot.count = 3;
   snapshot.items.at(0).pawn = Pirate();
   snapshot.items.at(1).pawn = Player();
   snapshot.items.at(2).pawn = Rakyat();
 
-  const PawnInfo* const kSelf{rgf::integrations::fc3::FindSelf(snapshot)};
+  const PawnInfo* const kSelf{integrations::fc3::FindSelf(snapshot)};
 
   ASSERT_NE(kSelf, nullptr);
-  EXPECT_EQ(kSelf->agentType, rgf::integrations::fc3::kAgentPlayer);
+  EXPECT_EQ(kSelf->agentType, integrations::fc3::kAgentPlayer);
 }
 
 TEST(Fc3KindUnit, FindSelfIsNullWhenThePlayerIsAbsent) {
-  static rgf::integrations::fc3::EntitySnapshot snapshot{};
+  static integrations::fc3::EntitySnapshot snapshot{};
   snapshot.count = 1;
   snapshot.items.at(0).pawn = Pirate();
 
-  EXPECT_EQ(rgf::integrations::fc3::FindSelf(snapshot), nullptr);
+  EXPECT_EQ(integrations::fc3::FindSelf(snapshot), nullptr);
 }

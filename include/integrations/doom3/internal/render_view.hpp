@@ -5,18 +5,19 @@
 #include <cstdint>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::doom3::internal {
+namespace integrations::doom3::internal {
 
 inline constexpr std::size_t kAxisCount{3};
 
 struct Basis {
-  [[nodiscard]] math::Vec3 Project(const math::Vec3& vector) const noexcept {
-    return math::Vec3{.x = axes.at(0).Dot(vector),
-                      .y = axes.at(1).Dot(vector),
-                      .z = axes.at(2).Dot(vector)};
+  [[nodiscard]] rgf::math::Vec3 Project(
+      const rgf::math::Vec3& vector) const noexcept {
+    return rgf::math::Vec3{.x = axes.at(0).Dot(vector),
+                           .y = axes.at(1).Dot(vector),
+                           .z = axes.at(2).Dot(vector)};
   }
 
-  std::array<math::Vec3, kAxisCount> axes{};
+  std::array<rgf::math::Vec3, kAxisCount> axes{};
 };
 
 struct RenderView {
@@ -27,7 +28,7 @@ struct RenderView {
   std::int32_t height{};
   float horizontalFov{};
   float verticalFov{};
-  math::Vec3 origin{};
+  rgf::math::Vec3 origin{};
   Basis axis{};
 };
 
@@ -35,9 +36,9 @@ inline constexpr std::size_t kRenderViewOriginOffset{0x1c};
 inline constexpr std::size_t kRenderViewAxisOffset{0x28};
 inline constexpr std::size_t kRenderViewPrefixSize{0x4c};
 
-static_assert(sizeof(Basis) == kAxisCount * sizeof(math::Vec3));
+static_assert(sizeof(Basis) == kAxisCount * sizeof(rgf::math::Vec3));
 static_assert(offsetof(RenderView, origin) == kRenderViewOriginOffset);
 static_assert(offsetof(RenderView, axis) == kRenderViewAxisOffset);
 static_assert(sizeof(RenderView) == kRenderViewPrefixSize);
 
-}  // namespace rgf::integrations::doom3::internal
+}  // namespace integrations::doom3::internal

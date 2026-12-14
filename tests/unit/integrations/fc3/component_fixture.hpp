@@ -25,16 +25,15 @@ class Fc3ComponentFixture : public Fc3World {
       return;
     }
 
-    Poke(kEntity + rgf::integrations::fc3::kEntityComponentArray,
+    Poke(kEntity + integrations::fc3::kEntityComponentArray,
          At(kComponentArray));
-    Poke(kEntity + rgf::integrations::fc3::kEntityComponentCount, 2);
+    Poke(kEntity + integrations::fc3::kEntityComponentCount, 2);
 
     Poke(kComponentArray, At(kComponentOne));
     Poke(kComponentArray + sizeof(std::uint32_t), At(kComponentTwo));
 
-    PokeRigidMatrix(
-        kComponentTwo + rgf::integrations::fc3::kComponentWorldMatrix, 7.0F,
-        8.0F, 9.0F);
+    PokeRigidMatrix(kComponentTwo + integrations::fc3::kComponentWorldMatrix,
+                    7.0F, 8.0F, 9.0F);
   }
 
   void PokeRigidMatrix(std::uintptr_t offset, float x, float y, float z) {

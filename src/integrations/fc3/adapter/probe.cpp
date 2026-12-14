@@ -10,7 +10,7 @@
 #include <rgf/app/log.hpp>
 #include <system_error>
 
-namespace rgf::integrations::fc3::adapter {
+namespace integrations::fc3::adapter {
 
 namespace {
 
@@ -20,14 +20,14 @@ constexpr std::uint64_t kTraceWait{20};
 
 void LogAnswer(int query, const integrations::fc3::TraceAnswer& answer) {
   if (answer.hits == 0) {
-    app::Logf("[rgf] trace %d: clear, nothing in the way\n", query);
+    rgf::app::Logf("[rgf] trace %d: clear, nothing in the way\n", query);
     return;
   }
 
-  app::Logf("[rgf] trace %d: %u hit(s), first %.2f %.2f %.2f\n", query,
-            answer.hits, static_cast<double>(answer.first.point.x),
-            static_cast<double>(answer.first.point.y),
-            static_cast<double>(answer.first.point.z));
+  rgf::app::Logf("[rgf] trace %d: %u hit(s), first %.2f %.2f %.2f\n", query,
+                 answer.hits, static_cast<double>(answer.first.point.x),
+                 static_cast<double>(answer.first.point.y),
+                 static_cast<double>(answer.first.point.z));
 }
 
 }  // namespace
@@ -38,7 +38,7 @@ void ProbeTrace() {
   static std::uint64_t waited{0};
 
   ++frames;
-  if (!config::Current().traceProbe.load()) {
+  if (!rgf::config::Current().traceProbe.load()) {
     pending.reset();
     return;
   }
@@ -56,8 +56,8 @@ void ProbeTrace() {
       return;
     }
 
-    app::Logf("[rgf] trace %d: never filed after %llu frames\n", *pending,
-              kTraceWait);
+    rgf::app::Logf("[rgf] trace %d: never filed after %llu frames\n", *pending,
+                   kTraceWait);
     pending.reset();
     return;
   }
@@ -75,7 +75,7 @@ void ProbeTrace() {
       kCamera->position, kCamera->position + (kCamera->forward * kTraceReach));
   waited = 0;
   if (!pending) {
-    app::Log("[rgf] trace: no collision world\n");
+    rgf::app::Log("[rgf] trace: no collision world\n");
   }
 }
 
@@ -86,13 +86,13 @@ void LogStatus(std::uint64_t frames) {
       integrations::fc3::ReadCamera()};
 
   if (!kCamera) {
-    app::Logf("[rgf] frame %llu | view %llX | %s\n", frames,
-              static_cast<std::uint64_t>(kReport.cameraView),
-              kCamera.error().message().c_str());
+    rgf::app::Logf("[rgf] frame %llu | view %llX | %s\n", frames,
+                   static_cast<std::uint64_t>(kReport.cameraView),
+                   kCamera.error().message().c_str());
     return;
   }
 
-  app::Logf(
+  rgf::app::Logf(
       "[rgf] frame %llu | view %llX | pos %.1f %.1f %.1f | fov %.4f | "
       "render %dx%d\n",
       frames, static_cast<std::uint64_t>(kReport.cameraView),
@@ -103,4 +103,4 @@ void LogStatus(std::uint64_t frames) {
       kReport.viewportHeight);
 }
 
-}  // namespace rgf::integrations::fc3::adapter
+}  // namespace integrations::fc3::adapter

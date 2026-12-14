@@ -2,15 +2,15 @@
 
 #include <rgf/app/game.hpp>
 
-namespace rgf::integrations::fc3::adapter {
+namespace integrations::fc3::adapter {
 
-class FarCry3 final : public app::Game {
+class FarCry3 final : public rgf::app::Game {
  public:
   [[nodiscard]] const char* Name() const noexcept override;
 
-  void InstallHooks(app::ScopedHooks& hooks) override;
+  void InstallHooks(rgf::app::ScopedHooks& hooks) override;
 
   void OnFrame() noexcept override;
 };
 
-}  // namespace rgf::integrations::fc3::adapter
+}  // namespace integrations::fc3::adapter

@@ -8,11 +8,11 @@
 #include <string>
 #include <vector>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 
 struct EspEntity {
-  math::Aabb bounds{};
-  math::Vec3 origin{};
+  rgf::math::Aabb bounds{};
+  rgf::math::Vec3 origin{};
   internal::Basis axis{};
   std::string name;
   std::int32_t health{};
@@ -25,4 +25,4 @@ struct SceneFrame {
   std::chrono::steady_clock::time_point captured;
 };
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

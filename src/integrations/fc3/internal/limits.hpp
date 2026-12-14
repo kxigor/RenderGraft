@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // What counts as a plausible value once it has been read. Nothing here says
 // where anything lives -- that is layout.hpp. These are the numbers Classify
@@ -86,4 +86,4 @@ constexpr float kViewAngleAgreement{0.05F};
 constexpr float kMinFov{0.1F};
 constexpr float kMaxFov{3.0F};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

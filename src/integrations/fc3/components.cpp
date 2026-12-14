@@ -9,7 +9,7 @@
 #include "internal/limits.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -34,8 +34,8 @@ std::optional<RigidComponent> FindRigidComponent(std::uintptr_t address,
           return std::nullopt;
         }
 
-        const std::optional<math::Matrix4> kMatrix{
-            Engine{part}.Field<math::Matrix4>(kComponentWorldMatrix)};
+        const std::optional<rgf::math::Matrix4> kMatrix{
+            Engine{part}.Field<rgf::math::Matrix4>(kComponentWorldMatrix)};
         if (!kMatrix || !kMatrix->IsRigid(kUnitTolerance, kAxisTolerance)) {
           return std::nullopt;
         }
@@ -61,7 +61,7 @@ std::optional<std::uintptr_t> OwnerOfComponent(
   return kOwner;
 }
 
-std::optional<math::Matrix4> ReadComponentWorldMatrix(
+std::optional<rgf::math::Matrix4> ReadComponentWorldMatrix(
     std::uintptr_t address) noexcept {
   const std::optional<RigidComponent> kComponent{
       FindRigidComponent(address, false)};
@@ -72,4 +72,4 @@ std::optional<math::Matrix4> ReadComponentWorldMatrix(
   return kComponent->transform;
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

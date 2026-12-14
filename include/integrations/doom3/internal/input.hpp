@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace rgf::integrations::doom3::internal {
+namespace integrations::doom3::internal {
 
 inline constexpr std::size_t kKeyCount{254};
 inline constexpr std::size_t kInsertKey{143};
@@ -23,4 +23,4 @@ struct InputState {
   bool focused{};
 };
 
-}  // namespace rgf::integrations::doom3::internal
+}  // namespace integrations::doom3::internal

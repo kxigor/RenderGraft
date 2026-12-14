@@ -9,7 +9,7 @@
 #include <system_error>
 #include <type_traits>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace internal {
 
 struct ModuleDeleter {
@@ -42,9 +42,10 @@ class Module {
   [[nodiscard]] internal::UpdateViewAnglesFn UpdateViewAngles() const noexcept;
   [[nodiscard]] internal::UpdateDeltaViewAnglesFn UpdateDeltaViewAngles()
       const noexcept;
-  void View(const internal::Actor* actor, math::Vec3& origin,
+  void View(const internal::Actor* actor, rgf::math::Vec3& origin,
             internal::Basis& axis) const noexcept;
-  [[nodiscard]] math::Vec3 Eye(const internal::Actor* actor) const noexcept;
+  [[nodiscard]] rgf::math::Vec3 Eye(
+      const internal::Actor* actor) const noexcept;
   [[nodiscard]] bool CanSee(const internal::Actor* player,
                             const internal::Actor* actor) const noexcept;
 
@@ -58,4 +59,4 @@ class Module {
   const internal::TypeRange kAiTypes_;
 };
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

@@ -11,7 +11,7 @@
 #include <rgf/math/matrix4.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::talos::internal {
+namespace integrations::talos::internal {
 
 struct Entity;
 struct Renderer;
@@ -22,13 +22,14 @@ using InputMessageFn = void (*)(const MSG*, std::int32_t);
 using GetClassFn = std::uintptr_t (*)(const Entity*);
 
 struct Placement {
-  std::array<float, math::kOrder> rotation{};
-  math::Vec3 position{};
+  std::array<float, rgf::math::kOrder> rotation{};
+  rgf::math::Vec3 position{};
 };
 
 using GetPlacementFn = Placement* (*)(const Entity*, Placement*);
 using GetRenderableFn = const Renderable* (*)(const Entity*);
-using GetWorldBoundsFn = math::Aabb* (*)(const Renderable*, math::Aabb*);
+using GetWorldBoundsFn = rgf::math::Aabb* (*)(const Renderable*,
+                                              rgf::math::Aabb*);
 
 // Steam Talos build 440323, Windows x64, Talos.exe SHA-256
 // f9f500f51899462cf7171ac5b737ad5b4fdf3e45b9b2f050f6ef1660139d9a38.
@@ -92,4 +93,4 @@ inline constexpr std::size_t kRegistryEntrySize{0x18};
 
 static_assert(sizeof(RegistryEntry) == kRegistryEntrySize);
 
-}  // namespace rgf::integrations::talos::internal
+}  // namespace integrations::talos::internal

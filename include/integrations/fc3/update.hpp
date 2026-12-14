@@ -3,7 +3,7 @@
 #include <rgf/core/calling_convention.hpp>
 #include <rgf/hook/hook.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 using RunAllGroupFn = void(RGF_ENGINE_CALL*)(void* scheduler);
 
@@ -11,7 +11,7 @@ using RunAllGroupFn = void(RGF_ENGINE_CALL*)(void* scheduler);
 
 class UpdateBinding {
  public:
-  explicit UpdateBinding(const hook::Hook& hook) noexcept;
+  explicit UpdateBinding(const rgf::hook::Hook& hook) noexcept;
 
   UpdateBinding(const UpdateBinding&) = delete;
   UpdateBinding& operator=(const UpdateBinding&) = delete;
@@ -24,4 +24,4 @@ class UpdateBinding {
 
 [[nodiscard]] RunAllGroupFn OriginalRunAllGroup() noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

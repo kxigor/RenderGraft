@@ -10,31 +10,31 @@
 #include "internal/limits.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
-[[nodiscard]] bool IsTemplateSpawn(const math::Vec3& position) noexcept {
+[[nodiscard]] bool IsTemplateSpawn(const rgf::math::Vec3& position) noexcept {
   return std::fabs(position.x - kTemplateCoordinate) <= kTemplateTolerance &&
          std::fabs(position.y - kTemplateCoordinate) <= kTemplateTolerance;
 }
 
-[[nodiscard]] bool IsHumanoid(const math::Aabb& box) noexcept {
+[[nodiscard]] bool IsHumanoid(const rgf::math::Aabb& box) noexcept {
   return box.max.z > kHumanoidMinHeight && box.max.z < kHumanoidMaxHeight &&
          std::fabs(box.min.z) < kHumanoidFootTolerance &&
          std::fabs(box.max.x) < kHumanoidMaxWidth &&
          std::fabs(box.max.y) < kHumanoidMaxWidth;
 }
 
-[[nodiscard]] std::optional<math::Matrix4> ReadWorldMatrix(
+[[nodiscard]] std::optional<rgf::math::Matrix4> ReadWorldMatrix(
     std::uintptr_t address) noexcept {
-  const std::optional<math::Matrix4> kOwn{
-      Engine{address}.Field<math::Matrix4>(kEntityTransform)};
+  const std::optional<rgf::math::Matrix4> kOwn{
+      Engine{address}.Field<rgf::math::Matrix4>(kEntityTransform)};
   if (kOwn && kOwn->IsRigid(kUnitTolerance, kAxisTolerance)) {
     return kOwn;
   }
 
-  const std::optional<math::Matrix4> kFromComponent{
+  const std::optional<rgf::math::Matrix4> kFromComponent{
       ReadComponentWorldMatrix(address)};
   if (kFromComponent) {
     return kFromComponent;
@@ -48,8 +48,9 @@ namespace {
 std::optional<RawEntity> ReadEntity(std::uintptr_t address) noexcept {
   const Engine kEntity{address};
   const std::optional<EnginePtr> kVtable{kEntity.Field<EnginePtr>(0)};
-  const std::optional<math::Matrix4> kTransform{ReadWorldMatrix(address)};
-  const std::optional<math::Aabb> kBox{kEntity.Field<math::Aabb>(kEntityAabb)};
+  const std::optional<rgf::math::Matrix4> kTransform{ReadWorldMatrix(address)};
+  const std::optional<rgf::math::Aabb> kBox{
+      kEntity.Field<rgf::math::Aabb>(kEntityAabb)};
   if (!kVtable || !kTransform || !kBox) {
     return std::nullopt;
   }
@@ -71,7 +72,7 @@ std::expected<EntityInfo, Rejection> Classify(const RawEntity& raw) noexcept {
     return std::unexpected{Rejection::BadBox};
   }
 
-  const math::Vec3 kPosition{raw.transform.Translation()};
+  const rgf::math::Vec3 kPosition{raw.transform.Translation()};
   if (!kPosition.IsFinite()) {
     return std::unexpected{Rejection::NonFinite};
   }
@@ -90,4 +91,4 @@ std::expected<EntityInfo, Rejection> Classify(const RawEntity& raw) noexcept {
                     .humanoid = IsHumanoid(raw.box)};
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

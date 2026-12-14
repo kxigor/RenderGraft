@@ -11,7 +11,7 @@
 #include "internal/module.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -180,4 +180,4 @@ bool IsEntityClass(std::uintptr_t address) noexcept {
   return EntityProbe().Matches(address);
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

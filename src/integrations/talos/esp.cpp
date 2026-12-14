@@ -7,7 +7,7 @@
 #include <rgf/ui/labelled_box.hpp>
 #include <string_view>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 namespace {
 
 struct ObjectStyle {
@@ -55,7 +55,7 @@ struct ObjectStyle {
 
 std::size_t DrawEsp(const SceneFrame& scene) noexcept {
   const ImVec2 kSize{ImGui::GetIO().DisplaySize};
-  constexpr math::Matrix4 kIdentity{
+  constexpr rgf::math::Matrix4 kIdentity{
       .cells = {1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F,
                 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F}};
   std::size_t drawn{};
@@ -64,16 +64,16 @@ std::size_t DrawEsp(const SceneFrame& scene) noexcept {
     if (kStyle.label.empty()) {
       continue;
     }
-    const auto kRect{math::ProjectCorners(object.bounds, kIdentity,
-                                          scene.projection, kSize.x, kSize.y)};
+    const auto kRect{rgf::math::ProjectCorners(
+        object.bounds, kIdentity, scene.projection, kSize.x, kSize.y)};
     if (!kRect || kRect->right < 0.0F || kRect->left > kSize.x ||
         kRect->bottom < 0.0F || kRect->top > kSize.y) {
       continue;
     }
-    ui::DrawLabelledBox(*kRect, kStyle.label, kStyle.color);
+    rgf::ui::DrawLabelledBox(*kRect, kStyle.label, kStyle.color);
     ++drawn;
   }
   return drawn;
 }
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

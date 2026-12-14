@@ -8,11 +8,11 @@
 
 namespace {
 
-using rgf::integrations::fc3::Kind;
+using integrations::fc3::Kind;
 
 TEST(EspColourUnit, TheDeadKeepTheirOwnColourWhateverTheyWere) {
-  rgf::integrations::fc3::EntityInfo entity{};
-  entity.pawn = rgf::integrations::fc3::PawnInfo{.dead = true};
+  integrations::fc3::EntityInfo entity{};
+  entity.pawn = integrations::fc3::PawnInfo{.dead = true};
 
   const std::uint32_t kDead{rgf::esp::ColourOf(entity, Kind::Enemy)};
   entity.pawn->dead = false;
@@ -21,7 +21,7 @@ TEST(EspColourUnit, TheDeadKeepTheirOwnColourWhateverTheyWere) {
 }
 
 TEST(EspColourUnit, EveryKindHasAColour) {
-  const rgf::integrations::fc3::EntityInfo kEntity{};
+  const integrations::fc3::EntityInfo kEntity{};
 
   for (const Kind kKind :
        {Kind::Self, Kind::Enemy, Kind::Ally, Kind::Civilian, Kind::Predator,

@@ -10,7 +10,7 @@
 #include <rgf/math/screen_types.hpp>
 #include <system_error>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 
 class Menu {
  public:
@@ -29,11 +29,11 @@ class Menu {
   HWND__* const kWindow_;
   std::mutex mutex_;
   std::array<bool, internal::kMouseButtons> buttons_{};
-  math::ScreenPoint delta_{};
-  math::ScreenPoint cursor_{};
+  rgf::math::ScreenPoint delta_{};
+  rgf::math::ScreenPoint cursor_{};
   float wheel_{};
   bool insertHeld_{};
   bool centerCursor_{};
 };
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

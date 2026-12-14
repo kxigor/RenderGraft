@@ -6,7 +6,7 @@
 
 #include "peer.hpp"
 
-namespace rgf::integrations::telegram::internal {
+namespace integrations::telegram::internal {
 
 // Telegram Desktop 7.5.1, Windows x64, MSVC ABI.
 // Message is the owning view for this draw scope. Its HistoryItem is not
@@ -46,4 +46,4 @@ static_assert(offsetof(MessageFields, cachedDisplayFrom) ==
               kMessageDisplayFromFieldOffset);
 static_assert(offsetof(MessageFields, flags) == kMessageFlagsFieldOffset);
 
-}  // namespace rgf::integrations::telegram::internal
+}  // namespace integrations::telegram::internal

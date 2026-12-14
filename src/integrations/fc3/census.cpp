@@ -17,7 +17,7 @@
 #include "internal/read.hpp"
 #include "internal/snapshot_writer.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -155,10 +155,10 @@ void TakeCensus(std::uintptr_t scheduler) noexcept {
     census.entities += kEntities;
   }
 
-  const process::RegionStats kStats{process::ReadableRegionStats()};
+  const rgf::process::RegionStats kStats{rgf::process::ReadableRegionStats()};
   EntitySnapshot& snapshot{WritingSnapshot()};
   snapshot.regionQueries = kStats.queries;
   snapshot.regionHits = kStats.hits;
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

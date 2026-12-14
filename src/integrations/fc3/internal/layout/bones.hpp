@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Byte offset, confirmed at 0x11336d60 (ADD EDI,0x100); the decompiler renders
 // it as +0x40 because it is pointer arithmetic on the component type. Which
@@ -64,4 +64,4 @@ constexpr std::uint32_t kSpineBoneKey{0x530EC1CB};
 // beats it, the head included.
 constexpr std::uint32_t kSpineOneBoneKey{0x8F39FA4E};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

@@ -6,7 +6,7 @@
 #include <optional>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -45,8 +45,8 @@ struct Reach {
   return *oldest;
 }
 
-[[nodiscard]] bool Reached(const TraceAnswer& answer, const math::Vec3& eye,
-                           float span) noexcept {
+[[nodiscard]] bool Reached(const TraceAnswer& answer,
+                           const rgf::math::Vec3& eye, float span) noexcept {
   if (answer.hits == 0) {
     return true;
   }
@@ -66,8 +66,8 @@ float ReachOf(std::uintptr_t entity) noexcept {
   return 1.0F;
 }
 
-void ObserveReach(std::uintptr_t entity, const math::Vec3& eye,
-                  const math::Vec3& point, std::uint64_t frame) noexcept {
+void ObserveReach(std::uintptr_t entity, const rgf::math::Vec3& eye,
+                  const rgf::math::Vec3& point, std::uint64_t frame) noexcept {
   Reach& row{RowFor(entity)};
   if (row.pending) {
     const std::optional<TraceAnswer> kAnswer{TraceLook(*row.pending)};
@@ -88,4 +88,4 @@ void ObserveReach(std::uintptr_t entity, const math::Vec3& eye,
   row.pending = TraceSegment(eye, point);
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

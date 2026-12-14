@@ -12,8 +12,8 @@
 
 namespace {
 
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::MessageInfo;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::MessageInfo;
 using rgf::test::telegram::kFromPeerId;
 
 class MessageInfoUnit : public rgf::test::telegram::MessageFixture {

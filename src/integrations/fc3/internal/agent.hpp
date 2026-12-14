@@ -4,7 +4,7 @@
 #include <integrations/fc3/pawn_info.hpp>
 #include <optional>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Reaches the agent through CEntity__GetCAIComponent, establishes its class
 // through the registry, and hands the fields to ReadAgent. Off the game there
@@ -13,4 +13,4 @@ namespace rgf::integrations::fc3 {
 // way any of this is testable without the engine.
 [[nodiscard]] std::optional<PawnInfo> ReadPawn(std::uintptr_t address) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

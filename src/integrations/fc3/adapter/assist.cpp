@@ -16,7 +16,7 @@
 
 #include "target.hpp"
 
-namespace rgf::integrations::fc3::adapter {
+namespace integrations::fc3::adapter {
 
 namespace {
 
@@ -60,23 +60,24 @@ void HoldFire(bool wanted) noexcept {
 }
 
 [[nodiscard]] std::optional<float> AimAt(
-    std::uintptr_t state, const math::Vec3& point,
+    std::uintptr_t state, const rgf::math::Vec3& point,
     const integrations::fc3::CameraBasis& camera) noexcept {
-  const std::optional<math::ViewAngles> kCurrent{
+  const std::optional<rgf::math::ViewAngles> kCurrent{
       integrations::fc3::ReadViewAngles(state)};
   if (!kCurrent) {
     return std::nullopt;
   }
 
-  const math::ViewAngles kWanted{
+  const rgf::math::ViewAngles kWanted{
       integrations::fc3::ViewAnglesTo(point - camera.position)};
-  const math::ViewAngles kLeft{math::Difference(*kCurrent, kWanted)};
-  const math::ViewAngles kStep{
-      math::Share(kLeft, config::Current().aimSmoothing.load())};
+  const rgf::math::ViewAngles kLeft{rgf::math::Difference(*kCurrent, kWanted)};
+  const rgf::math::ViewAngles kStep{
+      rgf::math::Share(kLeft, rgf::config::Current().aimSmoothing.load())};
 
   integrations::fc3::WriteViewAngles(
-      state, math::ViewAngles{.yaw = math::WrapAngle(kCurrent->yaw + kStep.yaw),
-                              .pitch = kCurrent->pitch + kStep.pitch});
+      state, rgf::math::ViewAngles{
+                 .yaw = rgf::math::WrapAngle(kCurrent->yaw + kStep.yaw),
+                 .pitch = kCurrent->pitch + kStep.pitch});
 
   return std::hypot(kLeft.yaw - kStep.yaw, kLeft.pitch - kStep.pitch);
 }
@@ -84,7 +85,7 @@ void HoldFire(bool wanted) noexcept {
 }  // namespace
 
 void RunAssist() noexcept {
-  const config::Settings& kSettings{config::Current()};
+  const rgf::config::Settings& kSettings{rgf::config::Current()};
   if (!kSettings.aimEnabled.load() || !IsHeld(kAimKey)) {
     HoldFire(false);
     return;
@@ -100,7 +101,7 @@ void RunAssist() noexcept {
   const integrations::fc3::EntitySnapshot& kSnapshot{
       integrations::fc3::LastSnapshot()};
   const std::uintptr_t kState{CameraState(kSnapshot, kCamera->forward)};
-  const std::optional<aimbot::Target> kTarget{Pick(kSnapshot, *kCamera)};
+  const std::optional<rgf::aimbot::Target> kTarget{Pick(kSnapshot, *kCamera)};
   if (kState == 0 || !kTarget) {
     HoldFire(false);
     return;
@@ -109,7 +110,7 @@ void RunAssist() noexcept {
   const std::optional<float> kRest{AimAt(kState, kTarget->point, *kCamera)};
 
   HoldFire(kSettings.autoFire.load() && OwnWindowHasFocus() && kRest &&
-           *kRest <= math::HalfAngle(kSettings.autoFireCone.load()));
+           *kRest <= rgf::math::HalfAngle(kSettings.autoFireCone.load()));
 }
 
-}  // namespace rgf::integrations::fc3::adapter
+}  // namespace integrations::fc3::adapter

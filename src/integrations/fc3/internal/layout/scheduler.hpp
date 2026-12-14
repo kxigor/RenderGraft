@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // The update scheduler the census rides on: RunAllGroup is hooked through this
 // slot, and what it is handed leads to every entity the frame will touch.
@@ -19,4 +19,4 @@ constexpr std::uintptr_t kEntityGroupCount{0x08};
 // a CEntity for some of those types.
 constexpr std::uintptr_t kEntityGroupTypeBit{0x18};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

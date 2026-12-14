@@ -23,7 +23,7 @@
 #include <tuple>
 #include <utility>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -33,8 +33,8 @@ CreateMessageHook(const RenderTarget& target, DWORD guiThread,
   return MessageRenderHook::Create(
       target.MessageTable(), target.PaintEngine(), target.RasterTable(),
       guiThread,
-      [filter](const MessageInfo& message, const qt::RasterCanvas& canvas,
-               const qt::internal::RectF& bounds) noexcept {
+      [filter](const MessageInfo& message, const rgf::qt::RasterCanvas& canvas,
+               const rgf::qt::internal::RectF& bounds) noexcept {
         if (!filter.Matches(message)) {
           return false;
         }
@@ -50,8 +50,8 @@ CreateAvatarHook(const RenderTarget& target, DWORD guiThread,
                                   target.TopicHistoryTable()};
   return AvatarHook::Create(
       kHistoryTables, target.UserpicPaint(), target.RasterTable(), guiThread,
-      [filter](std::uint64_t owner, const qt::RasterCanvas& canvas,
-               const qt::internal::RectF& bounds) noexcept {
+      [filter](std::uint64_t owner, const rgf::qt::RasterCanvas& canvas,
+               const rgf::qt::internal::RectF& bounds) noexcept {
         if (!filter.Matches(owner)) {
           return false;
         }
@@ -94,7 +94,7 @@ class RenderProbe {
   [[nodiscard]] static std::atomic<RenderProbe*>& DispatchTarget() noexcept;
   [[nodiscard]] static RenderProbe& CurrentDispatch() noexcept;
   [[nodiscard]] std::expected<void, std::error_code> Dispatch(
-      win::WindowCallback callback);
+      rgf::win::WindowCallback callback);
   [[nodiscard]] static std::error_code Install() noexcept;
   [[nodiscard]] static std::error_code Remove() noexcept;
   void RequestRepaint() noexcept;
@@ -118,11 +118,11 @@ RenderProbe::Create(MessageSenderFilter filter, ReportCallback report) {
   if (!kTarget) {
     return std::unexpected{kTarget.error()};
   }
-  const auto kWindow{win::FindVisibleUnownedWindow(GetCurrentProcessId())};
+  const auto kWindow{rgf::win::FindVisibleUnownedWindow(GetCurrentProcessId())};
   if (!kWindow) {
     return std::unexpected{kWindow.error()};
   }
-  const auto kGuiThread{win::WindowThreadId(*kWindow)};
+  const auto kGuiThread{rgf::win::WindowThreadId(*kWindow)};
   if (!kGuiThread) {
     return std::unexpected{kGuiThread.error()};
   }
@@ -157,7 +157,7 @@ RenderProbe& RenderProbe::CurrentDispatch() noexcept {
 }
 
 std::expected<void, std::error_code> RenderProbe::Dispatch(
-    win::WindowCallback callback) {
+    rgf::win::WindowCallback callback) {
   if (!dispatchCompleted_) {
     return std::unexpected{dispatchError_};
   }
@@ -170,7 +170,7 @@ std::expected<void, std::error_code> RenderProbe::Dispatch(
   repaintError_.clear();
   repaintRequested_ = false;
   dispatchCompleted_ = false;
-  const auto kDispatched{win::OnWindowThread(kWindow_, callback)};
+  const auto kDispatched{rgf::win::OnWindowThread(kWindow_, callback)};
   if (!kDispatched) {
     dispatchError_ = kDispatched.error();
     return std::unexpected{dispatchError_};
@@ -430,4 +430,4 @@ void RunRenderProbe(MessageSenderFilter filter, ReportCallback report) {
   RunProbe(std::move(*probe), report);
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

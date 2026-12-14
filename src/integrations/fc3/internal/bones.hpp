@@ -4,7 +4,7 @@
 #include <optional>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // The skeleton hanging off a component: where its entries start and how many
 // there are, bounded. Two walks want it and they used to state the pair of
@@ -23,12 +23,12 @@ struct BoneTable {
 // because finding the component that carries the pose is the expensive half and
 // the second bone is then only another pass over an array already in hand.
 struct BonePoints {
-  std::optional<math::Vec3> head;
-  std::optional<math::Vec3> body;
+  std::optional<rgf::math::Vec3> head;
+  std::optional<rgf::math::Vec3> body;
 };
 
 // Costs a walk of the entity's components, so it is asked only of what the
 // engine drives with a pawn agent rather than of every entity in the world.
 [[nodiscard]] BonePoints ReadBonePoints(std::uintptr_t address) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

@@ -6,7 +6,7 @@
 
 #include "read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // An entity's component array, with its count already bounded. Three walks
 // need it -- the agent, the world matrix and the camera state -- and each of
@@ -47,7 +47,7 @@ template <typename Ask>
 // the right component holds an actually rigid basis at that offset.
 struct RigidComponent {
   std::uintptr_t address{};
-  math::Matrix4 transform{};
+  rgf::math::Matrix4 transform{};
 };
 
 // `posed` narrows the search to a component that also carries a skeleton, which
@@ -59,7 +59,7 @@ struct RigidComponent {
 // rigid basis and they do not agree: measured across 33 characters, taking the
 // first rigid one put a single pirate 118 m from where he stood. The entity's
 // own matrix agreed with the truth in all 33 cases.
-[[nodiscard]] std::optional<math::Matrix4> ReadComponentWorldMatrix(
+[[nodiscard]] std::optional<rgf::math::Matrix4> ReadComponentWorldMatrix(
     std::uintptr_t address) noexcept;
 
 // Walks a component back to its entity. What comes back is confirmed to be an
@@ -67,4 +67,4 @@ struct RigidComponent {
 [[nodiscard]] std::optional<std::uintptr_t> OwnerOfComponent(
     std::uintptr_t address) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

@@ -10,7 +10,7 @@
 #include <rgf/ui/menu.hpp>
 #include <rgf/win/error.hpp>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 
 Menu::Menu(Settings& settings, HWND window) noexcept
     : kSettings_{settings}, kWindow_{window} {}
@@ -68,7 +68,7 @@ std::expected<void, std::error_code> Menu::Message(const MSG& message) {
         /*uiCommand = */ RID_INPUT, /*pData = */ &input,
         /*pcbSize = */ &size, /*cbSizeHeader = */ sizeof(RAWINPUTHEADER))};
     if (kRead == std::numeric_limits<UINT>::max()) {
-      return std::unexpected{win::LastError()};
+      return std::unexpected{rgf::win::LastError()};
     }
     if (input.header.dwType == RIM_TYPEMOUSE) {
       internal::MouseInput mouse{};
@@ -98,8 +98,9 @@ void Menu::Input() noexcept {
   }
   ImGuiIO& inputOutput{ImGui::GetIO()};
   if (centerCursor_) {
-    cursor_ = math::ScreenPoint{.x = inputOutput.DisplaySize.x * math::kHalf,
-                                .y = inputOutput.DisplaySize.y * math::kHalf};
+    cursor_ = rgf::math::ScreenPoint{
+        .x = inputOutput.DisplaySize.x * rgf::math::kHalf,
+        .y = inputOutput.DisplaySize.y * rgf::math::kHalf};
     delta_ = {};
     centerCursor_ = false;
   }
@@ -125,14 +126,14 @@ void Menu::Draw() noexcept {
   if (!open) {
     return;
   }
-  ui::SetNextMenuLayout();
+  rgf::ui::SetNextMenuLayout();
   if (ImGui::Begin("RenderGraft | The Talos Principle", &open,
                    ImGuiWindowFlags_AlwaysAutoResize)) {
     bool esp{kSettings_.esp.load()};
     if (ImGui::Checkbox("Object ESP", &esp)) {
       kSettings_.esp.store(esp);
     }
-    if (ui::DrawUnloadButton()) {
+    if (rgf::ui::DrawUnloadButton()) {
       kSettings_.unload.store(true);
     }
   }
@@ -140,4 +141,4 @@ void Menu::Draw() noexcept {
   kSettings_.menu.store(open);
 }
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

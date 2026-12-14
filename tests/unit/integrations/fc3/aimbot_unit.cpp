@@ -7,6 +7,9 @@
 
 namespace {
 
+using integrations::fc3::EntityInfo;
+using integrations::fc3::EntitySnapshot;
+using integrations::fc3::PawnInfo;
 using rgf::aimbot::AimPoint;
 using rgf::aimbot::Choice;
 using rgf::aimbot::ChooseTarget;
@@ -14,9 +17,6 @@ using rgf::aimbot::Limits;
 using rgf::aimbot::RankFn;
 using rgf::aimbot::Ranking;
 using rgf::aimbot::Weights;
-using rgf::integrations::fc3::EntityInfo;
-using rgf::integrations::fc3::EntitySnapshot;
-using rgf::integrations::fc3::PawnInfo;
 using rgf::math::Angle;
 using rgf::math::Ray;
 using rgf::math::Vec3;

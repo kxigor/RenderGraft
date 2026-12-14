@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 
 inline constexpr float kDefaultAimCone{60.0F};
 inline constexpr float kMinimumAimCone{10.0F};
@@ -16,4 +16,4 @@ struct Settings {
   std::atomic<float> aimCone{kDefaultAimCone};
 };
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

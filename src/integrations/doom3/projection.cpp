@@ -7,7 +7,7 @@
 #include <optional>
 #include <rgf/math/angle.hpp>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace {
 
 constexpr float kNearPlane{0.1F};
@@ -44,41 +44,43 @@ struct Projection {
          view.verticalFov > 0.0F && view.verticalFov < kMaximumFov &&
          std::ranges::all_of(
              view.axis.axes,
-             [](const math::Vec3& axis) {
+             [](const rgf::math::Vec3& axis) {
                return axis.IsUnitLength(kAxisTolerance);
              });
 }
 
-void Include(math::ScreenRect& rect, const math::Vec3& point,
+void Include(rgf::math::ScreenRect& rect, const rgf::math::Vec3& point,
              const Projection& projection) noexcept {
   const float kHorizontal{point.y * projection.horizontalScale / point.x};
   const float kVertical{point.z * projection.verticalScale / point.x};
-  const float kScreenX{projection.left +
-                       (projection.width * math::kHalf * (1.0F - kHorizontal))};
-  const float kScreenY{projection.top +
-                       (projection.height * math::kHalf * (1.0F - kVertical))};
+  const float kScreenX{projection.left + (projection.width * rgf::math::kHalf *
+                                          (1.0F - kHorizontal))};
+  const float kScreenY{projection.top + (projection.height * rgf::math::kHalf *
+                                         (1.0F - kVertical))};
   rect.left = std::min(rect.left, kScreenX);
   rect.right = std::max(rect.right, kScreenX);
   rect.top = std::min(rect.top, kScreenY);
   rect.bottom = std::max(rect.bottom, kScreenY);
 }
 
-[[nodiscard]] std::array<math::Vec3, math::kAabbCorners> CameraCorners(
-    const EspEntity& entity, const internal::RenderView& view) noexcept {
-  std::array<math::Vec3, math::kAabbCorners> corners{};
+[[nodiscard]] std::array<rgf::math::Vec3, rgf::math::kAabbCorners>
+CameraCorners(const EspEntity& entity,
+              const internal::RenderView& view) noexcept {
+  std::array<rgf::math::Vec3, rgf::math::kAabbCorners> corners{};
   for (std::size_t index{}; index < corners.size(); ++index) {
-    const math::Vec3 kLocal{entity.bounds.Corner(index)};
-    const math::Vec3 kWorld{entity.origin + entity.axis.axes.at(0) * kLocal.x +
-                            entity.axis.axes.at(1) * kLocal.y +
-                            entity.axis.axes.at(2) * kLocal.z};
+    const rgf::math::Vec3 kLocal{entity.bounds.Corner(index)};
+    const rgf::math::Vec3 kWorld{
+        entity.origin + entity.axis.axes.at(0) * kLocal.x +
+        entity.axis.axes.at(1) * kLocal.y + entity.axis.axes.at(2) * kLocal.z};
     corners.at(index) = view.axis.Project(kWorld - view.origin);
   }
   return corners;
 }
 
-void ClipEdges(math::ScreenRect& rect,
-               const std::array<math::Vec3, math::kAabbCorners>& corners,
-               const Projection& projection) noexcept {
+void ClipEdges(
+    rgf::math::ScreenRect& rect,
+    const std::array<rgf::math::Vec3, rgf::math::kAabbCorners>& corners,
+    const Projection& projection) noexcept {
   for (const auto& edge : kEdges) {
     const auto& first{corners.at(edge.at(0))};
     const auto& second{corners.at(edge.at(1))};
@@ -86,7 +88,7 @@ void ClipEdges(math::ScreenRect& rect,
       continue;
     }
     const float kFraction{(kNearPlane - first.x) / (second.x - first.x)};
-    math::Vec3 crossing{first + (second - first) * kFraction};
+    rgf::math::Vec3 crossing{first + (second - first) * kFraction};
     crossing.x = kNearPlane;
     Include(rect, crossing, projection);
   }
@@ -94,10 +96,9 @@ void ClipEdges(math::ScreenRect& rect,
 
 }  // namespace
 
-std::optional<math::ScreenRect> ProjectEntity(const EspEntity& entity,
-                                              const internal::RenderView& view,
-                                              float width,
-                                              float height) noexcept {
+std::optional<rgf::math::ScreenRect> ProjectEntity(
+    const EspEntity& entity, const internal::RenderView& view, float width,
+    float height) noexcept {
   if (!ValidCamera(view) || !entity.bounds.IsValid(kMaximumBoundsSpan) ||
       !entity.origin.IsFinite() || !(width > 0.0F) || !(height > 0.0F)) {
     return std::nullopt;
@@ -107,12 +108,13 @@ std::optional<math::ScreenRect> ProjectEntity(const EspEntity& entity,
       .top = static_cast<float>(view.y) * height / kVirtualHeight,
       .width = static_cast<float>(view.width) * width / kVirtualWidth,
       .height = static_cast<float>(view.height) * height / kVirtualHeight,
-      .horizontalScale = 1.0F / std::tan(math::HalfAngle(view.horizontalFov)),
-      .verticalScale = 1.0F / std::tan(math::HalfAngle(view.verticalFov))};
-  math::ScreenRect rect{.left = std::numeric_limits<float>::max(),
-                        .top = std::numeric_limits<float>::max(),
-                        .right = std::numeric_limits<float>::lowest(),
-                        .bottom = std::numeric_limits<float>::lowest()};
+      .horizontalScale =
+          1.0F / std::tan(rgf::math::HalfAngle(view.horizontalFov)),
+      .verticalScale = 1.0F / std::tan(rgf::math::HalfAngle(view.verticalFov))};
+  rgf::math::ScreenRect rect{.left = std::numeric_limits<float>::max(),
+                             .top = std::numeric_limits<float>::max(),
+                             .right = std::numeric_limits<float>::lowest(),
+                             .bottom = std::numeric_limits<float>::lowest()};
   const auto kCorners{CameraCorners(entity, view)};
   for (const auto& corner : kCorners) {
     if (!corner.IsFinite()) {
@@ -131,4 +133,4 @@ std::optional<math::ScreenRect> ProjectEntity(const EspEntity& entity,
                                                           : std::nullopt;
 }
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

@@ -15,16 +15,17 @@
 #include <system_error>
 #include <vector>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 class HistoryImageHook {
  public:
   using ImageCallback = std::move_only_function<bool(
-      const qt::RasterCanvas&, const qt::internal::RectF&) const noexcept>;
+      const rgf::qt::RasterCanvas&, const rgf::qt::internal::RectF&)
+                                                    const noexcept>;
 
   [[nodiscard]] static std::expected<std::unique_ptr<HistoryImageHook>,
                                      std::error_code>
-  Create(std::span<const hook::Vtable> historyTables, void** rasterTable,
+  Create(std::span<const rgf::hook::Vtable> historyTables, void** rasterTable,
          DWORD guiThreadId, ImageCallback onImage);
 
   HistoryImageHook(const HistoryImageHook&) = delete;
@@ -47,7 +48,7 @@ class HistoryImageHook {
  private:
   class Binding {
    public:
-    Binding(hook::Vtable table, hook::VmtHook paintHook) noexcept;
+    Binding(rgf::hook::Vtable table, rgf::hook::VmtHook paintHook) noexcept;
     Binding(const Binding&) = delete;
     Binding& operator=(const Binding&) = delete;
     Binding(Binding&& other) noexcept;
@@ -60,8 +61,8 @@ class HistoryImageHook {
     [[nodiscard]] internal::HistoryPaintFn Original() const noexcept;
 
    private:
-    hook::VmtHook paintHook_;
-    const hook::Vtable kTable_;
+    rgf::hook::VmtHook paintHook_;
+    const rgf::hook::Vtable kTable_;
     const internal::HistoryPaintFn kOriginal_;
     bool isEnabled_{};
   };
@@ -69,19 +70,20 @@ class HistoryImageHook {
   HistoryImageHook(std::vector<Binding> paintHooks, void** rasterTable,
                    DWORD guiThreadId, ImageCallback onImage) noexcept;
 
-  [[nodiscard]] static std::expected<hook::VmtHook, std::error_code>
-  PreparePaintHook(hook::Vtable historyTable) noexcept;
+  [[nodiscard]] static std::expected<rgf::hook::VmtHook, std::error_code>
+  PreparePaintHook(rgf::hook::Vtable historyTable) noexcept;
   [[nodiscard]] static std::expected<std::vector<Binding>, std::error_code>
-  PreparePaintHooks(std::span<const hook::Vtable> historyTables);
+  PreparePaintHooks(std::span<const rgf::hook::Vtable> historyTables);
   [[nodiscard]] internal::HistoryPaintFn OriginalFor(
-      const qt::internal::Widget& widget) const noexcept;
+      const rgf::qt::internal::Widget& widget) const noexcept;
   [[nodiscard]] static HistoryImageHook& RequireCallbackTarget() noexcept;
-  static void PaintDetour(qt::internal::Widget* widget,
-                          qt::internal::PaintEvent* event) noexcept;
-  void PaintHistory(qt::internal::Widget* widget,
-                    qt::internal::PaintEvent* event) noexcept;
-  [[nodiscard]] static bool OnImage(const qt::RasterCanvas& canvas,
-                                    const qt::internal::RectF& bounds) noexcept;
+  static void PaintDetour(rgf::qt::internal::Widget* widget,
+                          rgf::qt::internal::PaintEvent* event) noexcept;
+  void PaintHistory(rgf::qt::internal::Widget* widget,
+                    rgf::qt::internal::PaintEvent* event) noexcept;
+  [[nodiscard]] static bool OnImage(
+      const rgf::qt::RasterCanvas& canvas,
+      const rgf::qt::internal::RectF& bounds) noexcept;
 
   std::vector<Binding> paintHooks_;
   void** const kRasterTable_;
@@ -96,4 +98,4 @@ class HistoryImageHook {
   std::error_code paintError_;
 };
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

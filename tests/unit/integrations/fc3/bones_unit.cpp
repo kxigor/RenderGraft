@@ -25,29 +25,28 @@ class Fc3BoneUnit : public Fc3ComponentFixture {
       return;
     }
 
-    Poke(kComponentTwo + rgf::integrations::fc3::kComponentBoneArray,
+    Poke(kComponentTwo + integrations::fc3::kComponentBoneArray,
          At(kBoneArray));
-    Poke(kComponentTwo + rgf::integrations::fc3::kComponentBoneCount, kBones);
+    Poke(kComponentTwo + integrations::fc3::kComponentBoneCount, kBones);
 
     PokeBone(0, 0x11111111, 0.0F, 0.0F, 0.0F);
     PokeBone(1, 0x22222222, 0.0F, 0.0F, 0.9F);
-    PokeBone(kHeadSlot, rgf::integrations::fc3::kHeadBoneKey, 0.02F, 0.0F,
-             1.5F);
+    PokeBone(kHeadSlot, integrations::fc3::kHeadBoneKey, 0.02F, 0.0F, 1.5F);
   }
 
   void PokeBone(std::uint32_t slot, std::uint32_t key, float x, float y,
                 float z) {
     const std::uintptr_t kEntry{kBoneArray +
-                                (slot * rgf::integrations::fc3::kBoneStride)};
+                                (slot * integrations::fc3::kBoneStride)};
     Poke(kEntry, key);
-    PokeFloat(kEntry + rgf::integrations::fc3::kBonePosePosition, x);
-    PokeFloat(kEntry + rgf::integrations::fc3::kBonePosePosition + 4, y);
-    PokeFloat(kEntry + rgf::integrations::fc3::kBonePosePosition + 8, z);
+    PokeFloat(kEntry + integrations::fc3::kBonePosePosition, x);
+    PokeFloat(kEntry + integrations::fc3::kBonePosePosition + 4, y);
+    PokeFloat(kEntry + integrations::fc3::kBonePosePosition + 8, z);
   }
 };
 
 TEST_F(Fc3BoneUnit, PlacesTheHeadBoneInTheWorld) {
-  const auto kHead{rgf::integrations::fc3::ReadBonePoints(At(kEntity)).head};
+  const auto kHead{integrations::fc3::ReadBonePoints(At(kEntity)).head};
 
   ASSERT_TRUE(kHead.has_value());
   EXPECT_FLOAT_EQ(kHead->x, 7.02F);
@@ -60,25 +59,23 @@ TEST_F(Fc3BoneUnit, PlacesTheHeadBoneInTheWorld) {
 TEST_F(Fc3BoneUnit, FindsNothingWhenTheSkeletonHasNoHead) {
   PokeBone(kHeadSlot, 0x33333333, 0.0F, 0.0F, 1.5F);
 
-  EXPECT_FALSE(
-      rgf::integrations::fc3::ReadBonePoints(At(kEntity)).head.has_value());
+  EXPECT_FALSE(integrations::fc3::ReadBonePoints(At(kEntity)).head.has_value());
 }
 
 // A head that lands a world away came from a matrix belonging to something
 // else. One stale component already put an entity 118 m from itself.
 TEST_F(Fc3BoneUnit, RefusesAHeadTooFarFromItsOwnBody) {
-  PokeBone(kHeadSlot, rgf::integrations::fc3::kHeadBoneKey, 0.0F, 0.0F, 40.0F);
+  PokeBone(kHeadSlot, integrations::fc3::kHeadBoneKey, 0.0F, 0.0F, 40.0F);
 
-  EXPECT_FALSE(
-      rgf::integrations::fc3::ReadBonePoints(At(kEntity)).head.has_value());
+  EXPECT_FALSE(integrations::fc3::ReadBonePoints(At(kEntity)).head.has_value());
 }
 
 // The spine comes out of the same walk as the head, and an animal is read for
 // it alone: nothing else on one is both reliably present and inside the body.
 TEST_F(Fc3BoneUnit, PlacesTheSpineBoneInTheWorld) {
-  PokeBone(1, rgf::integrations::fc3::kSpineBoneKey, 0.0F, 0.0F, 0.75F);
+  PokeBone(1, integrations::fc3::kSpineBoneKey, 0.0F, 0.0F, 0.75F);
 
-  const auto kBones{rgf::integrations::fc3::ReadBonePoints(At(kEntity))};
+  const auto kBones{integrations::fc3::ReadBonePoints(At(kEntity))};
 
   ASSERT_TRUE(kBones.body.has_value());
   EXPECT_FLOAT_EQ(kBones.body->z, 9.75F);
@@ -88,10 +85,10 @@ TEST_F(Fc3BoneUnit, PlacesTheSpineBoneInTheWorld) {
 // An animal has a spine and no head bone under that name, and must still come
 // back with the half that exists rather than with nothing at all.
 TEST_F(Fc3BoneUnit, KeepsTheSpineWhenThereIsNoHead) {
-  PokeBone(1, rgf::integrations::fc3::kSpineBoneKey, 0.0F, 0.0F, 0.75F);
+  PokeBone(1, integrations::fc3::kSpineBoneKey, 0.0F, 0.0F, 0.75F);
   PokeBone(kHeadSlot, 0x33333333, 0.0F, 0.0F, 1.5F);
 
-  const auto kBones{rgf::integrations::fc3::ReadBonePoints(At(kEntity))};
+  const auto kBones{integrations::fc3::ReadBonePoints(At(kEntity))};
 
   EXPECT_FALSE(kBones.head.has_value());
   ASSERT_TRUE(kBones.body.has_value());
@@ -99,10 +96,9 @@ TEST_F(Fc3BoneUnit, KeepsTheSpineWhenThereIsNoHead) {
 }
 
 TEST_F(Fc3BoneUnit, RefusesAnImplausibleBoneCount) {
-  Poke(kComponentTwo + rgf::integrations::fc3::kComponentBoneCount, 100000);
+  Poke(kComponentTwo + integrations::fc3::kComponentBoneCount, 100000);
 
-  EXPECT_FALSE(
-      rgf::integrations::fc3::ReadBonePoints(At(kEntity)).head.has_value());
+  EXPECT_FALSE(integrations::fc3::ReadBonePoints(At(kEntity)).head.has_value());
 }
 
 }  // namespace

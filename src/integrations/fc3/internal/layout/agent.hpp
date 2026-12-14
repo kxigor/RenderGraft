@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // An entity reaches its agent through its CAIComponent, whose +0x14 holds it.
 // Finding that component is the engine's job, not ours:
@@ -64,4 +64,4 @@ constexpr std::uintptr_t kVehicleAgentClassDef{0x11E8B4BC};
 // must not be read off it.
 constexpr std::uintptr_t kSimpleAnimalAgentClassDef{0x11E8B49C};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

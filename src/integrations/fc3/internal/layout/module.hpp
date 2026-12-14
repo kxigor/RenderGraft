@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Where things sit in the game's memory. Everything under layout/ is a fact
 // about the binary; what counts as a plausible value read from it lives in
@@ -31,4 +31,4 @@ constexpr std::uintptr_t kViewOffset{0x18};
 constexpr std::uintptr_t kViewportWidth{0x10};
 constexpr std::uintptr_t kViewportHeight{0x14};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

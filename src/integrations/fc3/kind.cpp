@@ -4,7 +4,7 @@
 #include <integrations/fc3/entity_info.hpp>
 #include <integrations/fc3/snapshot.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 bool ArmiesHostile(const PawnInfo& self, const PawnInfo& other) noexcept {
   return ((other.ownArmyBit & self.hostileMask) != 0) ||
@@ -93,4 +93,4 @@ const char* KindName(Kind kind) noexcept {
   }
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

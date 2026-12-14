@@ -4,7 +4,7 @@
 #include <expected>
 #include <system_error>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 class MessageInfo;
 
@@ -22,4 +22,4 @@ class MessageSenderFilter {
   const std::uint64_t kUserId_;
 };
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

@@ -1,7 +1,7 @@
 #include <integrations/telegram/message_info.hpp>
 #include <integrations/telegram/message_sender_filter.hpp>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -28,4 +28,4 @@ bool MessageSenderFilter::Matches(std::uint64_t peerId) const noexcept {
   return peerId == kUserId_;
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

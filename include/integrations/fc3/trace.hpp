@@ -5,13 +5,13 @@
 #include <optional>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 [[nodiscard]] std::optional<int> TraceSegment(
-    const math::Vec3& from, const math::Vec3& target) noexcept;
+    const rgf::math::Vec3& from, const rgf::math::Vec3& target) noexcept;
 
 struct TraceHit {
-  math::Vec3 point{};
+  rgf::math::Vec3 point{};
 };
 
 struct TraceAnswer {
@@ -21,4 +21,4 @@ struct TraceAnswer {
 
 [[nodiscard]] std::optional<TraceAnswer> TraceLook(int query) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

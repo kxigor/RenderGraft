@@ -17,7 +17,7 @@
 #include <rgf/process/memory.hpp>
 #include <system_error>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace {
 
 using internal::Actor;
@@ -27,12 +27,12 @@ using internal::Basis;
 [[nodiscard]] std::expected<bool, std::error_code> IsLocalPlayer(
     std::uintptr_t base, std::uintptr_t player) noexcept {
   const auto kMultiplayer{
-      process::ReadAt<std::uint8_t>(base + internal::kMultiplayerRva)};
+      rgf::process::ReadAt<std::uint8_t>(base + internal::kMultiplayerRva)};
   if (!kMultiplayer) {
     return std::unexpected{kMultiplayer.error()};
   }
   const auto kClient{
-      process::ReadAt<std::int32_t>(base + internal::kLocalClientRva)};
+      rgf::process::ReadAt<std::int32_t>(base + internal::kLocalClientRva)};
   if (!kClient) {
     return std::unexpected{kClient.error()};
   }
@@ -40,7 +40,7 @@ using internal::Basis;
       *kClient >= internal::kMaxEntities) {
     return false;
   }
-  const auto kPlayer{process::ReadAt<std::uint32_t>(
+  const auto kPlayer{rgf::process::ReadAt<std::uint32_t>(
       base + internal::kEntitiesRva +
       (static_cast<std::uintptr_t>(*kClient) * sizeof(std::uint32_t)))};
   if (!kPlayer) {
@@ -54,7 +54,7 @@ using internal::Basis;
   constexpr std::array kFlags{internal::kObjectiveOffset,
                               internal::kSpectatingOffset};
   for (const auto kOffset : kFlags) {
-    const auto kFlag{process::ReadAt<std::uint8_t>(player + kOffset)};
+    const auto kFlag{rgf::process::ReadAt<std::uint8_t>(player + kOffset)};
     if (!kFlag) {
       return std::unexpected{kFlag.error()};
     }
@@ -66,7 +66,7 @@ using internal::Basis;
                                  internal::kPrivateCameraOffset,
                                  internal::kFocusUiOffset};
   for (const auto kOffset : kPointers) {
-    const auto kPointer{process::ReadAt<std::uint32_t>(player + kOffset)};
+    const auto kPointer{rgf::process::ReadAt<std::uint32_t>(player + kOffset)};
     if (!kPointer) {
       return std::unexpected{kPointer.error()};
     }
@@ -80,11 +80,11 @@ using internal::Basis;
 [[nodiscard]] std::expected<bool, std::error_code> ViewIsActive(
     std::uintptr_t base, std::uintptr_t player, std::int32_t time) noexcept {
   const auto kCamera{
-      process::ReadAt<std::uint32_t>(base + internal::kCameraRva)};
+      rgf::process::ReadAt<std::uint32_t>(base + internal::kCameraRva)};
   if (!kCamera) {
     return std::unexpected{kCamera.error()};
   }
-  const auto kCentre{process::ReadAt<std::array<float, 2>>(
+  const auto kCentre{rgf::process::ReadAt<std::array<float, 2>>(
       player + internal::kCentreViewOffset)};
   if (!kCentre) {
     return std::unexpected{kCentre.error()};
@@ -98,9 +98,9 @@ using internal::Basis;
 
 [[nodiscard]] std::expected<std::optional<std::int32_t>, std::error_code>
 ActiveTime(const Module& module, std::uintptr_t player) noexcept {
-  const auto kControl{process::ReadAt<internal::PlayerControl>(
+  const auto kControl{rgf::process::ReadAt<internal::PlayerControl>(
       player + internal::kPlayerControlOffset)};
-  const auto kState{process::ReadAt<internal::GameState>(
+  const auto kState{rgf::process::ReadAt<internal::GameState>(
       module.Base() + internal::kGameStateRva)};
   if (!kControl) {
     return std::unexpected{kControl.error()};
@@ -124,7 +124,7 @@ ActiveTime(const Module& module, std::uintptr_t player) noexcept {
     return std::unexpected{
         std::make_error_code(std::errc::result_out_of_range)};
   }
-  const auto kSpawn{process::ReadAt<std::uint32_t>(
+  const auto kSpawn{rgf::process::ReadAt<std::uint32_t>(
       module.Base() + internal::kSpawnIdsRva +
       (static_cast<std::uintptr_t>(number) * sizeof(std::uint32_t)))};
   if (!kSpawn) {
@@ -136,16 +136,17 @@ ActiveTime(const Module& module, std::uintptr_t player) noexcept {
 
 [[nodiscard]] std::expected<float, std::error_code> PitchLimit(
     std::uintptr_t base, std::uintptr_t rva) noexcept {
-  const auto kCvar{process::ReadAt<std::uint32_t>(base + rva)};
+  const auto kCvar{rgf::process::ReadAt<std::uint32_t>(base + rva)};
   if (!kCvar) {
     return std::unexpected{kCvar.error()};
   }
-  return process::ReadAt<float>(*kCvar + internal::kCvarFloatOffset);
+  return rgf::process::ReadAt<float>(*kCvar + internal::kCvarFloatOffset);
 }
 
 [[nodiscard]] std::expected<bool, std::error_code> ApplyStep(
     const Module& module, std::uintptr_t player, const Aim& aim) noexcept {
-  auto angles{process::ReadAt<Angles>(player + internal::kViewAnglesOffset)};
+  auto angles{
+      rgf::process::ReadAt<Angles>(player + internal::kViewAnglesOffset)};
   const auto kMin{PitchLimit(module.Base(), internal::kMinPitchRva)};
   const auto kMax{PitchLimit(module.Base(), internal::kMaxPitchRva)};
   if (!angles) {
@@ -162,16 +163,16 @@ ActiveTime(const Module& module, std::uintptr_t player) noexcept {
     return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
   }
   constexpr std::chrono::milliseconds kGameTick{16};
-  const math::ViewAngles kStep{aim.Step(kGameTick)};
+  const rgf::math::ViewAngles kStep{aim.Step(kGameTick)};
   if (std::hypot(kStep.yaw, kStep.pitch) <= 0.0F) {
     return false;
   }
-  angles->yaw =
-      math::Degrees(math::WrapAngle(math::Radians(angles->yaw) + kStep.yaw));
+  angles->yaw = rgf::math::Degrees(
+      rgf::math::WrapAngle(rgf::math::Radians(angles->yaw) + kStep.yaw));
   angles->pitch =
-      std::clamp(angles->pitch - math::Degrees(kStep.pitch), *kMin, *kMax);
+      std::clamp(angles->pitch - rgf::math::Degrees(kStep.pitch), *kMin, *kMax);
   const auto kWritten{
-      process::WriteAt(player + internal::kViewAnglesOffset, *angles)};
+      rgf::process::WriteAt(player + internal::kViewAnglesOffset, *angles)};
   if (!kWritten) {
     return std::unexpected{kWritten.error()};
   }
@@ -185,11 +186,11 @@ World::World(const Module& module, HWND window,
     : kModule_{module}, kWindow_{window}, kSettings_{settings} {}
 
 std::expected<void, std::error_code> World::Collect(
-    Actor* player, const math::Vec3& origin, const Basis& gravity, Aim& aim,
-    FrameStats& stats) const noexcept {
-  const std::uintptr_t kHead{core::PointerCast<std::uintptr_t>(player) +
+    Actor* player, const rgf::math::Vec3& origin, const Basis& gravity,
+    Aim& aim, FrameStats& stats) const noexcept {
+  const std::uintptr_t kHead{rgf::core::PointerCast<std::uintptr_t>(player) +
                              internal::kEnemyListOffset};
-  const auto kHeadLink{process::ReadAt<internal::Link>(kHead)};
+  const auto kHeadLink{rgf::process::ReadAt<internal::Link>(kHead)};
   if (!kHeadLink) {
     return std::unexpected{kHeadLink.error()};
   }
@@ -199,14 +200,15 @@ std::expected<void, std::error_code> World::Collect(
         static_cast<std::uint32_t>(internal::kMaxEntities)) {
       return std::unexpected{std::make_error_code(std::errc::too_many_links)};
     }
-    const auto kLink{process::ReadAt<internal::Link>(node)};
+    const auto kLink{rgf::process::ReadAt<internal::Link>(node)};
     if (!kLink) {
       return std::unexpected{kLink.error()};
     }
     if (kLink->head != kHead || kLink->owner == 0) {
       return std::unexpected{std::make_error_code(std::errc::bad_address)};
     }
-    const auto kEntity{process::ReadAt<internal::EntityState>(kLink->owner)};
+    const auto kEntity{
+        rgf::process::ReadAt<internal::EntityState>(kLink->owner)};
     if (!kEntity) {
       return std::unexpected{kEntity.error()};
     }
@@ -232,7 +234,7 @@ std::expected<FrameStats, std::error_code> World::Update(
   FrameStats stats{};
   const std::uint32_t kTracked{tracked_};
   tracked_ = 0;
-  const std::uintptr_t kPlayer{core::PointerCast<std::uintptr_t>(player)};
+  const std::uintptr_t kPlayer{rgf::core::PointerCast<std::uintptr_t>(player)};
   const auto kLocal{IsLocalPlayer(kModule_.Base(), kPlayer)};
   if (!kLocal) {
     return std::unexpected{kLocal.error()};
@@ -266,16 +268,16 @@ std::expected<FrameStats, std::error_code> World::Update(
 std::expected<FrameStats, std::error_code> World::AimAt(
     Actor* player, std::int32_t time, std::uint32_t tracked,
     FrameStats stats) noexcept {
-  const std::uintptr_t kPlayer{core::PointerCast<std::uintptr_t>(player)};
+  const std::uintptr_t kPlayer{rgf::core::PointerCast<std::uintptr_t>(player)};
   const auto kGravity{
-      process::ReadAt<Basis>(kPlayer + internal::kGravityBasisOffset)};
+      rgf::process::ReadAt<Basis>(kPlayer + internal::kGravityBasisOffset)};
   if (!kGravity) {
     return std::unexpected{kGravity.error()};
   }
-  math::Vec3 origin{};
+  rgf::math::Vec3 origin{};
   Basis axis{};
   kModule_.View(player, origin, axis);
-  Aim aim{math::Ray{.direction = kGravity->Project(axis.axes.at(0))},
+  Aim aim{rgf::math::Ray{.direction = kGravity->Project(axis.axes.at(0))},
           time > previousTime_ ? tracked : 0, kSettings_.aimCone.load()};
   previousTime_ = time;
   const auto kCollected{Collect(player, origin, *kGravity, aim, stats)};
@@ -294,4 +296,4 @@ std::expected<FrameStats, std::error_code> World::AimAt(
   return stats;
 }
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

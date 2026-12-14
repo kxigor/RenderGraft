@@ -13,7 +13,7 @@
 #include "internal/pawn.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 namespace {
 
@@ -88,4 +88,4 @@ std::optional<PawnInfo> ReadPawn(std::uintptr_t address) noexcept {
   return ReadAgent(*kAgent, *kKind);
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

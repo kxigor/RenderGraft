@@ -13,7 +13,7 @@
 #include <rgf/win/error.hpp>
 #include <system_error>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 namespace {
 
 [[nodiscard]] std::error_code Unsupported() noexcept {
@@ -23,7 +23,7 @@ namespace {
 [[nodiscard]] std::expected<void, std::error_code> CheckImage(
     std::uintptr_t base, std::uint32_t timestamp, std::uint32_t size,
     std::uint32_t entry) noexcept {
-  const auto kDos{process::ReadAt<IMAGE_DOS_HEADER>(base)};
+  const auto kDos{rgf::process::ReadAt<IMAGE_DOS_HEADER>(base)};
   if (!kDos) {
     return std::unexpected{kDos.error()};
   }
@@ -32,7 +32,7 @@ namespace {
       kDos->e_lfanew > kMaxHeaderOffset) {
     return std::unexpected{Unsupported()};
   }
-  const auto kHeader{process::ReadAt<IMAGE_NT_HEADERS32>(
+  const auto kHeader{rgf::process::ReadAt<IMAGE_NT_HEADERS32>(
       base + static_cast<std::uintptr_t>(kDos->e_lfanew))};
   if (!kHeader) {
     return std::unexpected{kHeader.error()};
@@ -74,7 +74,7 @@ struct FunctionCode {
         .bytes = {0x56, 0x8b, 0x74, 0x24, 0x08, 0xf6, 0x86, 0xc0}}}};
   for (const auto& function : kFunctions) {
     const auto kCode{
-        process::ReadAt<std::array<std::uint8_t, kEntryCheckBytes>>(
+        rgf::process::ReadAt<std::array<std::uint8_t, kEntryCheckBytes>>(
             base + function.rva)};
     if (!kCode) {
       return std::unexpected{kCode.error()};
@@ -88,7 +88,8 @@ struct FunctionCode {
 
 [[nodiscard]] std::expected<void, std::error_code> CheckInput(
     std::uintptr_t base) noexcept {
-  const auto kTable{process::ReadAt<std::uint32_t>(base + internal::kInputRva)};
+  const auto kTable{
+      rgf::process::ReadAt<std::uint32_t>(base + internal::kInputRva)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
@@ -103,12 +104,12 @@ struct FunctionCode {
   if (GetModuleHandleExW(
           /*dwFlags = */ GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
           /*lpModuleName = */ nullptr, /*phModule = */ &executable) == FALSE) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
   constexpr std::uint32_t kTimestamp{0x45ad459a};
   constexpr std::uint32_t kSize{0x27f5000};
   constexpr std::uint32_t kEntry{0x27f4000};
-  const auto kBase{core::PointerCast<std::uintptr_t>(executable)};
+  const auto kBase{rgf::core::PointerCast<std::uintptr_t>(executable)};
   const auto kImage{CheckImage(kBase, kTimestamp, kSize, kEntry)};
   if (!kImage) {
     return std::unexpected{kImage.error()};
@@ -129,7 +130,7 @@ struct FunctionCode {
 
 void internal::ModuleDeleter::operator()(HMODULE module) const noexcept {
   if (FreeLibrary(/*hLibModule = */ module) == FALSE) {
-    app::LogFailure("releasing gamex86.dll", win::LastError());
+    rgf::app::LogFailure("releasing gamex86.dll", rgf::win::LastError());
   }
 }
 
@@ -144,17 +145,17 @@ std::expected<Module, std::error_code> Module::Locate() {
   HMODULE handle{};
   if (GetModuleHandleExW(/*dwFlags = */ 0, /*lpModuleName = */ L"gamex86.dll",
                          /*phModule = */ &handle) == FALSE) {
-    return std::unexpected{win::LastError()};
+    return std::unexpected{rgf::win::LastError()};
   }
   std::unique_ptr<std::remove_pointer_t<HMODULE>, internal::ModuleDeleter>
       owner{handle};
-  const auto kBase{core::PointerCast<std::uintptr_t>(handle)};
+  const auto kBase{rgf::core::PointerCast<std::uintptr_t>(handle)};
   const auto kGame{CheckGame(kBase)};
   if (!kGame) {
     return std::unexpected{kGame.error()};
   }
-  const auto kTypes{
-      process::ReadAt<internal::TypeRange>(kBase + internal::kAiTypeRangeRva)};
+  const auto kTypes{rgf::process::ReadAt<internal::TypeRange>(
+      kBase + internal::kAiTypeRangeRva)};
   if (!kTypes) {
     return std::unexpected{kTypes.error()};
   }
@@ -171,13 +172,13 @@ Module::Module(HMODULE module, std::uintptr_t executable,
 HMODULE Module::Get() const noexcept { return module_.get(); }
 
 std::uintptr_t Module::Base() const noexcept {
-  return core::PointerCast<std::uintptr_t>(Get());
+  return rgf::core::PointerCast<std::uintptr_t>(Get());
 }
 
 std::expected<bool, std::error_code> Module::Mouse4Held() const noexcept {
-  return process::ReadAt<std::uint8_t>(kExecutable_ + internal::kInputRva +
-                                       internal::kKeyStateOffset +
-                                       internal::kMouse4Key)
+  return rgf::process::ReadAt<std::uint8_t>(kExecutable_ + internal::kInputRva +
+                                            internal::kKeyStateOffset +
+                                            internal::kMouse4Key)
       .transform([](std::uint8_t state) { return state != 0; });
 }
 
@@ -185,9 +186,9 @@ std::expected<internal::InputState, std::error_code> Module::Input(
     HWND window) const noexcept {
   const auto kBase{kExecutable_ + internal::kInputRva};
   const auto kKeys{
-      process::ReadAt<std::array<std::uint8_t, internal::kKeyCount>>(
+      rgf::process::ReadAt<std::array<std::uint8_t, internal::kKeyCount>>(
           kBase + internal::kKeyStateOffset)};
-  const auto kMouse{process::ReadAt<internal::MousePosition>(
+  const auto kMouse{rgf::process::ReadAt<internal::MousePosition>(
       kBase + internal::kMousePositionOffset)};
   if (!kKeys) {
     return std::unexpected{kKeys.error()};
@@ -210,19 +211,19 @@ void Module::InhibitInput(bool inhibit) const noexcept {
 std::expected<bool, std::error_code> Module::Hostile(
     const internal::Actor* actor,
     const internal::Actor* player) const noexcept {
-  const auto kTable{
-      process::ReadAt<std::uint32_t>(core::PointerCast<std::uintptr_t>(actor))};
+  const auto kTable{rgf::process::ReadAt<std::uint32_t>(
+      rgf::core::PointerCast<std::uintptr_t>(actor))};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
-  const auto kEntry{process::ReadAt<std::uint32_t>(*kTable)};
+  const auto kEntry{rgf::process::ReadAt<std::uint32_t>(*kTable)};
   if (!kEntry) {
     return std::unexpected{kEntry.error()};
   }
   const auto kGetType{
       std::bit_cast<internal::GetTypeFn>(static_cast<std::uintptr_t>(*kEntry))};
-  const auto kIndex{process::ReadAt<std::int32_t>(kGetType(actor, 0) +
-                                                  internal::kTypeIndexOffset)};
+  const auto kIndex{rgf::process::ReadAt<std::int32_t>(
+      kGetType(actor, 0) + internal::kTypeIndexOffset)};
   if (!kIndex) {
     return std::unexpected{kIndex.error()};
   }
@@ -251,15 +252,15 @@ internal::UpdateDeltaViewAnglesFn Module::UpdateDeltaViewAngles()
       Base() + internal::kUpdateDeltaViewAnglesRva);
 }
 
-void Module::View(const internal::Actor* actor, math::Vec3& origin,
+void Module::View(const internal::Actor* actor, rgf::math::Vec3& origin,
                   internal::Basis& axis) const noexcept {
   const auto kView{
       std::bit_cast<internal::GetViewPosFn>(Base() + internal::kGetViewPosRva)};
   kView(actor, 0, &origin, &axis);
 }
 
-math::Vec3 Module::Eye(const internal::Actor* actor) const noexcept {
-  math::Vec3 eye{};
+rgf::math::Vec3 Module::Eye(const internal::Actor* actor) const noexcept {
+  rgf::math::Vec3 eye{};
   const auto kEye{std::bit_cast<internal::GetEyePositionFn>(
       Base() + internal::kGetEyePositionRva)};
   kEye(actor, 0, &eye);
@@ -273,4 +274,4 @@ bool Module::CanSee(const internal::Actor* player,
   return kCanSee(player, 0, actor, false);
 }
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

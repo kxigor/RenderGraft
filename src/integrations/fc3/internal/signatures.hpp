@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Patch recipes rather than layout: each is a byte pattern to find and an
 // offset into it to overwrite. They are matched rather than addressed so that a
@@ -96,4 +96,4 @@ constexpr const char* kAmmoCheckSignature{
     "8B 8E E8 00 00 00 8B 01 FF 50 68 84 C0 74 24 83 BE CC 00 00 00 00 75 1B"};
 constexpr std::uintptr_t kAmmoCheckPatchOffset{0x0F};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

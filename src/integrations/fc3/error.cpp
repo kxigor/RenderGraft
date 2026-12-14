@@ -4,10 +4,10 @@
 #include <system_error>
 #include <type_traits>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 const char* CategoryName([[maybe_unused]] std::type_identity<Error> tag) {
-  return "rgf::integrations::fc3";
+  return "integrations::fc3";
 }
 
 std::string_view Describe(Error error) {
@@ -23,15 +23,17 @@ std::string_view Describe(Error error) {
              "the forward vector is not unit length, or the field of view "
              "is out of range";
     default:
-      return "unknown rgf::integrations::fc3 error";
+      return "unknown integrations::fc3 error";
   }
 }
 
-const std::error_category& ErrorCategory() { return core::CategoryOf<Error>(); }
+const std::error_category& ErrorCategory() {
+  return rgf::core::CategoryOf<Error>();
+}
 
 // NOLINTNEXTLINE(readability-identifier-naming)
 std::error_code make_error_code(Error error) {
-  return core::MakeErrorCode(error);
+  return rgf::core::MakeErrorCode(error);
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

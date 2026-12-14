@@ -4,7 +4,7 @@
 #include <integrations/fc3/pawn_info.hpp>
 #include <optional>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Reads the fields of an agent whose class has already been established. Which
 // offsets are valid depends entirely on that class -- CAnimalAgentFC3 keeps its
@@ -19,4 +19,4 @@ namespace rgf::integrations::fc3 {
 [[nodiscard]] std::optional<PawnInfo> ReadAgent(std::uintptr_t agent,
                                                 AgentKind kind) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

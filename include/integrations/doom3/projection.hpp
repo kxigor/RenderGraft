@@ -4,10 +4,10 @@
 #include <optional>
 #include <rgf/math/screen_types.hpp>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 
-[[nodiscard]] std::optional<math::ScreenRect> ProjectEntity(
+[[nodiscard]] std::optional<rgf::math::ScreenRect> ProjectEntity(
     const EspEntity& entity, const internal::RenderView& view, float width,
     float height) noexcept;
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

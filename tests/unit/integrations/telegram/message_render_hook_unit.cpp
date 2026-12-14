@@ -28,7 +28,7 @@
 #include "internal/build.hpp"
 #include "internal/message_layout.hpp"
 
-namespace rgf::integrations::telegram::internal {
+namespace integrations::telegram::internal {
 
 struct PaintContext {};
 
@@ -36,21 +36,21 @@ struct Message {
   std::array<std::byte, kMessageItemOffset> prefix{};
   std::uint64_t item{};
   mutable unsigned int originalCalls{};
-  mutable qt::internal::Painter* receivedPainter{nullptr};
+  mutable rgf::qt::internal::Painter* receivedPainter{nullptr};
   mutable const PaintContext* receivedContext{nullptr};
   std::function<void()> duringDraw;
   bool drawsText{true};
 };
 
-}  // namespace rgf::integrations::telegram::internal
+}  // namespace integrations::telegram::internal
 
 namespace {
 
 namespace qt = rgf::qt::internal;
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::MessageInfo;
-using rgf::integrations::telegram::MessageRenderHook;
-using rgf::integrations::telegram::MessageSenderFilter;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::MessageInfo;
+using integrations::telegram::MessageRenderHook;
+using integrations::telegram::MessageSenderFilter;
 using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
 
 constexpr SIZE_T kPageSize{4096};

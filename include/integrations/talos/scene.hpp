@@ -6,7 +6,7 @@
 #include <optional>
 #include <system_error>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 
 class Module;
 
@@ -36,4 +36,4 @@ class Scene {
   std::optional<std::uint32_t> playerIndex_;
 };
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

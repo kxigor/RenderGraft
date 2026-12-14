@@ -8,7 +8,7 @@
 #include <rgf/qt/widget_updater.hpp>
 #include <system_error>
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 class RenderTarget {
  public:
@@ -22,13 +22,14 @@ class RenderTarget {
 
   ~RenderTarget() = default;
 
-  [[nodiscard]] hook::Vtable MessageTable() const noexcept;
-  [[nodiscard]] hook::Vtable HistoryTable() const noexcept;
-  [[nodiscard]] hook::Vtable TopicHistoryTable() const noexcept;
+  [[nodiscard]] rgf::hook::Vtable MessageTable() const noexcept;
+  [[nodiscard]] rgf::hook::Vtable HistoryTable() const noexcept;
+  [[nodiscard]] rgf::hook::Vtable TopicHistoryTable() const noexcept;
   [[nodiscard]] void** RasterTable() const noexcept;
-  [[nodiscard]] qt::internal::GetPaintEngineFn PaintEngine() const noexcept;
+  [[nodiscard]] rgf::qt::internal::GetPaintEngineFn PaintEngine()
+      const noexcept;
   [[nodiscard]] internal::PaintPeerUserpicFn UserpicPaint() const noexcept;
-  [[nodiscard]] qt::WidgetUpdater WidgetUpdates() const noexcept;
+  [[nodiscard]] rgf::qt::WidgetUpdater WidgetUpdates() const noexcept;
 
  private:
   explicit RenderTarget(std::byte* base) noexcept;
@@ -36,4 +37,4 @@ class RenderTarget {
   std::byte* base_;
 };
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram

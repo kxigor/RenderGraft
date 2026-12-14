@@ -15,17 +15,18 @@
 #include "internal/limits.hpp"
 #include "internal/read.hpp"
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
-math::ViewAngles ViewAnglesTo(const math::Vec3& direction) noexcept {
-  const math::ViewAngles kWorld{math::AnglesOf(direction)};
+rgf::math::ViewAngles ViewAnglesTo(const rgf::math::Vec3& direction) noexcept {
+  const rgf::math::ViewAngles kWorld{rgf::math::AnglesOf(direction)};
 
-  return math::ViewAngles{
-      .yaw = math::WrapAngle(kWorld.yaw - math::kQuarterTurn),
+  return rgf::math::ViewAngles{
+      .yaw = rgf::math::WrapAngle(kWorld.yaw - rgf::math::kQuarterTurn),
       .pitch = kWorld.pitch};
 }
 
-std::optional<math::ViewAngles> ReadViewAngles(std::uintptr_t state) noexcept {
+std::optional<rgf::math::ViewAngles> ReadViewAngles(
+    std::uintptr_t state) noexcept {
   const Engine kAngles{state + kCameraAnglesA};
   const std::optional<float> kPitch{kAngles.Field<float>(kViewAnglePitch)};
   const std::optional<float> kYaw{kAngles.Field<float>(kViewAngleYaw)};
@@ -33,26 +34,26 @@ std::optional<math::ViewAngles> ReadViewAngles(std::uintptr_t state) noexcept {
     return std::nullopt;
   }
 
-  return math::ViewAngles{.yaw = *kYaw, .pitch = *kPitch};
+  return rgf::math::ViewAngles{.yaw = *kYaw, .pitch = *kPitch};
 }
 
 bool ReproducesTheView(std::uintptr_t state,
-                       const math::Vec3& forward) noexcept {
-  const std::optional<math::ViewAngles> kStanding{ReadViewAngles(state)};
+                       const rgf::math::Vec3& forward) noexcept {
+  const std::optional<rgf::math::ViewAngles> kStanding{ReadViewAngles(state)};
   if (!kStanding) {
     return false;
   }
 
-  const math::ViewAngles kWanted{ViewAnglesTo(forward)};
+  const rgf::math::ViewAngles kWanted{ViewAnglesTo(forward)};
 
-  return std::fabs(math::WrapAngle(kStanding->pitch - kWanted.pitch)) <
+  return std::fabs(rgf::math::WrapAngle(kStanding->pitch - kWanted.pitch)) <
              kViewAngleAgreement &&
-         std::fabs(math::WrapAngle(kStanding->yaw - kWanted.yaw)) <
+         std::fabs(rgf::math::WrapAngle(kStanding->yaw - kWanted.yaw)) <
              kViewAngleAgreement;
 }
 
 std::optional<std::uintptr_t> FindViewAngles(
-    std::uintptr_t playerEntity, const math::Vec3& forward) noexcept {
+    std::uintptr_t playerEntity, const rgf::math::Vec3& forward) noexcept {
   return FirstComponent(
       playerEntity,
       [&forward](std::uintptr_t part) -> std::optional<std::uintptr_t> {
@@ -67,7 +68,7 @@ std::optional<std::uintptr_t> FindViewAngles(
 }
 
 bool WriteViewAngles(std::uintptr_t state,
-                     const math::ViewAngles& angles) noexcept {
+                     const rgf::math::ViewAngles& angles) noexcept {
   if (!std::isfinite(angles.pitch) || !std::isfinite(angles.yaw)) {
     return false;
   }
@@ -76,8 +77,8 @@ bool WriteViewAngles(std::uintptr_t state,
   for (const std::uintptr_t kBlock :
        {kCameraAnglesA, kCameraAnglesCommit, kCameraAnglesSource}) {
     const std::uintptr_t kAngles{state + kBlock};
-    if (process::WriteAt<float>(kAngles + kViewAnglePitch, angles.pitch) &&
-        process::WriteAt<float>(kAngles + kViewAngleYaw, angles.yaw)) {
+    if (rgf::process::WriteAt<float>(kAngles + kViewAnglePitch, angles.pitch) &&
+        rgf::process::WriteAt<float>(kAngles + kViewAngleYaw, angles.yaw)) {
       written = true;
     }
   }
@@ -92,11 +93,12 @@ std::expected<CameraBasis, std::error_code> ReadCamera() noexcept {
   }
 
   const Engine kView{kReport.cameraView};
-  const std::optional<math::Vec3> kPosition{
-      kView.Field<math::Vec3>(kViewPosition)};
-  const std::optional<math::Vec3> kForward{
-      kView.Field<math::Vec3>(kViewForward)};
-  const std::optional<math::Vec3> kUp{kView.Field<math::Vec3>(kViewUp)};
+  const std::optional<rgf::math::Vec3> kPosition{
+      kView.Field<rgf::math::Vec3>(kViewPosition)};
+  const std::optional<rgf::math::Vec3> kForward{
+      kView.Field<rgf::math::Vec3>(kViewForward)};
+  const std::optional<rgf::math::Vec3> kUp{
+      kView.Field<rgf::math::Vec3>(kViewUp)};
   const std::optional<float> kFov{kView.Field<float>(kViewVerticalFov)};
   const std::optional<float> kFovHorizontal{
       kView.Field<float>(kViewHorizontalFov)};
@@ -111,7 +113,8 @@ std::expected<CameraBasis, std::error_code> ReadCamera() noexcept {
     return std::unexpected{make_error_code(Error::CameraNotSane)};
   }
 
-  const std::optional<math::Vec3> kRight{kView.Field<math::Vec3>(kViewRight)};
+  const std::optional<rgf::math::Vec3> kRight{
+      kView.Field<rgf::math::Vec3>(kViewRight)};
 
   return CameraBasis{.position = *kPosition,
                      .forward = *kForward,
@@ -123,4 +126,4 @@ std::expected<CameraBasis, std::error_code> ReadCamera() noexcept {
                      .fovHorizontalRadians = *kFovHorizontal};
 }
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

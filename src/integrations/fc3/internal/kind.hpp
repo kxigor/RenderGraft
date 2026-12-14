@@ -4,7 +4,7 @@
 #include <integrations/fc3/entity_info.hpp>
 #include <integrations/fc3/snapshot.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // What an entity is. Everything here comes from the engine -- the class of the
 // entity's agent, the agent type and the faction it was registered with -- and
@@ -55,4 +55,4 @@ enum class Kind : std::uint8_t {
 
 [[nodiscard]] const char* KindName(Kind kind) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

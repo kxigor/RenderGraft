@@ -31,8 +31,8 @@
 namespace {
 
 namespace qt = rgf::qt::internal;
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::AvatarHook;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::AvatarHook;
 using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
 using rgf::test::telegram::DeviceTable;
 using rgf::test::telegram::MakeDeviceTable;

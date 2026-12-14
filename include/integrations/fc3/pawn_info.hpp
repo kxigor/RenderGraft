@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 constexpr std::int32_t kNoArmy{-1};
 
@@ -35,4 +35,4 @@ struct PawnInfo {
   bool dead{};
 };
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

@@ -12,7 +12,7 @@
 #include <string_view>
 #include <utility>
 
-namespace rgf::integrations::talos {
+namespace integrations::talos {
 namespace {
 
 constexpr std::int32_t kMaximumEntities{65536};
@@ -23,7 +23,7 @@ constexpr float kMaximumObjectSpan{256.0F};
 
 [[nodiscard]] std::expected<bool, std::error_code> PrimaryRegion(
     const Module& module, std::uintptr_t renderer) noexcept {
-  const auto kRegion{process::ReadAt<std::uintptr_t>(
+  const auto kRegion{rgf::process::ReadAt<std::uintptr_t>(
       renderer + internal::kRendererRegionOffset)};
   if (!kRegion) {
     return std::unexpected{kRegion.error()};
@@ -31,7 +31,7 @@ constexpr float kMaximumObjectSpan{256.0F};
   if (*kRegion == 0) {
     return false;
   }
-  const auto kRectangle{process::ReadAt<internal::Rectangle>(
+  const auto kRectangle{rgf::process::ReadAt<internal::Rectangle>(
       *kRegion + internal::kRegionRectanglesOffset)};
   if (!kRectangle) {
     return std::unexpected{kRectangle.error()};
@@ -46,23 +46,23 @@ constexpr float kMaximumObjectSpan{256.0F};
 
 [[nodiscard]] std::expected<std::optional<PlayerWorld>, std::error_code>
 FindPlayerWorld(std::uintptr_t player, std::uintptr_t expectedTable) noexcept {
-  const auto kTable{process::ReadAt<std::uintptr_t>(player)};
+  const auto kTable{rgf::process::ReadAt<std::uintptr_t>(player)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
   if (*kTable != expectedTable) {
     return std::nullopt;
   }
-  const auto kWorld{
-      process::ReadAt<std::uintptr_t>(player + internal::kEntityWorldOffset)};
+  const auto kWorld{rgf::process::ReadAt<std::uintptr_t>(
+      player + internal::kEntityWorldOffset)};
   if (!kWorld) {
     return std::unexpected{kWorld.error()};
   }
   if (*kWorld == 0) {
     return std::nullopt;
   }
-  const auto kNetwork{
-      process::ReadAt<std::uintptr_t>(*kWorld + internal::kWorldNetworkOffset)};
+  const auto kNetwork{rgf::process::ReadAt<std::uintptr_t>(
+      *kWorld + internal::kWorldNetworkOffset)};
   if (!kNetwork) {
     return std::unexpected{kNetwork.error()};
   }
@@ -77,7 +77,7 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
   if (std::cmp_greater_equal(index, registry.count)) {
     return std::nullopt;
   }
-  const auto kEntry{process::ReadAt<internal::RegistryEntry>(
+  const auto kEntry{rgf::process::ReadAt<internal::RegistryEntry>(
       registry.data + (index * sizeof(internal::RegistryEntry)))};
   if (!kEntry) {
     return std::unexpected{kEntry.error()};
@@ -90,11 +90,11 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
 
 [[nodiscard]] std::expected<internal::Placement, std::error_code> Placement(
     std::uintptr_t entity) noexcept {
-  const auto kTable{process::ReadAt<std::uintptr_t>(entity)};
+  const auto kTable{rgf::process::ReadAt<std::uintptr_t>(entity)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
-  const auto kPlacement{process::ReadAt<internal::GetPlacementFn>(
+  const auto kPlacement{rgf::process::ReadAt<internal::GetPlacementFn>(
       *kTable + (internal::kPlacementSlot * sizeof(std::uintptr_t)))};
   if (!kPlacement) {
     return std::unexpected{kPlacement.error()};
@@ -104,13 +104,13 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
   return placement;
 }
 
-[[nodiscard]] std::expected<std::optional<math::Aabb>, std::error_code> Bounds(
-    std::uintptr_t entity) noexcept {
-  const auto kTable{process::ReadAt<std::uintptr_t>(entity)};
+[[nodiscard]] std::expected<std::optional<rgf::math::Aabb>, std::error_code>
+Bounds(std::uintptr_t entity) noexcept {
+  const auto kTable{rgf::process::ReadAt<std::uintptr_t>(entity)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
-  const auto kGetRenderable{process::ReadAt<internal::GetRenderableFn>(
+  const auto kGetRenderable{rgf::process::ReadAt<internal::GetRenderableFn>(
       *kTable + (internal::kRenderableSlot * sizeof(std::uintptr_t)))};
   if (!kGetRenderable) {
     return std::unexpected{kGetRenderable.error()};
@@ -120,17 +120,17 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
   if (kRenderable == nullptr) {
     return std::nullopt;
   }
-  const auto kRenderTable{process::ReadAt<std::uintptr_t>(
+  const auto kRenderTable{rgf::process::ReadAt<std::uintptr_t>(
       std::bit_cast<std::uintptr_t>(kRenderable))};
   if (!kRenderTable) {
     return std::unexpected{kRenderTable.error()};
   }
-  const auto kBounds{process::ReadAt<internal::GetWorldBoundsFn>(
+  const auto kBounds{rgf::process::ReadAt<internal::GetWorldBoundsFn>(
       *kRenderTable + (internal::kWorldBoundsSlot * sizeof(std::uintptr_t)))};
   if (!kBounds) {
     return std::unexpected{kBounds.error()};
   }
-  math::Aabb bounds{};
+  rgf::math::Aabb bounds{};
   (*kBounds)(kRenderable, &bounds);
   return bounds.IsValid(kMaximumObjectSpan) ? std::optional{bounds}
                                             : std::nullopt;
@@ -175,23 +175,23 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
 
 [[nodiscard]] std::expected<ObjectKind, std::error_code> ObjectType(
     std::uintptr_t object) {
-  const auto kTable{process::ReadAt<std::uintptr_t>(object)};
+  const auto kTable{rgf::process::ReadAt<std::uintptr_t>(object)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
-  const auto kGetClass{process::ReadAt<internal::GetClassFn>(*kTable)};
+  const auto kGetClass{rgf::process::ReadAt<internal::GetClassFn>(*kTable)};
   if (!kGetClass) {
     return std::unexpected{kGetClass.error()};
   }
   const auto kClass{
       (*kGetClass)(std::bit_cast<const internal::Entity*>(object))};
-  const auto kNamePointer{
-      process::ReadAt<std::uintptr_t>(kClass + internal::kClassNameOffset)};
+  const auto kNamePointer{rgf::process::ReadAt<std::uintptr_t>(
+      kClass + internal::kClassNameOffset)};
   if (!kNamePointer) {
     return std::unexpected{kNamePointer.error()};
   }
   const auto kName{
-      process::ReadAt<std::array<char, kClassNameBytes>>(*kNamePointer)};
+      rgf::process::ReadAt<std::array<char, kClassNameBytes>>(*kNamePointer)};
   if (!kName) {
     return std::unexpected{kName.error()};
   }
@@ -202,7 +202,7 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
 
 [[nodiscard]] std::expected<std::vector<SceneObject>, std::error_code> Objects(
     std::uintptr_t world) {
-  const auto kEntities{process::ReadAt<internal::PointerArray>(
+  const auto kEntities{rgf::process::ReadAt<internal::PointerArray>(
       world + internal::kWorldEntitiesOffset)};
   if (!kEntities) {
     return std::unexpected{kEntities.error()};
@@ -213,7 +213,7 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
   }
   std::vector<SceneObject> objects;
   for (std::int32_t index{}; index < kEntities->count; ++index) {
-    const auto kObject{process::ReadAt<std::uintptr_t>(
+    const auto kObject{rgf::process::ReadAt<std::uintptr_t>(
         kEntities->data +
         (static_cast<std::uintptr_t>(index) * sizeof(std::uintptr_t)))};
     if (!kObject) {
@@ -242,7 +242,7 @@ EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
 Scene::Scene(const Module& module) noexcept : kModule_{module} {}
 
 std::expected<std::optional<PlayerWorld>, std::error_code> Scene::World() {
-  const auto kRegistry{process::ReadAt<internal::PointerArray>(
+  const auto kRegistry{rgf::process::ReadAt<internal::PointerArray>(
       kModule_.Base() + internal::kHandleRegistryRva)};
   if (!kRegistry) {
     return std::unexpected{kRegistry.error()};
@@ -286,7 +286,7 @@ std::expected<std::optional<SceneFrame>, std::error_code> Scene::Capture(
   if (!*kPrimary) {
     return std::nullopt;
   }
-  const auto kCamera{process::ReadAt<internal::Camera>(
+  const auto kCamera{rgf::process::ReadAt<internal::Camera>(
       kAddress + internal::kRendererCameraOffset)};
   if (!kCamera) {
     return std::unexpected{kCamera.error()};
@@ -321,4 +321,4 @@ std::expected<std::optional<SceneFrame>, std::error_code> Scene::Capture(
                                   .renderer = kAddress}};
 }
 
-}  // namespace rgf::integrations::talos
+}  // namespace integrations::talos

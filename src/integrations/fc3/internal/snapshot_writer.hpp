@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <integrations/fc3/snapshot.hpp>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // Two threads meet here. The walk runs inside the engine's own entity update,
 // which is where the world may be read at all; the reader runs on the render
@@ -27,4 +27,4 @@ void OpenGenerationIfWanted() noexcept;
 // groups, and its components lead back to it as well.
 [[nodiscard]] bool AlreadySeen(std::uintptr_t entity) noexcept;
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

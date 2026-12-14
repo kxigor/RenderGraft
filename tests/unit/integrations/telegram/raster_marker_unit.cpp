@@ -56,7 +56,7 @@ TEST(RasterMarkerUnit, CoversTheTextRunWithOpaquePurpleAfterDrawing) {
   const rgf::test::TextRun kTextRun{rgf::test::kSampleText};
   const rgf::qt::RasterTextHook kHook{
       painter, &GetPaintEngine, table.data() + 1,
-      &rgf::integrations::telegram::DrawRasterMarker};
+      &integrations::telegram::DrawRasterMarker};
 
   rgf::core::PointerCast<qt::DrawTextItemFn>(
       engine.vtable[qt::kDrawTextItemSlot])(&engine, kTextRun.position,

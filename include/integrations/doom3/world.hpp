@@ -7,7 +7,7 @@
 #include <integrations/doom3/module.hpp>
 #include <system_error>
 
-namespace rgf::integrations::doom3 {
+namespace integrations::doom3 {
 
 struct FrameStats {
   std::uint32_t player{};
@@ -31,7 +31,7 @@ class World {
       FrameStats stats) noexcept;
 
   [[nodiscard]] std::expected<void, std::error_code> Collect(
-      internal::Actor* player, const math::Vec3& origin,
+      internal::Actor* player, const rgf::math::Vec3& origin,
       const internal::Basis& gravity, Aim& aim,
       FrameStats& stats) const noexcept;
 
@@ -42,4 +42,4 @@ class World {
   std::int32_t previousTime_{};
 };
 
-}  // namespace rgf::integrations::doom3
+}  // namespace integrations::doom3

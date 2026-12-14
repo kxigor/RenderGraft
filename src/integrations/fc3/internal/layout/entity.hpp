@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace rgf::integrations::fc3 {
+namespace integrations::fc3 {
 
 // The engine has no RTTI; class identity lives in a registry. A class
 // descriptor and a class definition share a layout -- a count at +0x04 and an
@@ -47,4 +47,4 @@ constexpr std::uintptr_t kEntityFlags{0x60};
 constexpr std::uintptr_t kEntityHashTable{0x64};
 constexpr std::uint32_t kEntityHashTableFlag{0x200000};
 
-}  // namespace rgf::integrations::fc3
+}  // namespace integrations::fc3

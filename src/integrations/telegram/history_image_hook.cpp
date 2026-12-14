@@ -10,7 +10,7 @@
 
 #include "internal/build.hpp"
 
-namespace rgf::integrations::telegram {
+namespace integrations::telegram {
 
 namespace {
 
@@ -19,7 +19,8 @@ namespace {
   return target;
 }
 
-[[nodiscard]] bool ValidTables(std::span<const hook::Vtable> tables) noexcept {
+[[nodiscard]] bool ValidTables(
+    std::span<const rgf::hook::Vtable> tables) noexcept {
   if (tables.empty()) {
     return false;
   }
@@ -27,7 +28,7 @@ namespace {
     auto* const kTable{tables.front().Get()};
     tables = tables.subspan(1);
     if (kTable == nullptr ||
-        std::ranges::contains(tables, kTable, &hook::Vtable::Get)) {
+        std::ranges::contains(tables, kTable, &rgf::hook::Vtable::Get)) {
       return false;
     }
   }
@@ -36,8 +37,8 @@ namespace {
 
 }  // namespace
 
-HistoryImageHook::Binding::Binding(hook::Vtable table,
-                                   hook::VmtHook paintHook) noexcept
+HistoryImageHook::Binding::Binding(rgf::hook::Vtable table,
+                                   rgf::hook::VmtHook paintHook) noexcept
     : paintHook_{std::move(paintHook)},
       kTable_{table},
       kOriginal_{paintHook_.Original<internal::HistoryPaintFn>()} {}
@@ -80,7 +81,7 @@ internal::HistoryPaintFn HistoryImageHook::Binding::Original() const noexcept {
 }
 
 std::expected<std::unique_ptr<HistoryImageHook>, std::error_code>
-HistoryImageHook::Create(std::span<const hook::Vtable> historyTables,
+HistoryImageHook::Create(std::span<const rgf::hook::Vtable> historyTables,
                          void** rasterTable, DWORD guiThreadId,
                          ImageCallback onImage) {
   if (!ValidTables(historyTables) || rasterTable == nullptr ||
@@ -164,13 +165,15 @@ std::expected<void, std::error_code> HistoryImageHook::Disable() noexcept {
   return {};
 }
 
-void HistoryImageHook::PaintDetour(qt::internal::Widget* widget,
-                                   qt::internal::PaintEvent* event) noexcept {
+void HistoryImageHook::PaintDetour(
+    rgf::qt::internal::Widget* widget,
+    rgf::qt::internal::PaintEvent* event) noexcept {
   RequireCallbackTarget().PaintHistory(widget, event);
 }
 
-void HistoryImageHook::PaintHistory(qt::internal::Widget* widget,
-                                    qt::internal::PaintEvent* event) noexcept {
+void HistoryImageHook::PaintHistory(
+    rgf::qt::internal::Widget* widget,
+    rgf::qt::internal::PaintEvent* event) noexcept {
   const auto kOriginal{OriginalFor(*widget)};
   if (GetCurrentThreadId() != kGuiThreadId_) {
     foreignThreadObserved_.store(true, std::memory_order_relaxed);
@@ -179,10 +182,10 @@ void HistoryImageHook::PaintHistory(qt::internal::Widget* widget,
   }
   ++drawDepth_;
   ++paintCalls_;
-  const auto kEngine{qt::WidgetPaintEngine(*widget)};
+  const auto kEngine{rgf::qt::WidgetPaintEngine(*widget)};
   {
-    const qt::RasterImageHook kImages{kEngine ? *kEngine : nullptr,
-                                      kRasterTable_, &OnImage};
+    const rgf::qt::RasterImageHook kImages{kEngine ? *kEngine : nullptr,
+                                           kRasterTable_, &OnImage};
     if (!kImages.IsActive()) {
       ++skippedPaints_;
       paintError_ = kEngine ? std::make_error_code(std::errc::not_supported)
@@ -193,8 +196,9 @@ void HistoryImageHook::PaintHistory(qt::internal::Widget* widget,
   --drawDepth_;
 }
 
-bool HistoryImageHook::OnImage(const qt::RasterCanvas& canvas,
-                               const qt::internal::RectF& bounds) noexcept {
+bool HistoryImageHook::OnImage(
+    const rgf::qt::RasterCanvas& canvas,
+    const rgf::qt::internal::RectF& bounds) noexcept {
   auto& target{RequireCallbackTarget()};
   ++target.imageCalls_;
   return target.kOnImage_(canvas, bounds);
@@ -227,10 +231,10 @@ std::error_code HistoryImageHook::PaintError() const noexcept {
   return paintError_;
 }
 
-std::expected<hook::VmtHook, std::error_code>
-HistoryImageHook::PreparePaintHook(hook::Vtable historyTable) noexcept {
+std::expected<rgf::hook::VmtHook, std::error_code>
+HistoryImageHook::PreparePaintHook(rgf::hook::Vtable historyTable) noexcept {
   auto paintHook{
-      hook::VmtHook::Create(historyTable, internal::kHistoryPaintSlot)};
+      rgf::hook::VmtHook::Create(historyTable, internal::kHistoryPaintSlot)};
   if (!paintHook) {
     return std::unexpected{paintHook.error()};
   }
@@ -243,7 +247,7 @@ HistoryImageHook::PreparePaintHook(hook::Vtable historyTable) noexcept {
 
 std::expected<std::vector<HistoryImageHook::Binding>, std::error_code>
 HistoryImageHook::PreparePaintHooks(
-    std::span<const hook::Vtable> historyTables) {
+    std::span<const rgf::hook::Vtable> historyTables) {
   try {
     std::vector<Binding> bindings;
     bindings.reserve(historyTables.size());
@@ -261,8 +265,8 @@ HistoryImageHook::PreparePaintHooks(
 }
 
 internal::HistoryPaintFn HistoryImageHook::OriginalFor(
-    const qt::internal::Widget& widget) const noexcept {
-  void** const kTable{*core::PointerCast<void** const*>(&widget)};
+    const rgf::qt::internal::Widget& widget) const noexcept {
+  void** const kTable{*rgf::core::PointerCast<void** const*>(&widget)};
   for (const auto& binding : paintHooks_) {
     if (binding.Matches(kTable)) {
       return binding.Original();
@@ -279,4 +283,4 @@ HistoryImageHook& HistoryImageHook::RequireCallbackTarget() noexcept {
   return *target;
 }
 
-}  // namespace rgf::integrations::telegram
+}  // namespace integrations::telegram
