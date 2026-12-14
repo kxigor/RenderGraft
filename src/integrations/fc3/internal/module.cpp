@@ -1,4 +1,4 @@
-#include "internal/module.hpp"
+#include "module.hpp"
 
 #include <windows.h>
 
@@ -9,8 +9,8 @@
 #include <rgf/process/memory.hpp>
 #include <system_error>
 
-#include "internal/layout.hpp"
-#include "internal/read.hpp"
+#include "layout.hpp"
+#include "read.hpp"
 
 namespace integrations::fc3 {
 

@@ -1,12 +1,12 @@
-#include "internal/bones.hpp"
+#include "bones.hpp"
 
 #include <cstdint>
 #include <optional>
 
-#include "internal/components.hpp"
-#include "internal/layout.hpp"
-#include "internal/limits.hpp"
-#include "internal/read.hpp"
+#include "components.hpp"
+#include "layout.hpp"
+#include "limits.hpp"
+#include "read.hpp"
 
 namespace integrations::fc3 {
 

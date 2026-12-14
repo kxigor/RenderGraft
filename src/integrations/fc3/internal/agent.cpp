@@ -1,4 +1,4 @@
-#include "internal/agent.hpp"
+#include "agent.hpp"
 
 #include <array>
 #include <bit>
@@ -6,12 +6,12 @@
 #include <optional>
 #include <rgf/core/calling_convention.hpp>
 
-#include "internal/class_registry.hpp"
-#include "internal/components.hpp"
-#include "internal/layout.hpp"
-#include "internal/module.hpp"
-#include "internal/pawn.hpp"
-#include "internal/read.hpp"
+#include "class_registry.hpp"
+#include "components.hpp"
+#include "layout.hpp"
+#include "module.hpp"
+#include "pawn.hpp"
+#include "read.hpp"
 
 namespace integrations::fc3 {
 

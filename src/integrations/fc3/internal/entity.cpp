@@ -1,14 +1,14 @@
-#include "internal/entity.hpp"
+#include "entity.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <expected>
 #include <optional>
 
-#include "internal/components.hpp"
-#include "internal/layout.hpp"
-#include "internal/limits.hpp"
-#include "internal/read.hpp"
+#include "components.hpp"
+#include "layout.hpp"
+#include "limits.hpp"
+#include "read.hpp"
 
 namespace integrations::fc3 {
 

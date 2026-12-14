@@ -1,4 +1,4 @@
-#include "internal/kind.hpp"
+#include "kind.hpp"
 
 #include <cstdint>
 #include <integrations/fc3/entity_info.hpp>

@@ -1,11 +1,11 @@
-#include "internal/pawn.hpp"
+#include "pawn.hpp"
 
 #include <cstdint>
 #include <optional>
 
-#include "internal/layout.hpp"
-#include "internal/limits.hpp"
-#include "internal/read.hpp"
+#include "layout.hpp"
+#include "limits.hpp"
+#include "read.hpp"
 
 namespace integrations::fc3 {
 

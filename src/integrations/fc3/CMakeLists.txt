@@ -32,15 +32,15 @@ target_link_libraries(rgf_app
 rgf_configure_library(rgf_app)
 
 add_library(rgf_integrations_fc3 STATIC
-  module.cpp
+  internal/module.cpp
   camera.cpp
-  kind.cpp
-  class_registry.cpp
-  components.cpp
-  entity.cpp
-  agent.cpp
-  pawn.cpp
-  bones.cpp
+  internal/kind.cpp
+  internal/class_registry.cpp
+  internal/components.cpp
+  internal/entity.cpp
+  internal/agent.cpp
+  internal/pawn.cpp
+  internal/bones.cpp
   census.cpp
   update.cpp
   snapshot.cpp

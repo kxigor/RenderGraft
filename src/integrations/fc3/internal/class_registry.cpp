@@ -1,4 +1,4 @@
-#include "internal/class_registry.hpp"
+#include "class_registry.hpp"
 
 #include <array>
 #include <bit>
@@ -6,10 +6,10 @@
 #include <optional>
 #include <rgf/core/calling_convention.hpp>
 
-#include "internal/layout.hpp"
-#include "internal/limits.hpp"
-#include "internal/module.hpp"
-#include "internal/read.hpp"
+#include "layout.hpp"
+#include "limits.hpp"
+#include "module.hpp"
+#include "read.hpp"
 
 namespace integrations::fc3 {
 
