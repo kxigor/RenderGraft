@@ -1,7 +1,6 @@
 #pragma once
 
 #include <rgf/app/game.hpp>
-#include <rgf/app/scoped_hooks.hpp>
 
 namespace rgf::dll {
 

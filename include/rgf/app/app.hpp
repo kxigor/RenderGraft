@@ -1,8 +1,8 @@
 #pragma once
 
-#include <rgf/app/game.hpp>
-
 namespace rgf::app {
+
+class Game;
 
 void Run(Game& game) noexcept;
 

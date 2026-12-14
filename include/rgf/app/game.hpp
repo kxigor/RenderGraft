@@ -1,8 +1,8 @@
 #pragma once
 
-#include <rgf/app/scoped_hooks.hpp>
-
 namespace rgf::app {
+
+class ScopedHooks;
 
 class Game {
  public:
