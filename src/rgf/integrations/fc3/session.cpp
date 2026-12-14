@@ -17,7 +17,6 @@
 #include <rgf/render/dxgi/overlay.hpp>
 #include <rgf/render/dxgi/present_hook.hpp>
 #include <rgf/render/dxgi/probe.hpp>
-#include <rgf/render/overlay.hpp>
 #include <rgf/win/scoped_handle.hpp>
 #include <system_error>
 
@@ -142,7 +141,7 @@ void RunUntilUnload() {
 
 [[nodiscard]] HWND WaitForOverlayWindow() noexcept {
   for (int tick{0}; tick < kWindowPollTicks; ++tick) {
-    HWND window{render::OverlayWindow()};
+    HWND window{render::dxgi::OverlayWindow()};
     if (window != nullptr) {
       return window;
     }
@@ -205,7 +204,7 @@ void Run(Game& game) noexcept {
 
   WaitForDetours();
   CurrentGame().store(nullptr);
-  render::ShutdownOverlay();
+  render::dxgi::ShutdownOverlay();
   Log("[rgf] session stopped\n");
 }
 
