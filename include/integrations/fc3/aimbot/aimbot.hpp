@@ -8,7 +8,7 @@
 #include <rgf/math/scale.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::aimbot {
+namespace integrations::fc3::aimbot {
 
 struct Ranking {
   constexpr Ranking(float priority, float reach) noexcept
@@ -19,8 +19,9 @@ struct Ranking {
 };
 
 struct Target {
-  Target(std::uintptr_t entity, const math::Vec3& point, math::Angle error,
-         float distance, const Ranking& ranking) noexcept
+  Target(std::uintptr_t entity, const rgf::math::Vec3& point,
+         rgf::math::Angle error, float distance,
+         const Ranking& ranking) noexcept
       : entity{entity},
         point{point},
         error{error},
@@ -28,40 +29,40 @@ struct Target {
         ranking{ranking} {}
 
   std::uintptr_t entity;
-  math::Vec3 point;
-  math::Angle error;
+  rgf::math::Vec3 point;
+  rgf::math::Angle error;
   float distance;
   Ranking ranking;
 };
 
-using RankFn = std::optional<Ranking> (*)(
-    const integrations::fc3::EntityInfo& entity,
-    const integrations::fc3::PawnInfo* self) noexcept;
+using RankFn = std::optional<Ranking> (*)(const EntityInfo& entity,
+                                          const PawnInfo* self) noexcept;
 
 class Limits {
  public:
-  constexpr Limits(float maxDistance, math::Angle maxError) noexcept
+  constexpr Limits(float maxDistance, rgf::math::Angle maxError) noexcept
       : maxDistance_{maxDistance}, maxError_{maxError} {}
 
   [[nodiscard]] constexpr bool InRange(float distance) const noexcept {
     return distance <= maxDistance_;
   }
 
-  [[nodiscard]] constexpr bool InCone(math::Angle error) const noexcept {
+  [[nodiscard]] constexpr bool InCone(rgf::math::Angle error) const noexcept {
     return error <= maxError_;
   }
 
-  [[nodiscard]] constexpr float NearError(math::Angle error) const noexcept {
-    return math::Nearness(error.radians, maxError_.radians);
+  [[nodiscard]] constexpr float NearError(
+      rgf::math::Angle error) const noexcept {
+    return rgf::math::Nearness(error.radians, maxError_.radians);
   }
 
   [[nodiscard]] constexpr float NearRange(float distance) const noexcept {
-    return math::Nearness(distance, maxDistance_);
+    return rgf::math::Nearness(distance, maxDistance_);
   }
 
  private:
   float maxDistance_;
-  math::Angle maxError_;
+  rgf::math::Angle maxError_;
 };
 
 class Weights {
@@ -102,7 +103,7 @@ class Choice {
     return limits_.InRange(distance);
   }
 
-  [[nodiscard]] constexpr bool InCone(math::Angle error) const noexcept {
+  [[nodiscard]] constexpr bool InCone(rgf::math::Angle error) const noexcept {
     return limits_.InCone(error);
   }
 
@@ -119,17 +120,18 @@ class Choice {
   Weights weights_;
 };
 
-[[nodiscard]] math::Vec3 AimPoint(
-    const integrations::fc3::EntityInfo& entity) noexcept;
+[[nodiscard]] rgf::math::Vec3 AimPoint(const EntityInfo& entity) noexcept;
 
-[[nodiscard]] std::optional<Target> CandidateOf(
-    const integrations::fc3::EntityInfo& entity, const math::Ray& view,
-    const Choice& choice, RankFn rank,
-    const integrations::fc3::PawnInfo* self) noexcept;
+[[nodiscard]] std::optional<Target> CandidateOf(const EntityInfo& entity,
+                                                const rgf::math::Ray& view,
+                                                const Choice& choice,
+                                                RankFn rank,
+                                                const PawnInfo* self) noexcept;
 
-[[nodiscard]] std::optional<Target> ChooseTarget(
-    const integrations::fc3::EntitySnapshot& snapshot, const math::Ray& view,
-    const Choice& choice, RankFn rank,
-    const integrations::fc3::PawnInfo* self) noexcept;
+[[nodiscard]] std::optional<Target> ChooseTarget(const EntitySnapshot& snapshot,
+                                                 const rgf::math::Ray& view,
+                                                 const Choice& choice,
+                                                 RankFn rank,
+                                                 const PawnInfo* self) noexcept;
 
-}  // namespace rgf::aimbot
+}  // namespace integrations::fc3::aimbot

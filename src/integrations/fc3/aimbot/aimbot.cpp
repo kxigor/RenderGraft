@@ -5,9 +5,9 @@
 #include <rgf/math/ray.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace rgf::aimbot {
+namespace integrations::fc3::aimbot {
 
-math::Vec3 AimPoint(const integrations::fc3::EntityInfo& entity) noexcept {
+rgf::math::Vec3 AimPoint(const EntityInfo& entity) noexcept {
   if (entity.head) {
     return *entity.head;
   }
@@ -18,23 +18,24 @@ math::Vec3 AimPoint(const integrations::fc3::EntityInfo& entity) noexcept {
   return entity.transform.TransformPoint(entity.box.Centre());
 }
 
-std::optional<Target> CandidateOf(
-    const integrations::fc3::EntityInfo& entity, const math::Ray& view,
-    const Choice& choice, RankFn rank,
-    const integrations::fc3::PawnInfo* self) noexcept {
+std::optional<Target> CandidateOf(const EntityInfo& entity,
+                                  const rgf::math::Ray& view,
+                                  const Choice& choice, RankFn rank,
+                                  const PawnInfo* self) noexcept {
   const std::optional<Ranking> kRanking{rank(entity, self)};
   if (!kRanking) {
     return std::nullopt;
   }
 
-  const math::Vec3 kPoint{AimPoint(entity)};
-  const math::Vec3 kOffset{kPoint - view.origin};
+  const rgf::math::Vec3 kPoint{AimPoint(entity)};
+  const rgf::math::Vec3 kOffset{kPoint - view.origin};
   const float kDistance{kOffset.Length()};
   if (!choice.InRange(kDistance)) {
     return std::nullopt;
   }
 
-  const math::Angle kError{math::AngleBetween(view.direction, kOffset)};
+  const rgf::math::Angle kError{
+      rgf::math::AngleBetween(view.direction, kOffset)};
   if (!choice.InCone(kError)) {
     return std::nullopt;
   }
@@ -46,15 +47,14 @@ std::optional<Target> CandidateOf(
                 /*ranking  = */ *kRanking};
 }
 
-std::optional<Target> ChooseTarget(
-    const integrations::fc3::EntitySnapshot& snapshot, const math::Ray& view,
-    const Choice& choice, RankFn rank,
-    const integrations::fc3::PawnInfo* self) noexcept {
+std::optional<Target> ChooseTarget(const EntitySnapshot& snapshot,
+                                   const rgf::math::Ray& view,
+                                   const Choice& choice, RankFn rank,
+                                   const PawnInfo* self) noexcept {
   std::optional<Target> best;
   float bestScore{};
 
-  for (const integrations::fc3::EntityInfo& kEntity :
-       integrations::fc3::Entities(snapshot)) {
+  for (const EntityInfo& kEntity : Entities(snapshot)) {
     const std::optional<Target> kCandidate{
         CandidateOf(kEntity, view, choice, rank, self)};
     if (!kCandidate) {
@@ -73,4 +73,4 @@ std::optional<Target> ChooseTarget(
   return best;
 }
 
-}  // namespace rgf::aimbot
+}  // namespace integrations::fc3::aimbot

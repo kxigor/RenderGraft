@@ -10,13 +10,13 @@ namespace {
 using integrations::fc3::EntityInfo;
 using integrations::fc3::EntitySnapshot;
 using integrations::fc3::PawnInfo;
-using rgf::aimbot::AimPoint;
-using rgf::aimbot::Choice;
-using rgf::aimbot::ChooseTarget;
-using rgf::aimbot::Limits;
-using rgf::aimbot::RankFn;
-using rgf::aimbot::Ranking;
-using rgf::aimbot::Weights;
+using integrations::fc3::aimbot::AimPoint;
+using integrations::fc3::aimbot::Choice;
+using integrations::fc3::aimbot::ChooseTarget;
+using integrations::fc3::aimbot::Limits;
+using integrations::fc3::aimbot::RankFn;
+using integrations::fc3::aimbot::Ranking;
+using integrations::fc3::aimbot::Weights;
 using rgf::math::Angle;
 using rgf::math::Ray;
 using rgf::math::Vec3;
@@ -147,8 +147,8 @@ class AimbotChoice : public ::testing::Test {
     return Ray{.origin = eye_, .direction = kEast};
   }
 
-  [[nodiscard]] std::optional<rgf::aimbot::Target> Pick(const Choice& choice,
-                                                        RankFn rank) const {
+  [[nodiscard]] std::optional<integrations::fc3::aimbot::Target> Pick(
+      const Choice& choice, RankFn rank) const {
     return ChooseTarget(snapshot_, View(), choice, rank, nullptr);
   }
 

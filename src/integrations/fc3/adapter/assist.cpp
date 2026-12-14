@@ -101,7 +101,7 @@ void RunAssist() noexcept {
   const integrations::fc3::EntitySnapshot& kSnapshot{
       integrations::fc3::LastSnapshot()};
   const std::uintptr_t kState{CameraState(kSnapshot, kCamera->forward)};
-  const std::optional<rgf::aimbot::Target> kTarget{Pick(kSnapshot, *kCamera)};
+  const std::optional<aimbot::Target> kTarget{Pick(kSnapshot, *kCamera)};
   if (kState == 0 || !kTarget) {
     HoldFire(false);
     return;

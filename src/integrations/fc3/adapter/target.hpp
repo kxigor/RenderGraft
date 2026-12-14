@@ -13,7 +13,7 @@ namespace integrations::fc3::adapter {
     const integrations::fc3::EntityInfo& entity,
     const integrations::fc3::PawnInfo* self) noexcept;
 
-[[nodiscard]] std::optional<rgf::aimbot::Target> Pick(
+[[nodiscard]] std::optional<aimbot::Target> Pick(
     const integrations::fc3::EntitySnapshot& snapshot,
     const integrations::fc3::CameraBasis& camera) noexcept;
 

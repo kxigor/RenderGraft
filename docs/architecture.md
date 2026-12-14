@@ -70,7 +70,7 @@ Replace the removed forwarding headers with the headers that own the declaration
 | `rgf/config/config.hpp` | [`integrations/fc3/settings.hpp`](../include/integrations/fc3/settings.hpp) | `rgf::config` |
 | `rgf/menu/menu.hpp` | [`integrations/fc3/menu.hpp`](../include/integrations/fc3/menu.hpp) | `integrations::fc3::menu` |
 | `rgf/app/app.hpp` | [`integrations/fc3/session.hpp`](../include/integrations/fc3/session.hpp) | `rgf::app::Run` |
-| `rgf/aimbot/aimbot.hpp` | [`integrations/fc3/aimbot/aimbot.hpp`](../include/integrations/fc3/aimbot/aimbot.hpp) | `rgf::aimbot` |
+| `rgf/aimbot/aimbot.hpp` | [`integrations/fc3/aimbot/aimbot.hpp`](../include/integrations/fc3/aimbot/aimbot.hpp) | `integrations::fc3::aimbot` |
 | `rgf/esp/esp.hpp` | [`integrations/fc3/esp/esp.hpp`](../include/integrations/fc3/esp/esp.hpp) | `integrations::fc3::esp` |
 | `rgf/esp/labelled_box.hpp` | [`rgf/ui/labelled_box.hpp`](../include/rgf/ui/labelled_box.hpp) | `rgf::ui::DrawLabelledBox` |
 | `rgf/render/overlay.hpp` | [`rgf/render/dxgi/overlay.hpp`](../include/rgf/render/dxgi/overlay.hpp) | `rgf::render::dxgi` |

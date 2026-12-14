@@ -58,21 +58,20 @@ namespace {
   }
 }
 
-[[nodiscard]] rgf::aimbot::Choice ChoiceFromSettings() noexcept {
+[[nodiscard]] aimbot::Choice ChoiceFromSettings() noexcept {
   const rgf::config::Settings& kSettings{rgf::config::Current()};
 
-  return rgf::aimbot::Choice{
-      rgf::aimbot::Limits{
-          /*maxDistance = */ kSettings.aimRange.load(),
-          /*maxError    = */ rgf::math::Angle{rgf::math::HalfAngle(
-              kSettings.aimConeDegrees.load())}},
-      rgf::aimbot::Weights{/*aim      = */ kSettings.aimWeightAim.load(),
-                           /*distance = */ kSettings.aimWeightDistance.load(),
-                           /*priority = */ kSettings.aimWeightPriority.load(),
-                           /*reach    = */ kSettings.aimWeightReach.load()}};
+  return aimbot::Choice{
+      aimbot::Limits{/*maxDistance = */ kSettings.aimRange.load(),
+                     /*maxError    = */ rgf::math::Angle{rgf::math::HalfAngle(
+                         kSettings.aimConeDegrees.load())}},
+      aimbot::Weights{/*aim      = */ kSettings.aimWeightAim.load(),
+                      /*distance = */ kSettings.aimWeightDistance.load(),
+                      /*priority = */ kSettings.aimWeightPriority.load(),
+                      /*reach    = */ kSettings.aimWeightReach.load()}};
 }
 
-[[nodiscard]] std::optional<rgf::aimbot::Ranking> RankAgainstSettings(
+[[nodiscard]] std::optional<aimbot::Ranking> RankAgainstSettings(
     const integrations::fc3::EntityInfo& entity,
     const integrations::fc3::PawnInfo* self) noexcept {
   const std::optional<float> kPriority{PriorityOf(entity, self)};
@@ -80,7 +79,7 @@ namespace {
     return std::nullopt;
   }
 
-  return std::optional<rgf::aimbot::Ranking>{rgf::aimbot::Ranking{
+  return std::optional<aimbot::Ranking>{aimbot::Ranking{
       /*priority = */ *kPriority,
       /*reach    = */ integrations::fc3::ReachOf(entity.address)}};
 }
@@ -102,12 +101,12 @@ std::optional<float> PriorityOf(
   return WantedKind(integrations::fc3::KindOf(entity, self));
 }
 
-std::optional<rgf::aimbot::Target> Pick(
+std::optional<aimbot::Target> Pick(
     const integrations::fc3::EntitySnapshot& snapshot,
     const integrations::fc3::CameraBasis& camera) noexcept {
-  return rgf::aimbot::ChooseTarget(snapshot, ViewOf(camera),
-                                   ChoiceFromSettings(), &RankAgainstSettings,
-                                   integrations::fc3::FindSelf(snapshot));
+  return aimbot::ChooseTarget(snapshot, ViewOf(camera), ChoiceFromSettings(),
+                              &RankAgainstSettings,
+                              integrations::fc3::FindSelf(snapshot));
 }
 
 std::uintptr_t CameraState(const integrations::fc3::EntitySnapshot& snapshot,
@@ -132,7 +131,7 @@ void UpdateReach() noexcept {
   static std::uint64_t frames{0};
   ++frames;
 
-  const rgf::aimbot::Choice kChoice{ChoiceFromSettings()};
+  const aimbot::Choice kChoice{ChoiceFromSettings()};
   if (!kChoice.WantsReach()) {
     return;
   }
@@ -151,9 +150,8 @@ void UpdateReach() noexcept {
 
   for (const integrations::fc3::EntityInfo& kEntity :
        integrations::fc3::Entities(kSnapshot)) {
-    const std::optional<rgf::aimbot::Target> kCandidate{
-        rgf::aimbot::CandidateOf(kEntity, kView, kChoice, &RankAgainstSettings,
-                                 kSelf)};
+    const std::optional<aimbot::Target> kCandidate{aimbot::CandidateOf(
+        kEntity, kView, kChoice, &RankAgainstSettings, kSelf)};
     if (!kCandidate) {
       continue;
     }
