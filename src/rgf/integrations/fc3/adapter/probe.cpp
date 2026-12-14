@@ -1,3 +1,5 @@
+#include "probe.hpp"
+
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -5,8 +7,6 @@
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
 #include <system_error>
-
-#include "internal.hpp"
 
 namespace rgf::integrations::fc3::adapter {
 

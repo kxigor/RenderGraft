@@ -12,7 +12,10 @@
 #include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/process/memory.hpp>
 
-#include "internal.hpp"
+#include "assist.hpp"
+#include "probe.hpp"
+#include "steady.hpp"
+#include "target.hpp"
 
 namespace rgf::integrations::fc3::adapter {
 

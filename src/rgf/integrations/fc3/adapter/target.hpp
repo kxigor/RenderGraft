@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <rgf/integrations/fc3/aimbot/aimbot.hpp>
-#include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/vec3.hpp>
 
 namespace rgf::integrations::fc3::adapter {
@@ -21,13 +21,5 @@ namespace rgf::integrations::fc3::adapter {
     const math::Vec3& forward) noexcept;
 
 void UpdateReach() noexcept;
-
-void RunAssist() noexcept;
-
-void SteadyAim() noexcept;
-
-void ProbeTrace();
-
-void LogStatus(std::uint64_t frames);
 
 }  // namespace rgf::integrations::fc3::adapter

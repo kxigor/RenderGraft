@@ -1,3 +1,5 @@
+#include "target.hpp"
+
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -10,8 +12,6 @@
 #include <rgf/math/ray.hpp>
 #include <rgf/math/vec3.hpp>
 #include <system_error>
-
-#include "internal.hpp"
 
 namespace rgf::integrations::fc3::adapter {
 

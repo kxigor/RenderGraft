@@ -1,3 +1,5 @@
+#include "assist.hpp"
+
 #include <windows.h>
 
 #include <cmath>
@@ -11,7 +13,7 @@
 #include <rgf/math/vec3.hpp>
 #include <system_error>
 
-#include "internal.hpp"
+#include "target.hpp"
 
 namespace rgf::integrations::fc3::adapter {
 
