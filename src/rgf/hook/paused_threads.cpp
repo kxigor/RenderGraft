@@ -9,6 +9,7 @@
 #include <expected>
 #include <limits>
 #include <new>
+#include <rgf/core/architecture.hpp>
 #include <rgf/win/error.hpp>
 #include <system_error>
 #include <utility>
@@ -47,9 +48,9 @@ constexpr DWORD kCountError{std::numeric_limits<DWORD>::max()};
 
 [[nodiscard]] std::uintptr_t InstructionPointer(
     const CONTEXT& context) noexcept {
-#if defined(_M_X64) || defined(__x86_64__)
+#ifdef RGF_ARCH_X64
   return context.Rip;
-#elif defined(_M_IX86) || defined(__i386__)
+#elifdef RGF_ARCH_X86
   return context.Eip;
 #else
   return context.Pc;

@@ -2,6 +2,8 @@
 #include <bit>
 #include <cstdint>
 #include <optional>
+#include <rgf/core/architecture.hpp>
+#include <rgf/core/calling_convention.hpp>
 #include <rgf/integrations/fc3/trace.hpp>
 #include <rgf/math/vec3.hpp>
 
@@ -59,11 +61,11 @@ namespace {
 
 }  // namespace
 
-#ifdef __i386__
+#ifdef RGF_ARCH_GNU_I386
 
 namespace {
 
-using SegmentQueryFn = int(__attribute__((fastcall)) *)(
+using SegmentQueryFn = int(RGF_ENGINE_CALL*)(
     void* world, int scratch, int dropped, int mode, const float* from,
     const float* delta, const void* filter, int zeroA, int four, int zeroB,
     int zeroC, int one, int walkNow, int zeroD);

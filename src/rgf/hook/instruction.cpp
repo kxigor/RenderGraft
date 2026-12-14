@@ -207,7 +207,7 @@ class Cursor {
     Cursor& cursor, Prefixes& prefixes) noexcept {
   while (const auto kByte{cursor.Read()}) {
     const auto kOpcode{static_cast<Opcode>(*kByte)};
-    if (kIsX64 && kOpcode >= Opcode::IncRegister &&
+    if (kHas64BitPointers && kOpcode >= Opcode::IncRegister &&
         kOpcode <= Opcode::RexLast) {
       prefixes.rexW = (*kByte & kRexWMask) != 0;
       continue;
@@ -296,7 +296,8 @@ class Cursor {
     }
     return std::nullopt;
   }
-  if ((opcode >= (kIsX64 ? Opcode::PushRegister : Opcode::IncRegister) &&
+  if ((opcode >=
+           (kHas64BitPointers ? Opcode::PushRegister : Opcode::IncRegister) &&
        opcode <= Opcode::PopLast) ||
       (opcode >= Opcode::Nop && opcode <= Opcode::Cdq)) {
     return Encoding{};
@@ -391,7 +392,7 @@ class Cursor {
   if (kMode == kRegisterMode) {
     return true;
   }
-  const bool kAddress16{!kIsX64 && prefixes.addressOverride};
+  const bool kAddress16{!kHas64BitPointers && prefixes.addressOverride};
   const auto kSib{kRm == kSibRm && !kAddress16 ? cursor.Read()
                                                : std::optional{modRm}};
   if (!kSib) {
@@ -405,7 +406,7 @@ class Cursor {
       kBase != (kAddress16 ? kDisp16Base : kDisp32Base)) {
     return true;
   }
-  if (kIsX64 && kMode == 0 && kRm == kDisp32Base) {
+  if (kHas64BitPointers && kMode == 0 && kRm == kDisp32Base) {
     if (prefixes.addressOverride) {
       return false;
     }
@@ -433,7 +434,7 @@ class Cursor {
     case Width::Register:
       return prefixes.rexW ? sizeof(std::uint64_t) : kOperand;
     case Width::Address:
-      if (kIsX64) {
+      if (kHas64BitPointers) {
         return prefixes.addressOverride ? sizeof(std::uint32_t)
                                         : sizeof(std::uint64_t);
       }
