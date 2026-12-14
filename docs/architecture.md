@@ -79,7 +79,7 @@ Replace the old include paths with the headers that own the declarations. The ex
 
 The FC3 settings, menu, session, aimbot, and ESP namespaces have moved even for clients already using the new headers. `ScopedHooks`, `DetourGuard`, and logging stay in `rgf::app`.
 
-Use `rgf::ui::DrawLabelledBox` in place of `rgf::esp::DrawLabelledBox`. Qualify `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay` with `rgf::render::dxgi`.
+Use `rgf::ui::DrawLabelledBox` in place of `rgf::esp::DrawLabelledBox`. Use `rgf::render::SurfaceSize` from `<rgf/render/frame.hpp>` and qualify `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay` with `rgf::render::dxgi`.
 
 ### Compiler targets and calling conventions
 
@@ -109,11 +109,11 @@ The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../in
 
 ### Graphics dependencies
 
-Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. These three overlay backends share [`rgf::render::frame`](../include/rgf/render/frame.hpp), which defines the frame callback without including platform or graphics headers.
+Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. These three overlay backends share [`rgf::render::frame`](../include/rgf/render/frame.hpp), which defines the callbacks and surface dimensions without including platform or graphics headers.
 
 Telegram uses the [Qt renderer](../src/rgf/render/qt) for widget and raster painting. Qt works independently of ImGui and the frame callback. The [Qt tests](../tests/unit/render/qt) and [Telegram tests](../tests/unit/integrations/telegram) share [drawing fixtures](../tests/unit/support/qt). Only the Qt implementation and these tests need the [raster and widget layouts](../src/rgf/render/qt/internal). Each test includes the layout it exercises.
 
-The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) owns `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`.
+The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) supplies `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`. The FC3 session passes `BackBufferSize` by reference through `Game::OnFrame` and `esp::DrawFrame`. The [diagnostic panel](../src/integrations/fc3/esp/panel_world.cpp) reads the size only when it draws the back buffer row. Both entry points now require a `rgf::render::SurfaceSizeCallback&`.
 
 The CMake target `rgf::render` still links DXGI and OpenGL together for existing consumers. It is now an interface target. Consumers that used the combined static archive directly need to link the individual backend libraries.
 

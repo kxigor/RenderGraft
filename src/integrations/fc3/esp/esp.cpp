@@ -55,13 +55,14 @@ void ShowPanelBody(const rgf::math::Vec3& eye, const rgf::math::Vec3& forward,
 }
 
 void ShowPanel(const CameraBasis& camera, const ImVec2& display,
-               const Markers& markers) {
+               const Markers& markers,
+               rgf::render::SurfaceSizeCallback& backBufferSize) {
   const float kAspect{display.x / display.y};
 
   ImGui::SetNextWindowSize(ImVec2{kPanelWidth, kPanelHeight},
                            ImGuiCond_FirstUseEver);
   ImGui::Begin("ESP");
-  ShowChain(Diagnostics::Read(), display);
+  ShowChain(Diagnostics::Read(), display, backBufferSize);
   ImGui::SeparatorText("camera");
   ShowCamera(camera, camera.right, kAspect,
              rgf::math::VerticalFov(camera.fovHorizontalRadians, kAspect));
@@ -77,7 +78,7 @@ void ShowNoCamera(const char* reason) {
 
 }  // namespace
 
-void DrawFrame() noexcept {
+void DrawFrame(rgf::render::SurfaceSizeCallback& backBufferSize) noexcept {
   if (!settings::Current().espEnabled.load()) {
     return;
   }
@@ -111,7 +112,7 @@ void DrawFrame() noexcept {
                                         kDisplay)};
 
   if (kPanel) {
-    ShowPanel(*kCamera, kDisplay, kMarkers);
+    ShowPanel(*kCamera, kDisplay, kMarkers, backBufferSize);
   }
 
   DrawEntities(kCamera->position, kViewProjection, kDisplay);

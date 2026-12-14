@@ -52,7 +52,8 @@ void FarCry3::InstallHooks(rgf::app::ScopedHooks& hooks) {
       &RunAllGroupDetour, "entity update");
 }
 
-void FarCry3::OnFrame() noexcept {
+void FarCry3::OnFrame(
+    rgf::render::SurfaceSizeCallback& backBufferSize) noexcept {
   static std::uint64_t frames{0};
   ++frames;
 
@@ -65,7 +66,7 @@ void FarCry3::OnFrame() noexcept {
     LogStatus(frames);
   }
 
-  esp::DrawFrame();
+  esp::DrawFrame(backBufferSize);
 }
 
 }  // namespace integrations::fc3::adapter

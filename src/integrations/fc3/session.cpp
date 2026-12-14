@@ -90,7 +90,7 @@ void DrawOverlay() noexcept {
 
   Game* game{CurrentGame().load()};
   if (game != nullptr) {
-    game->OnFrame();
+    game->OnFrame(rgf::render::dxgi::BackBufferSize);
   }
 }
 

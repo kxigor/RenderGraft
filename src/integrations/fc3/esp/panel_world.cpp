@@ -8,7 +8,7 @@
 #include <integrations/fc3/snapshot.hpp>
 #include <optional>
 #include <rgf/math/angle.hpp>
-#include <rgf/render/dxgi/overlay.hpp>
+#include <rgf/render/frame.hpp>
 
 #include "panel.hpp"
 
@@ -82,7 +82,8 @@ void ShowPoint(const char* label,
 
 }  // namespace
 
-void ShowChain(const Diagnostics& report, const ImVec2& display) {
+void ShowChain(const Diagnostics& report, const ImVec2& display,
+               rgf::render::SurfaceSizeCallback& backBufferSize) {
   ImGui::SeparatorText("chain");
   ShowAddress("module base", report.moduleBase);
   ShowAddress("container addr", report.containerAddress);
@@ -96,8 +97,7 @@ void ShowChain(const Diagnostics& report, const ImVec2& display) {
   ShowAddress("block", report.viewportBlock);
   ImGui::Text("%-18s %d x %d  (not used)", "game render", report.viewportWidth,
               report.viewportHeight);
-  const rgf::render::dxgi::SurfaceSize kBackBuffer{
-      rgf::render::dxgi::BackBufferSize()};
+  const rgf::render::SurfaceSize kBackBuffer{backBufferSize()};
   ImGui::Text("%-18s %u x %u", "back buffer", kBackBuffer.width,
               kBackBuffer.height);
   ImGui::Text("%-18s %.0f x %.0f  (used)", "imgui display",

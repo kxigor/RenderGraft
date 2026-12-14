@@ -10,7 +10,8 @@ class FarCry3 final : public session::Game {
 
   void InstallHooks(rgf::app::ScopedHooks& hooks) override;
 
-  void OnFrame() noexcept override;
+  void OnFrame(
+      rgf::render::SurfaceSizeCallback& backBufferSize) noexcept override;
 };
 
 }  // namespace integrations::fc3::adapter

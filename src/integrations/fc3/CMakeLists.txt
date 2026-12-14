@@ -25,7 +25,7 @@ add_library(rgf_app STATIC
 add_library(rgf::integrations::fc3::session ALIAS rgf_app)
 add_library(rgf::app ALIAS rgf_app)
 target_link_libraries(rgf_app
-  PUBLIC rgf::app::support rgf::hook
+  PUBLIC rgf::app::support rgf::hook rgf::render::frame
   PRIVATE rgf::render::dxgi rgf::win rgf::core
           rgf::integrations::fc3::menu rgf::integrations::fc3::settings
 )

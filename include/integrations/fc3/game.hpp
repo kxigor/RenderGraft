@@ -1,5 +1,7 @@
 #pragma once
 
+#include <rgf/render/frame.hpp>
+
 namespace rgf::app {
 
 class ScopedHooks;
@@ -22,7 +24,8 @@ class Game {
 
   virtual void InstallHooks(rgf::app::ScopedHooks& hooks) = 0;
 
-  virtual void OnFrame() noexcept = 0;
+  virtual void OnFrame(
+      rgf::render::SurfaceSizeCallback& backBufferSize) noexcept = 0;
 
  protected:
   Game() = default;
