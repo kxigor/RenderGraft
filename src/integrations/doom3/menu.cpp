@@ -85,7 +85,7 @@ void Menu::Draw() noexcept {
     ImGui::TextDisabled("Green: visible   Orange: occluded");
     ImGui::Separator();
     AimControls(kSettings_);
-    if (rgf::ui::DrawUnloadButton()) {
+    if (rgf::ui::DrawMenuFooter()) {
       kSettings_.unload.store(true);
     }
   }

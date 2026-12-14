@@ -133,7 +133,7 @@ void Menu::Draw() noexcept {
     if (ImGui::Checkbox("Object ESP", &esp)) {
       kSettings_.esp.store(esp);
     }
-    if (rgf::ui::DrawUnloadButton()) {
+    if (rgf::ui::DrawMenuFooter()) {
       kSettings_.unload.store(true);
     }
   }

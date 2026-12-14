@@ -27,7 +27,7 @@ TEST(MenuLayout, PositionsTheWindowAndWaitsForUserInput) {
   EXPECT_TRUE(kVisible);
   if (kVisible) {
     ExpectInitialLayout();
-    EXPECT_FALSE(rgf::ui::DrawUnloadButton());
+    EXPECT_FALSE(rgf::ui::DrawMenuFooter());
   }
   ImGui::End();
   ImGui::Render();
