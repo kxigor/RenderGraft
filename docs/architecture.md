@@ -9,7 +9,9 @@ The working adapters run inside the application whose rendering they customize. 
 | Shared C++ utilities | `rgf::core` | Provide pointer conversions, error categories, and [calling conventions](../include/rgf/core/calling_convention.hpp) as headers. |
 | Windows resources and process access | `rgf::win`, `rgf::remote`, `rgf::process` | Manage Win32 and COM resources, find the target process, load an adapter, and read module data. |
 | Hook and DLL lifetime | `rgf::hook`, `rgf::module` | Manage hooks and reversible patches, run the session callback on a worker, and unload the DLL. |
-| Direct3D 11 graphics | `rgf::render`, `rgf::app`, `rgf::math` | Manage the game session and per-frame callback, project world coordinates onto the screen, and draw the overlay. |
+| Shared application support | `rgf::app::support` | Provide logging and callback lifetime tracking for Far Cry 3, Doom 3, and The Talos Principle. |
+| Far Cry 3 session | `rgf::integrations::fc3::session` | Own the Direct3D 11 session, its menu, settings access, and fault reporting. |
+| Direct3D 11 graphics | `rgf::render`, `rgf::math` | Provide the per-frame drawing callback and project world coordinates onto the screen. |
 | OpenGL graphics | `rgf::render::opengl` within `rgf::render`, `rgf::imgui::opengl2` | Create the `SwapBuffers` hook, own a separate WGL context, and render ImGui while restoring the application's graphics state. |
 | Vulkan graphics | `rgf::render::vulkan`, `rgf::imgui::vulkan` | Borrow the application's Vulkan handles, draw into acquired swapchain images, and chain overlay submissions with presentation semaphores. |
 | Shared UI | `rgf::ui` | Draw labelled rectangles and the shared menu controls with ImGui. |
@@ -33,12 +35,17 @@ The hook pauses the other threads in its process snapshot during each patch. If 
 
 ## Current boundaries
 
+The [shared application support library](../src/rgf/app/CMakeLists.txt) depends only on core and Windows utilities. Doom 3 and The Talos Principle link this library for their common services. Each owns its session and chooses its renderer independently of Far Cry 3.
+
+The [Far Cry 3 session](../src/rgf/integrations/fc3/session.cpp) implements [`rgf::app::Run(Game&)`](../include/rgf/integrations/fc3/session.hpp). The Far Cry 3 DLL still constructs the only [`Game` implementation](../dll/fc3/farcry3.hpp). Code that needs the full class definition includes [app/game.hpp](../include/rgf/app/game.hpp) directly. The former `app/module.hpp` and `app/fault.hpp` headers are now private to the logger and the Far Cry 3 session, respectively.
+
 The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend.
 
 | CMake target | C++ namespace | Previous target alias | Previous header |
 | --- | --- | --- | --- |
 | `rgf::integrations::fc3::settings` | `rgf::config` | `rgf::config` | [config/config.hpp](../include/rgf/config/config.hpp) |
 | `rgf::integrations::fc3::menu` | `rgf::menu` | `rgf::menu` | [menu/menu.hpp](../include/rgf/menu/menu.hpp) |
+| `rgf::integrations::fc3::session` | `rgf::app` | `rgf::app` | [app/app.hpp](../include/rgf/app/app.hpp) |
 | `rgf::ui` | `rgf::ui` | `rgf::esp::draw` | [esp/labelled_box.hpp](../include/rgf/esp/labelled_box.hpp) |
 
 The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
@@ -47,7 +54,7 @@ The [frame callback](../include/rgf/render/frame.hpp) is a header-only contract 
 
 The [ImGui targets](../third_party/CMakeLists.txt) separate the core library (`rgf::imgui::core`) from its Win32, Direct3D 11, OpenGL 2, and Vulkan backends. Code that only draws widgets or uses draw lists links the core. The `rgf::imgui` alias still provides the Win32 and Direct3D 11 combination for existing callers.
 
-The Direct3D 11 game session accepts an `rgf::app::Game` implementation and installs the graphics hook itself. Its overlay and aim-assist controls depend on Far Cry 3. Doom 3 owns its camera and game-draw hooks and uses the shared OpenGL backend. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
+Doom 3 uses OpenGL. Its `rgf::render` dependency still packages the OpenGL and Direct3D implementations together. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
 
 OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/rgf/render/opengl](../src/rgf/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.
 

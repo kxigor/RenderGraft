@@ -1,6 +1,6 @@
 #include <windows.h>
 
-#include <rgf/app/app.hpp>
+#include <rgf/integrations/fc3/session.hpp>
 #include <rgf/module/entry.hpp>
 
 #include "farcry3.hpp"

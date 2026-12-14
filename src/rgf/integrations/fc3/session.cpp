@@ -3,9 +3,7 @@
 #include <atomic>
 #include <exception>
 #include <expected>
-#include <rgf/app/app.hpp>
 #include <rgf/app/detour_guard.hpp>
-#include <rgf/app/fault.hpp>
 #include <rgf/app/game.hpp>
 #include <rgf/app/log.hpp>
 #include <rgf/app/scoped_hooks.hpp>
@@ -14,6 +12,7 @@
 #include <rgf/hook/vtable.hpp>
 #include <rgf/hook/wnd_proc_hook.hpp>
 #include <rgf/integrations/fc3/menu.hpp>
+#include <rgf/integrations/fc3/session.hpp>
 #include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/render/dxgi/overlay.hpp>
 #include <rgf/render/dxgi/present_hook.hpp>
@@ -21,6 +20,8 @@
 #include <rgf/render/overlay.hpp>
 #include <rgf/win/scoped_handle.hpp>
 #include <system_error>
+
+#include "internal/fault_logger.hpp"
 
 namespace rgf::app {
 

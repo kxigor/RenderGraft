@@ -5,7 +5,9 @@ set_target_properties(rgf_doom3 PROPERTIES
   PREFIX ""
   OUTPUT_NAME "rgf_doom3"
 )
-target_link_libraries(rgf_doom3 PRIVATE rgf::module rgf::integrations::doom3 rgf::app)
+target_link_libraries(rgf_doom3 PRIVATE
+  rgf::module rgf::integrations::doom3 rgf::app::support
+)
 foreach(rgf_option IN ITEMS project_options project_sanitizers project_coverage)
   if(TARGET ${rgf_option})
     target_link_libraries(rgf_doom3 PRIVATE ${rgf_option})

@@ -1,9 +1,10 @@
+#include "fault_logger.hpp"
+
 #include <windows.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/app/fault.hpp>
 #include <rgf/app/log.hpp>
 #include <rgf/core/cast.hpp>
 #include <tuple>

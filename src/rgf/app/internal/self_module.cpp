@@ -1,6 +1,7 @@
+#include "self_module.hpp"
+
 #include <windows.h>
 
-#include <rgf/app/module.hpp>
 #include <rgf/core/cast.hpp>
 
 namespace rgf::app {

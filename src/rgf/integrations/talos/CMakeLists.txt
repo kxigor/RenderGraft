@@ -9,6 +9,7 @@ add_library(rgf_integrations_talos STATIC
 add_library(rgf::integrations::talos ALIAS rgf_integrations_talos)
 target_link_libraries(rgf_integrations_talos
   PUBLIC rgf::hook rgf::math rgf::render::vulkan
-  PRIVATE rgf::app rgf::win rgf::process rgf::imgui::core rgf::ui rgf::core
+  PRIVATE rgf::app::support rgf::win rgf::process rgf::core
+          rgf::imgui::core rgf::ui
 )
 rgf_configure_library(rgf_integrations_talos)
