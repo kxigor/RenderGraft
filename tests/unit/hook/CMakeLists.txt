@@ -5,7 +5,7 @@ add_gtest(hook_unit
     inline_hook_unit.cpp
     wnd_proc_hook_unit.cpp
     error_unit.cpp
-  LIBRARIES rgf::hook rgf::win project_options project_sanitizers project_coverage
-  INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/tests/unit
-  PROPERTIES TIMEOUT 30
+  LIBRARIES rgf::hook rgf::win
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )
