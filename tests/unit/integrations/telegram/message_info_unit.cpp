@@ -1,66 +1,23 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <limits>
-#include <rgf/core/cast.hpp>
 #include <rgf/integrations/telegram/message_info.hpp>
-#include <rgf/integrations/telegram/message_sender_filter.hpp>
 #include <rgf/process/error.hpp>
-#include <rgf/process/memory.hpp>
-#include <span>
 #include <system_error>
 
 #include "internal/message_layout.hpp"
+#include "message_fixture.hpp"
 
 namespace {
 
 namespace telegram = rgf::integrations::telegram::internal;
 using rgf::integrations::telegram::MessageInfo;
-using rgf::integrations::telegram::MessageSenderFilter;
+using rgf::test::telegram::kFromPeerId;
 
-constexpr std::int64_t kMessageId{0x12345678abc};
-constexpr std::uint64_t kDialogPeerId{(2ULL << 48U) | 0x3456ULL};
-constexpr std::uint64_t kFromPeerId{0x5678};
-constexpr std::uint64_t kUnreadablePointer{1};
-constexpr unsigned int kPeerTypeShift{48};
-
-[[nodiscard]] std::uint64_t Address(const void* pointer) noexcept {
-  return rgf::core::PointerCast<std::uintptr_t>(pointer);
-}
-
-void Store64(std::span<std::byte> bytes, std::size_t offset,
-             std::uint64_t value) noexcept {
-  std::memcpy(bytes.data() + offset, &value, sizeof(value));
-}
-
-class MessageInfoUnit : public ::testing::Test {
+class MessageInfoUnit : public rgf::test::telegram::MessageFixture {
  protected:
-  void SetUp() override {
-    rgf::process::ForgetReadableRegions();
-    Store64(message_, telegram::kMessageItemOffset, Address(item_.data()));
-    Store64(history_, telegram::kHistoryPeerOffset,
-            Address(dialogPeer_.data()));
-    Store64(dialogPeer_, telegram::kPeerIdOffset, kDialogPeerId);
-    Store64(fromPeer_, telegram::kPeerIdOffset, kFromPeerId);
-    fields_.history = Address(history_.data());
-    fields_.from = Address(fromPeer_.data());
-    StoreFields();
-  }
-
-  void TearDown() override { rgf::process::ForgetReadableRegions(); }
-
-  [[nodiscard]] const telegram::Message& Message() const noexcept {
-    return *rgf::core::PointerCast<const telegram::Message*>(message_.data());
-  }
-
-  void StoreFields() noexcept {
-    std::memcpy(item_.data() + telegram::kItemIdOffset, &fields_,
-                sizeof(fields_));
-  }
-
   void ExpectBadAddress() const {
     const auto kInfo{MessageInfo::Read(Message())};
     ASSERT_FALSE(kInfo.has_value());
@@ -73,120 +30,9 @@ class MessageInfoUnit : public ::testing::Test {
     EXPECT_EQ(kInfo.error(),
               rgf::process::make_error_code(rgf::process::Error::NotReadable));
   }
-
-  [[nodiscard]] telegram::MessageFields& Fields() noexcept { return fields_; }
-  [[nodiscard]] std::span<std::byte> MessageBytes() noexcept {
-    return message_;
-  }
-  [[nodiscard]] std::span<std::byte> HistoryBytes() noexcept {
-    return history_;
-  }
-  [[nodiscard]] std::span<std::byte> DialogPeerBytes() noexcept {
-    return dialogPeer_;
-  }
-  [[nodiscard]] std::span<std::byte> FromPeerBytes() noexcept {
-    return fromPeer_;
-  }
-
- private:
-  std::array<std::byte, telegram::kMessageItemOffset + sizeof(std::uint64_t)>
-      message_{};
-  std::array<std::byte,
-             telegram::kItemIdOffset + sizeof(telegram::MessageFields)>
-      item_{};
-  std::array<std::byte, telegram::kHistoryPeerOffset + sizeof(std::uint64_t)>
-      history_{};
-  std::array<std::byte, telegram::kPeerIdOffset + sizeof(std::uint64_t)>
-      dialogPeer_{};
-  std::array<std::byte, telegram::kPeerIdOffset + sizeof(std::uint64_t)>
-      fromPeer_{};
-  telegram::MessageFields fields_{.messageId = kMessageId,
-                                  .history = 0,
-                                  .from = 0,
-                                  .cachedDisplayFrom = kUnreadablePointer,
-                                  .flags = telegram::kOutgoingFlag};
 };
 
-using MessageSenderFilterUnit = MessageInfoUnit;
-
-void ExpectInvalidUserId(std::uint64_t userId) {
-  const auto kFilter{MessageSenderFilter::ForUser(userId)};
-  ASSERT_FALSE(kFilter.has_value());
-  EXPECT_EQ(kFilter.error(), std::make_error_code(std::errc::invalid_argument));
-}
-
 }  // namespace
-
-TEST(MessageSenderFilter, RejectsZeroAndNonUserPeerIds) {
-  ExpectInvalidUserId(0);
-  ExpectInvalidUserId(1ULL << kPeerTypeShift);
-  ExpectInvalidUserId((2ULL << kPeerTypeShift) | kFromPeerId);
-  ExpectInvalidUserId(std::numeric_limits<std::uint64_t>::max());
-}
-
-TEST(MessageSenderFilter, AcceptsTheLargestUntaggedUserId) {
-  constexpr std::uint64_t kUserId{(1ULL << kPeerTypeShift) - 1};
-
-  const auto kFilter{MessageSenderFilter::ForUser(kUserId)};
-
-  EXPECT_TRUE(kFilter.has_value());
-}
-
-TEST_F(MessageSenderFilterUnit, MatchesTheRequestedModelSender) {
-  const auto kFilter{MessageSenderFilter::ForUser(kFromPeerId)};
-  const auto kInfo{MessageInfo::Read(Message())};
-  ASSERT_TRUE(kFilter.has_value());
-  ASSERT_TRUE(kInfo.has_value());
-
-  EXPECT_TRUE(kFilter->Matches(*kInfo));
-}
-
-TEST_F(MessageSenderFilterUnit, RejectsMessagesFromAnotherPerson) {
-  Store64(FromPeerBytes(), telegram::kPeerIdOffset, kFromPeerId + 1);
-  const auto kFilter{MessageSenderFilter::ForUser(kFromPeerId)};
-  const auto kInfo{MessageInfo::Read(Message())};
-  ASSERT_TRUE(kFilter.has_value());
-  ASSERT_TRUE(kInfo.has_value());
-
-  EXPECT_FALSE(kFilter->Matches(*kInfo));
-}
-
-TEST_F(MessageSenderFilterUnit, KeepsTheChannelTypeWhenMatchingSenderIds) {
-  constexpr std::uint64_t kChannelPeerId{(2ULL << kPeerTypeShift) |
-                                         kFromPeerId};
-  Store64(FromPeerBytes(), telegram::kPeerIdOffset, kChannelPeerId);
-  const auto kFilter{MessageSenderFilter::ForUser(kFromPeerId)};
-  const auto kInfo{MessageInfo::Read(Message())};
-  ASSERT_TRUE(kFilter.has_value());
-  ASSERT_TRUE(kInfo.has_value());
-
-  EXPECT_FALSE(kFilter->Matches(*kInfo));
-}
-
-TEST_F(MessageSenderFilterUnit, DialogIdentityCannotReplaceTheSender) {
-  Store64(DialogPeerBytes(), telegram::kPeerIdOffset, kFromPeerId);
-  Store64(FromPeerBytes(), telegram::kPeerIdOffset, kFromPeerId + 1);
-  const auto kFilter{MessageSenderFilter::ForUser(kFromPeerId)};
-  const auto kInfo{MessageInfo::Read(Message())};
-  ASSERT_TRUE(kFilter.has_value());
-  ASSERT_TRUE(kInfo.has_value());
-
-  EXPECT_FALSE(kFilter->Matches(*kInfo));
-}
-
-TEST_F(MessageSenderFilterUnit, OutgoingStateDoesNotChangeTheSenderMatch) {
-  const auto kFilter{MessageSenderFilter::ForUser(kFromPeerId)};
-  const auto kOutgoing{MessageInfo::Read(Message())};
-  Fields().flags = 0;
-  StoreFields();
-  const auto kIncoming{MessageInfo::Read(Message())};
-  ASSERT_TRUE(kFilter.has_value());
-  ASSERT_TRUE(kOutgoing.has_value());
-  ASSERT_TRUE(kIncoming.has_value());
-
-  EXPECT_TRUE(kFilter->Matches(*kOutgoing));
-  EXPECT_TRUE(kFilter->Matches(*kIncoming));
-}
 
 TEST_F(MessageInfoUnit, ReadsTheModelIdsAndOutgoingFlag) {
   const auto kInfo{MessageInfo::Read(Message())};
