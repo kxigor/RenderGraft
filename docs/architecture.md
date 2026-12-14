@@ -11,8 +11,9 @@ The working adapters run inside the application whose rendering they customize. 
 | Hook and DLL lifetime | `rgf::hook`, `rgf::module` | Manage hooks and reversible patches, run the session callback on a worker, and unload the DLL. |
 | Shared application support | `rgf::app::support` | Provide logging and callback lifetime tracking for Far Cry 3, Doom 3, and The Talos Principle. |
 | Far Cry 3 session | `rgf::integrations::fc3::session` | Own the Direct3D 11 session, its menu, settings access, and fault reporting. |
-| Direct3D 11 graphics | `rgf::render`, `rgf::math` | Provide the per-frame drawing callback and project world coordinates onto the screen. |
-| OpenGL graphics | `rgf::render::opengl` within `rgf::render`, `rgf::imgui::opengl2` | Create the `SwapBuffers` hook, own a separate WGL context, and render ImGui while restoring the application's graphics state. |
+| Screen geometry and projection | `rgf::math` | Define screen coordinates and project world positions onto the screen. |
+| Direct3D 11 graphics | `rgf::render::dxgi`, `rgf::imgui::win32`, `rgf::imgui::dx11` | Draw on the swap chain and report the overlay window and back buffer size. |
+| OpenGL graphics | `rgf::render::opengl`, `rgf::imgui::opengl2` | Own a separate WGL context and restore the application's graphics state after drawing. |
 | Vulkan graphics | `rgf::render::vulkan`, `rgf::imgui::vulkan` | Borrow the application's Vulkan handles, draw into acquired swapchain images, and chain overlay submissions with presentation semaphores. |
 | Shared UI | `rgf::ui` | Draw labelled rectangles and the shared menu controls with ImGui. |
 | Qt graphics | `rgf::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
@@ -50,13 +51,21 @@ The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [thei
 
 The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
 
-The [frame callback](../include/rgf/render/frame.hpp) is a header-only contract shared by the Direct3D, OpenGL, and Vulkan renderers. It has no platform or graphics headers. Vulkan uses `rgf::render::frame` directly, so this dependency does not pull in the Direct3D or OpenGL implementation.
+### Graphics dependencies
+
+All three renderers depend on [`rgf::render::frame`](../include/rgf/render/frame.hpp). This header defines the frame callback without including any platform or graphics headers. Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
+
+The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) owns `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`. The previous [render/overlay.hpp](../include/rgf/render/overlay.hpp) exposes these names in `rgf::render` for source compatibility. Rebuild existing callers because the symbols now belong to `rgf::render::dxgi`.
+
+The CMake target `rgf::render` still links DXGI and OpenGL together for existing consumers. It is now an interface target. Consumers that used the combined static archive directly need to link the individual backend libraries.
 
 The [ImGui targets](../third_party/CMakeLists.txt) separate the core library (`rgf::imgui::core`) from its Win32, Direct3D 11, OpenGL 2, and Vulkan backends. Code that only draws widgets or uses draw lists links the core. The `rgf::imgui` alias still provides the Win32 and Direct3D 11 combination for existing callers.
 
-Doom 3 uses OpenGL. Its `rgf::render` dependency still packages the OpenGL and Direct3D implementations together. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
+OpenGL and Vulkan share [private ImGui helpers](../src/rgf/render/internal/gui_context.hpp) for context ownership, frame timing, and input and drawing callbacks. Each overlay tracks its own frame time and supplies its own display size. DXGI uses the ImGui Win32 backend for these updates.
 
 OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/rgf/render/opengl](../src/rgf/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.
+
+### Shared UI and adapter responsibilities
 
 The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. The `rgf::esp` frame orchestration still depends on Far Cry 3.
 
@@ -65,6 +74,8 @@ Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hp
 Doom 3's native camera layout, AI classification, physics access, input state, and settings remain in `integrations/doom3`. Its game-draw hook captures a scene snapshot, and its OpenGL callback projects that snapshot and calls the shared drawing primitive. The addresses identifying the Steam game-draw entry belong to this adapter. The common `SwapBuffers` hook belongs to the graphics backend. See the [Doom 3 adapter](adapters/doom3.md).
 
 Vulkan components live in [include/rgf/render/vulkan](../include/rgf/render/vulkan) and [src/rgf/render/vulkan](../src/rgf/render/vulkan). The [presentation types](../include/rgf/render/vulkan/presentation.hpp) describe the borrowed device, queue, swapchain, and current frame. They require only Vulkan and standard library headers. The backend owns the overlay resources. Its caller supplies the presentation frame and serializes queue access. The [Talos adapter](adapters/talos.md) provides the native function-table hooks, camera selection, object bounds, and input. A Quake II RTX integration remains pending. How much core code a new adapter can reuse is the first [research hypothesis](research.md#hypotheses-and-measurements).
+
+### Open questions
 
 Stream and file logging also remain an open design question, including how logger instances are created, who owns them, and how they report errors.
 
