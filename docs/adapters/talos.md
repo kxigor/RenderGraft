@@ -1,0 +1,90 @@
+# The Talos Principle adapter
+
+The adapter targets the original Windows x64 Steam executable, build 440323
+(2019-06-07), with Vulkan selected in the game's graphics options. The layout
+profile identifies `Talos.exe` with SHA-256
+`f9f500f51899462cf7171ac5b737ad5b4fdf3e45b9b2f050f6ef1660139d9a38`.
+`Module::Locate` checks the executable's PE identity and native code before
+installing hooks. Other releases need a verified profile.
+
+## Running
+
+Build in an MSYS2 UCRT64 shell with `dev-debug`. Start `Bin/x64/Talos.exe`, select
+Vulkan, load a single-player level, and run
+`build/dev-debug/injector/injector_talos.exe`. The launcher selects `Talos.exe`
+and its adjacent `rgf_talos.dll` without command-line arguments.
+
+Press **Insert** for the RenderGraft menu. **Object ESP** controls boxes
+and labels for jammers, connectors, carriable items, fans, sigils, switches,
+pressure plates, puzzle arrangers, mines, and turrets. Items sharing the engine's
+generic carriable class use the label **Carriable item**. The adapter reads the
+objects in the local player's current world.
+
+Boxes and labels use the same color for each object type:
+
+| Objects | Color |
+| --- | --- |
+| Mines and turrets | Red |
+| Jammers | Cyan |
+| Connectors | Purple |
+| Carriable items | Orange |
+| Fans | Blue |
+| Sigils | Yellow |
+| Switches and pressure plates | Green |
+| Puzzle arrangers | White |
+
+Press **End** or **Unload DLL** to end the session. Diagnostics are appended to
+`rgf_talos.dll.log` beside the launcher. Loading, drawing, and unloading do not
+change window focus.
+
+## Application integration
+
+The application profile, native layouts, object classification, and input
+handling belong to `integrations/talos`. The adapter observes the transition to
+2D rendering to copy the preceding perspective camera. It selects a full-size
+viewport whose camera is within 32 world units of the local player's placement;
+this excludes separate views used by other rendering passes. The profile is
+intended for the player's normal view.
+
+The engine's handle registry identifies the current player and world. Class
+metadata identifies puzzle objects, mines, and turrets. Native placement and
+renderable bounds methods supply positions and world-space bounds through typed
+function pointers.
+The scene snapshot is protected by a mutex before the presentation callback
+projects the boxes.
+
+Input is collected from the game's native message handler. Raw mouse motion
+drives an ImGui software cursor. While the menu is open, the adapter consumes
+game input messages and clears the native key and mouse buffers. Losing focus
+closes the menu.
+
+## Vulkan rendering and reuse
+
+The reusable backend lives in `include/rgf/render/vulkan` and
+`src/render/vulkan`, exposed as `rgf::render::vulkan`. It accepts borrowed
+instance, physical-device, device, queue, and swapchain handles. It owns its
+ImGui context, render pass, image views, framebuffers, command buffers, fences,
+and semaphores. It leaves ownership of the application's Vulkan objects with
+the application.
+
+Talos resolves Vulkan entry points into its own function table. The adapter
+hooks the presentation and swapchain-destruction slots in that table. It calls
+the previous entries, preserving the existing graphics-layer chain.
+
+An overlay submission waits on the game's presentation semaphores, loads the
+existing swapchain image, draws ImGui, and signals a semaphore associated with
+that image. The forwarded presentation waits on this semaphore. Command buffers
+and fences rotate independently of the acquired image index. Empty overlay
+frames preserve the game's original presentation waits.
+
+The caller must serialize queue access while drawing or resetting the backend.
+The Talos session performs GPU cleanup in the presentation callback before
+removing hooks. Swapchain destruction releases the overlay resources before
+forwarding the game's destruction call. The DLL worker waits for cleanup and
+outstanding callbacks, then returns to the bootstrap for unloading.
+
+The backend loads Vulkan entry points dynamically. CMake fetches the pinned
+official Vulkan-Headers v1.4.321 archive into the build directory. Dear ImGui's
+Vulkan renderer comes from the existing submodule. Their target declarations
+belong to `third_party/CMakeLists.txt`; adapter code remains outside vendor
+directories.

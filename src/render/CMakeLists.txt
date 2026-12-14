@@ -16,6 +16,8 @@ add_library(rgf_render STATIC
 )
 add_library(rgf::render ALIAS rgf_render)
 
+add_subdirectory(vulkan)
+
 target_compile_features(rgf_render PUBLIC cxx_std_23)
 
 target_include_directories(rgf_render

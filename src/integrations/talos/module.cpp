@@ -1,0 +1,201 @@
+#include <windows.h>
+
+#include <array>
+#include <bit>
+#include <cstdint>
+#include <expected>
+#include <rgf/core/cast.hpp>
+#include <rgf/integrations/talos/internal/layout.hpp>
+#include <rgf/integrations/talos/module.hpp>
+#include <rgf/process/memory.hpp>
+#include <rgf/win/error.hpp>
+#include <utility>
+
+namespace rgf::integrations::talos {
+namespace {
+
+[[nodiscard]] std::error_code Unsupported() noexcept {
+  return std::make_error_code(std::errc::not_supported);
+}
+
+[[nodiscard]] std::expected<void, std::error_code> CheckImage(
+    std::uintptr_t base) noexcept {
+  const auto kDos{process::ReadAt<IMAGE_DOS_HEADER>(base)};
+  if (!kDos) {
+    return std::unexpected{kDos.error()};
+  }
+  constexpr LONG kMaxHeaderOffset{4096};
+  if (kDos->e_magic != IMAGE_DOS_SIGNATURE || kDos->e_lfanew < 0 ||
+      kDos->e_lfanew > kMaxHeaderOffset) {
+    return std::unexpected{Unsupported()};
+  }
+  const auto kHeader{process::ReadAt<IMAGE_NT_HEADERS64>(
+      base + static_cast<std::uintptr_t>(kDos->e_lfanew))};
+  if (!kHeader) {
+    return std::unexpected{kHeader.error()};
+  }
+  constexpr std::uint32_t kTimestamp{0x5cfa2283};
+  constexpr std::uint32_t kSize{0x2800000};
+  constexpr std::uint32_t kEntry{0x1094878};
+  if (kHeader->Signature != IMAGE_NT_SIGNATURE ||
+      kHeader->FileHeader.Machine != IMAGE_FILE_MACHINE_AMD64 ||
+      kHeader->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC ||
+      kHeader->FileHeader.TimeDateStamp != kTimestamp ||
+      kHeader->OptionalHeader.SizeOfImage != kSize ||
+      kHeader->OptionalHeader.AddressOfEntryPoint != kEntry) {
+    return std::unexpected{Unsupported()};
+  }
+  constexpr std::array<std::uint8_t, 8> kPresent{0x48, 0x89, 0x5c, 0x24,
+                                                 0x18, 0x55, 0x56, 0x57};
+  const auto kCode{process::ReadAt<std::array<std::uint8_t, 8>>(
+      base + internal::kPresentCodeRva)};
+  if (!kCode) {
+    return std::unexpected{kCode.error()};
+  }
+  return *kCode == kPresent ? std::expected<void, std::error_code>{}
+                            : std::unexpected{Unsupported()};
+}
+
+struct VulkanHandles {
+  VkInstance instance{VK_NULL_HANDLE};
+  VkDevice device{VK_NULL_HANDLE};
+  VkPhysicalDevice physicalDevice{VK_NULL_HANDLE};
+};
+
+[[nodiscard]] std::expected<render::vulkan::DeviceInfo, std::error_code>
+ReadDevice(std::uintptr_t base) noexcept {
+  const auto kHandles{
+      process::ReadAt<VulkanHandles>(base + internal::kVulkanHandlesRva)};
+  const auto kQueue{
+      process::ReadAt<VkQueue>(base + internal::kPresentQueueRva)};
+  const auto kFamily{
+      process::ReadAt<std::uint32_t>(base + internal::kPresentFamilyRva)};
+  if (!kHandles) {
+    return std::unexpected{kHandles.error()};
+  }
+  if (!kQueue) {
+    return std::unexpected{kQueue.error()};
+  }
+  if (!kFamily) {
+    return std::unexpected{kFamily.error()};
+  }
+  return render::vulkan::DeviceInfo{.instance = kHandles->instance,
+                                    .physicalDevice = kHandles->physicalDevice,
+                                    .device = kHandles->device,
+                                    .queue = *kQueue,
+                                    .queueFamily = *kFamily};
+}
+
+}  // namespace
+
+std::expected<Module, std::error_code> Module::Locate() {
+  HMODULE executable{};
+  if (GetModuleHandleExW(
+          /*dwFlags = */ GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+          /*lpModuleName = */ nullptr, /*phModule = */ &executable) == FALSE) {
+    return std::unexpected{win::LastError()};
+  }
+  const auto kBase{core::PointerCast<std::uintptr_t>(executable)};
+  const auto kImage{CheckImage(kBase)};
+  if (!kImage) {
+    return std::unexpected{kImage.error()};
+  }
+  return ReadDevice(kBase).transform(
+      [kBase](const render::vulkan::DeviceInfo& device) {
+        return Module{kBase, device};
+      });
+}
+
+Module::Module(std::uintptr_t base, render::vulkan::DeviceInfo device) noexcept
+    : kBase_{base}, kDevice_{device} {}
+
+std::uintptr_t Module::Base() const noexcept { return kBase_; }
+
+const render::vulkan::DeviceInfo& Module::Device() const noexcept {
+  return kDevice_;
+}
+
+hook::Vtable Module::PresentTable() const noexcept {
+  return hook::Vtable{
+      std::bit_cast<void**>(kBase_ + internal::kPresentSlotRva)};
+}
+
+hook::Vtable Module::DestroySwapchainTable() const noexcept {
+  return hook::Vtable{
+      std::bit_cast<void**>(kBase_ + internal::kDestroySwapchainSlotRva)};
+}
+
+internal::Set2DProjectionFn Module::Set2DProjection() const noexcept {
+  return std::bit_cast<internal::Set2DProjectionFn>(
+      kBase_ + internal::kSet2DProjectionRva);
+}
+
+internal::InputMessageFn Module::InputMessage() const noexcept {
+  return std::bit_cast<internal::InputMessageFn>(kBase_ +
+                                                 internal::kInputMessageRva);
+}
+
+std::expected<VkExtent2D, std::error_code> Module::Extent() const noexcept {
+  return process::ReadAt<VkExtent2D>(kBase_ + internal::kSurfaceExtentRva);
+}
+
+std::expected<void, std::error_code> Module::ClearInput() const noexcept {
+  const auto kController{
+      process::ReadAt<std::uintptr_t>(kBase_ + internal::kInputControllerRva)};
+  if (!kController) {
+    return std::unexpected{kController.error()};
+  }
+  constexpr std::array<std::uintptr_t, 3> kBuffers{0x30, 0x48, 0x60};
+  constexpr std::array<std::uint32_t, internal::kInputKeyCount> kReleased{};
+  for (const auto kOffset : kBuffers) {
+    const auto kKeys{
+        process::ReadAt<internal::InputKeys>(*kController + kOffset)};
+    if (!kKeys) {
+      return std::unexpected{kKeys.error()};
+    }
+    if (std::cmp_not_equal(kKeys->count, kReleased.size()) ||
+        kKeys->capacity < kKeys->count) {
+      return std::unexpected{Unsupported()};
+    }
+    const auto kCleared{process::WriteAt(kKeys->data, kReleased)};
+    if (!kCleared) {
+      return kCleared;
+    }
+  }
+  constexpr std::uintptr_t kMouseDeltaOffset{0xa4};
+  constexpr std::array<std::uint32_t, 3> kMouseReleased{};
+  return process::WriteAt(*kController + kMouseDeltaOffset, kMouseReleased);
+}
+
+std::expected<render::vulkan::PresentFrame, std::error_code> Module::Frame(
+    const VkPresentInfoKHR& present) const noexcept {
+  if (present.swapchainCount != 1 || present.pSwapchains == nullptr ||
+      present.pImageIndices == nullptr ||
+      (present.waitSemaphoreCount != 0 && present.pWaitSemaphores == nullptr)) {
+    return std::unexpected{Unsupported()};
+  }
+  const auto kFormat{
+      process::ReadAt<VkFormat>(kBase_ + internal::kSurfaceFormatRva)};
+  const auto kExtent{
+      process::ReadAt<VkExtent2D>(kBase_ + internal::kSurfaceExtentRva)};
+  const auto kMinimum{
+      process::ReadAt<std::uint32_t>(kBase_ + internal::kMinimumImagesRva)};
+  if (!kFormat) {
+    return std::unexpected{kFormat.error()};
+  }
+  if (!kExtent) {
+    return std::unexpected{kExtent.error()};
+  }
+  if (!kMinimum) {
+    return std::unexpected{kMinimum.error()};
+  }
+  return render::vulkan::PresentFrame{
+      .surface = {.swapchain = *present.pSwapchains,
+                  .format = *kFormat,
+                  .extent = *kExtent,
+                  .minimumImages = *kMinimum},
+      .image = *present.pImageIndices,
+      .waits = {present.pWaitSemaphores, present.waitSemaphoreCount}};
+}
+
+}  // namespace rgf::integrations::talos
