@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <rgf/integrations/doom3/menu.hpp>
+#include <rgf/math/scale.hpp>
 
 namespace rgf::integrations::doom3 {
 namespace {

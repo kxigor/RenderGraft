@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstddef>
-#include <rgf/math/angle.hpp>
+#include <rgf/math/scale.hpp>
 #include <rgf/math/vec3.hpp>
 #include <type_traits>
 

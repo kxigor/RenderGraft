@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <rgf/math/screen.hpp>
+#include <rgf/math/screen_types.hpp>
 #include <string_view>
 
 namespace rgf::esp {

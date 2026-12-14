@@ -7,7 +7,7 @@
 #include <mutex>
 #include <rgf/integrations/talos/internal/layout.hpp>
 #include <rgf/integrations/talos/settings.hpp>
-#include <rgf/math/screen.hpp>
+#include <rgf/math/screen_types.hpp>
 #include <system_error>
 
 namespace rgf::integrations::talos {

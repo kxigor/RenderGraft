@@ -6,6 +6,7 @@
 #include <cstring>
 #include <limits>
 #include <rgf/integrations/talos/menu.hpp>
+#include <rgf/math/scale.hpp>
 #include <rgf/win/error.hpp>
 
 namespace rgf::integrations::talos {
