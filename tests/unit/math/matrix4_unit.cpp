@@ -7,6 +7,7 @@ namespace {
 
 constexpr float kUnitTolerance{0.05F};
 constexpr float kAxisTolerance{0.05F};
+constexpr float kTolerance{0.01F};
 
 // Row-major, row-vector: rows 0..2 are the axes, row 3 the translation.
 [[nodiscard]] rgf::math::Matrix4 Identity() {
@@ -102,4 +103,24 @@ TEST(Matrix4Unit, MultiplyByTheIdentityReturnsTheOperand) {
   for (std::size_t cell{0}; cell < rgf::math::kCellCount; ++cell) {
     EXPECT_FLOAT_EQ(kProduct.cells.at(cell), matrix.cells.at(cell));
   }
+}
+
+TEST(MathProjectionUnit, MultiplyMatchesAHandComputedProduct) {
+  const rgf::math::Matrix4 kLhs{.cells = {1.0F, 2.0F, 0.0F, 0.0F,  //
+                                          0.0F, 1.0F, 0.0F, 0.0F,  //
+                                          0.0F, 0.0F, 1.0F, 0.0F,  //
+                                          3.0F, 0.0F, 0.0F, 1.0F}};
+  const rgf::math::Matrix4 kRhs{.cells = {2.0F, 0.0F, 0.0F, 0.0F,  //
+                                          0.0F, 2.0F, 0.0F, 0.0F,  //
+                                          0.0F, 0.0F, 2.0F, 0.0F,  //
+                                          0.0F, 5.0F, 0.0F, 1.0F}};
+
+  const rgf::math::Matrix4 kProduct{rgf::math::Multiply(kLhs, kRhs)};
+
+  EXPECT_NEAR(kProduct.cells.at(0), 2.0F, kTolerance);
+  EXPECT_NEAR(kProduct.cells.at(1), 4.0F, kTolerance);
+  EXPECT_NEAR(kProduct.cells.at(5), 2.0F, kTolerance);
+  EXPECT_NEAR(kProduct.cells.at(12), 6.0F, kTolerance);
+  EXPECT_NEAR(kProduct.cells.at(13), 5.0F, kTolerance);
+  EXPECT_NEAR(kProduct.cells.at(15), 1.0F, kTolerance);
 }

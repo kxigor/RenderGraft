@@ -137,26 +137,6 @@ TEST(MathProjectionUnit, TheBasisIsUsedRatherThanTheWorldAxes) {
   EXPECT_NEAR(kPoint->y, kCentreY, kTolerance);
 }
 
-TEST(MathProjectionUnit, MultiplyMatchesAHandComputedProduct) {
-  const rgf::math::Matrix4 kLhs{.cells = {1.0F, 2.0F, 0.0F, 0.0F,  //
-                                          0.0F, 1.0F, 0.0F, 0.0F,  //
-                                          0.0F, 0.0F, 1.0F, 0.0F,  //
-                                          3.0F, 0.0F, 0.0F, 1.0F}};
-  const rgf::math::Matrix4 kRhs{.cells = {2.0F, 0.0F, 0.0F, 0.0F,  //
-                                          0.0F, 2.0F, 0.0F, 0.0F,  //
-                                          0.0F, 0.0F, 2.0F, 0.0F,  //
-                                          0.0F, 5.0F, 0.0F, 1.0F}};
-
-  const rgf::math::Matrix4 kProduct{rgf::math::Multiply(kLhs, kRhs)};
-
-  EXPECT_NEAR(kProduct.cells.at(0), 2.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(1), 4.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(5), 2.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(12), 6.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(13), 5.0F, kTolerance);
-  EXPECT_NEAR(kProduct.cells.at(15), 1.0F, kTolerance);
-}
-
 TEST(MathProjectionUnit, TheOrderOfMultiplicationMatters) {
   const rgf::math::Matrix4 kView{rgf::math::BuildView(
       {.x = 1.0F, .y = 2.0F, .z = 3.0F}, kForward, kUp, kRight)};
