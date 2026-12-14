@@ -10,6 +10,7 @@ The working adapters run inside the application whose rendering they customize. 
 | Windows resources and process access | `rgf::win`, `rgf::remote`, `rgf::process` | Manage Win32 and COM resources, find the target process, load an adapter, and read module data. |
 | Hook and DLL lifetime | `rgf::hook`, `rgf::module` | Manage hooks and reversible patches, run the session callback on a worker, and unload the DLL. |
 | Shared application support | `rgf::app::support` | Provide logging and callback lifetime tracking for Far Cry 3, Doom 3, and The Talos Principle. |
+| Telegram adapter | `rgf::integrations::telegram::adapter` | Validate the build-time setting and write the [diagnostic report](adapters/telegram.md#rendering-and-diagnostics) for the DLL. |
 | Far Cry 3 adapter | `rgf::integrations::fc3::adapter` | Create the game object and pass it to the session. |
 | Far Cry 3 session | `rgf::integrations::fc3::session` | Own the Direct3D 11 session, its menu, settings access, and fault reporting. |
 | Screen geometry and projection | `rgf::math` | Define screen coordinates and project world positions onto the screen. |
