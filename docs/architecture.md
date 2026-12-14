@@ -62,18 +62,21 @@ To update existing adapter clients, drop the leading `rgf/` from integration inc
 
 Qt clients should use the `rgf/render/qt/` include prefix and the `rgf::render::qt` C++ namespace. Rebuild clients after updating both. The CMake aliases `rgf::qt` and `rgf::render::qt` point to the same library.
 
-The following legacy APIs keep their C++ names and forwarding headers.
+Replace the removed forwarding headers with the headers that own the declarations. The existing CMake aliases `rgf::config`, `rgf::menu`, `rgf::app`, `rgf::aimbot`, `rgf::esp`, and `rgf::esp::draw` remain available.
 
-| CMake target | C++ namespace | Previous target alias | Previous header |
-| --- | --- | --- | --- |
-| `rgf::integrations::fc3::settings` | `rgf::config` | `rgf::config` | [config/config.hpp](../include/rgf/config/config.hpp) |
-| `rgf::integrations::fc3::menu` | `rgf::menu` | `rgf::menu` | [menu/menu.hpp](../include/rgf/menu/menu.hpp) |
-| `rgf::integrations::fc3::session` | `rgf::app` | `rgf::app` | [app/app.hpp](../include/rgf/app/app.hpp) |
-| `rgf::integrations::fc3::aimbot` | `rgf::aimbot` | `rgf::aimbot` | [aimbot/aimbot.hpp](../include/rgf/aimbot/aimbot.hpp) |
-| `rgf::integrations::fc3::esp` | `rgf::esp` | `rgf::esp` | [esp/esp.hpp](../include/rgf/esp/esp.hpp) |
-| `rgf::ui` | `rgf::ui` | `rgf::esp::draw` | [esp/labelled_box.hpp](../include/rgf/esp/labelled_box.hpp) |
+| Removed include | Use instead | C++ name or namespace |
+| --- | --- | --- |
+| `rgf/abi/abi.hpp` | [`rgf/core/calling_convention.hpp`](../include/rgf/core/calling_convention.hpp) | Calling convention macros |
+| `rgf/config/config.hpp` | [`integrations/fc3/settings.hpp`](../include/integrations/fc3/settings.hpp) | `rgf::config` |
+| `rgf/menu/menu.hpp` | [`integrations/fc3/menu.hpp`](../include/integrations/fc3/menu.hpp) | `rgf::menu` |
+| `rgf/app/app.hpp` | [`integrations/fc3/session.hpp`](../include/integrations/fc3/session.hpp) | `rgf::app::Run` |
+| `rgf/aimbot/aimbot.hpp` | [`integrations/fc3/aimbot/aimbot.hpp`](../include/integrations/fc3/aimbot/aimbot.hpp) | `rgf::aimbot` |
+| `rgf/esp/esp.hpp` | [`integrations/fc3/esp/esp.hpp`](../include/integrations/fc3/esp/esp.hpp) | `rgf::esp` |
+| `rgf/esp/labelled_box.hpp` | [`rgf/ui/labelled_box.hpp`](../include/rgf/ui/labelled_box.hpp) | `rgf::ui::DrawLabelledBox` |
+| `rgf/render/overlay.hpp` | [`rgf/render/dxgi/overlay.hpp`](../include/rgf/render/dxgi/overlay.hpp) | `rgf::render::dxgi` |
+| `integrations/fc3/module.hpp` | [`integrations/fc3/diagnostics.hpp`](../include/integrations/fc3/diagnostics.hpp) | `integrations::fc3::Diagnostics` |
 
-Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
+Use `rgf::ui::DrawLabelledBox` in place of `rgf::esp::DrawLabelledBox`. Qualify `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay` with `rgf::render::dxgi`.
 
 ### Compiler targets and calling conventions
 
@@ -85,7 +88,7 @@ Both settings headers refer to one `Current()` instance. The previous drawing he
 | `RGF_ARCH_X64` | `__x86_64__` or `_M_X64` |
 | `RGF_ARCH_GNU_I386` | `__i386__` |
 
-The narrower marker preserves the existing rule for [calling conventions](../include/rgf/core/calling_convention.hpp). A compiler that defines only `_M_IX86` selects the 32-bit x86 branch and keeps its default calling convention. The [previous ABI header](../include/rgf/abi/abi.hpp) still exposes all five calling convention macros.
+The narrower marker preserves the existing rule for [calling conventions](../include/rgf/core/calling_convention.hpp). A compiler that defines only `_M_IX86` selects the 32-bit x86 branch and keeps its default calling convention.
 
 Use `sizeof` for questions about pointer width. CMake checks the configured pointer size when a preset requests one. Each adapter owns the size and offset checks for its application's data structures.
 
@@ -93,7 +96,7 @@ Use `sizeof` for questions about pointer width. CMake checks the configured poin
 
 The [Far Cry 3 umbrella header](../include/integrations/fc3/fc3.hpp) still groups the model API. For a single type, include its own header. Code that previously included `fc3/internal/structs.hpp` directly can use [`camera_basis.hpp`](../include/integrations/fc3/camera_basis.hpp), [`entity_info.hpp`](../include/integrations/fc3/entity_info.hpp), [`pawn_info.hpp`](../include/integrations/fc3/pawn_info.hpp), or [`rejection.hpp`](../include/integrations/fc3/rejection.hpp).
 
-[`Diagnostics`](../include/integrations/fc3/diagnostics.hpp) and the [reach functions](../include/integrations/fc3/reach.hpp) have their own headers. Within `integrations/fc3`, `module.hpp` and `trace.hpp` still expose these declarations.
+[`Diagnostics`](../include/integrations/fc3/diagnostics.hpp) and the [reach functions](../include/integrations/fc3/reach.hpp) have their own headers. The [trace API](../include/integrations/fc3/trace.hpp) also includes the reach declarations.
 
 The [private FC3 headers](../src/integrations/fc3/internal) live in the adapter source tree. The [tests](../tests/unit/integrations/fc3/CMakeLists.txt) that need them get a private include path to the FC3 directory. Linking the library does not add that path to a consumer's include directories.
 
@@ -107,7 +110,7 @@ Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry
 
 Telegram uses the [Qt renderer](../src/rgf/render/qt) for widget and raster painting. Qt works independently of ImGui and the frame callback. The [Qt tests](../tests/unit/render/qt) and [Telegram tests](../tests/unit/integrations/telegram) share [drawing fixtures](../tests/unit/support/qt).
 
-The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) owns `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`. The previous [render/overlay.hpp](../include/rgf/render/overlay.hpp) exposes these names in `rgf::render` for source compatibility. Rebuild existing callers because the symbols now belong to `rgf::render::dxgi`.
+The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) owns `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`.
 
 The CMake target `rgf::render` still links DXGI and OpenGL together for existing consumers. It is now an interface target. Consumers that used the combined static archive directly need to link the individual backend libraries.
 
