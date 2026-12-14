@@ -10,6 +10,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <rgf/core/architecture.hpp>
 #include <rgf/hook/error.hpp>
 #include <rgf/hook/inline_hook.hpp>
 #include <rgf/win/error.hpp>
@@ -167,8 +168,7 @@ InlineHook::~InlineHook() = default;
 
 std::expected<InlineHook, std::error_code> InlineHook::CreateRaw(
     void* target, void* detour) noexcept {
-#if !defined(_M_IX86) && !defined(__i386__) && !defined(_M_X64) && \
-    !defined(__x86_64__)
+#if !defined(RGF_ARCH_X86) && !defined(RGF_ARCH_X64)
   return std::unexpected{std::make_error_code(std::errc::not_supported)};
 #endif
   if (target == nullptr || detour == nullptr || target == detour) {
