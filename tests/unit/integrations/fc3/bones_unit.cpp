@@ -2,121 +2,25 @@
 
 #include <cstdint>
 
-#include "fc3_world.hpp"
+#include "component_fixture.hpp"
 #include "internal/bones.hpp"
-#include "internal/components.hpp"
 #include "internal/layout.hpp"
 
 namespace {
 
-using rgf::testing::Fc3World;
-
-// The component walk is what reaches a moving entity's real world matrix. The
-// engine picks the component by a class hash it gets through a virtual call;
-// this picks it by the data, so the test is about that choice being sound.
-class Fc3ComponentUnit : public Fc3World {
- protected:
-  static constexpr std::uint32_t kEntity{0x600};
-  static constexpr std::uint32_t kComponentArray{0x700};
-  static constexpr std::uint32_t kComponentOne{0xA00};
-  static constexpr std::uint32_t kComponentTwo{0xB80};
-  static constexpr std::uint32_t kCells{16};
-  static constexpr std::uint32_t kCellBytes{4};
-
-  void SetUp() override {
-    Fc3World::SetUp();
-    if (page_ == nullptr) {
-      return;
-    }
-
-    Poke(kEntity + rgf::integrations::fc3::kEntityComponentArray,
-         At(kComponentArray));
-    Poke(kEntity + rgf::integrations::fc3::kEntityComponentCount, 2);
-
-    Poke(kComponentArray, At(kComponentOne));
-    Poke(kComponentArray + sizeof(std::uint32_t), At(kComponentTwo));
-
-    PokeRigidMatrix(
-        kComponentTwo + rgf::integrations::fc3::kComponentWorldMatrix, 7.0F,
-        8.0F, 9.0F);
-  }
-
-  void PokeRigidMatrix(std::uintptr_t offset, float x, float y, float z) {
-    for (std::uint32_t cell{0}; cell < kCells; ++cell) {
-      PokeFloat(offset + (cell * kCellBytes), 0.0F);
-    }
-    PokeFloat(offset + 0, 1.0F);
-    PokeFloat(offset + 20, 1.0F);
-    PokeFloat(offset + 40, 1.0F);
-    PokeFloat(offset + 60, 1.0F);
-
-    PokeFloat(offset + 48, x);
-    PokeFloat(offset + 52, y);
-    PokeFloat(offset + 56, z);
-  }
-};
-
-TEST_F(Fc3ComponentUnit, TakesTheMatrixFromTheComponentThatHoldsABasis) {
-  const auto kMatrix{
-      rgf::integrations::fc3::ReadComponentWorldMatrix(At(kEntity))};
-
-  ASSERT_TRUE(kMatrix.has_value());
-  EXPECT_FLOAT_EQ(kMatrix->Translation().x, 7.0F);
-  EXPECT_FLOAT_EQ(kMatrix->Translation().y, 8.0F);
-  EXPECT_FLOAT_EQ(kMatrix->Translation().z, 9.0F);
-}
-
-// The first component is scanned first and holds nothing basis-shaped, which is
-// the normal case: an entity carries many components and only one answers.
-TEST_F(Fc3ComponentUnit, StepsPastAComponentWhoseSlotIsNotABasis) {
-  PokeFloat(kComponentOne + rgf::integrations::fc3::kComponentWorldMatrix,
-            3.0F);
-
-  const auto kMatrix{
-      rgf::integrations::fc3::ReadComponentWorldMatrix(At(kEntity))};
-
-  ASSERT_TRUE(kMatrix.has_value());
-  EXPECT_FLOAT_EQ(kMatrix->Translation().x, 7.0F);
-}
-
-TEST_F(Fc3ComponentUnit, StepsOverAnEmptySlot) {
-  Poke(kComponentArray, 0);
-
-  const auto kMatrix{
-      rgf::integrations::fc3::ReadComponentWorldMatrix(At(kEntity))};
-
-  ASSERT_TRUE(kMatrix.has_value());
-  EXPECT_FLOAT_EQ(kMatrix->Translation().x, 7.0F);
-}
-
-TEST_F(Fc3ComponentUnit, FindsNothingWhenNoComponentHoldsABasis) {
-  PokeRigidMatrix(kComponentTwo + rgf::integrations::fc3::kComponentWorldMatrix,
-                  0.0F, 0.0F, 0.0F);
-  PokeFloat(kComponentTwo + rgf::integrations::fc3::kComponentWorldMatrix,
-            5.0F);
-
-  EXPECT_FALSE(rgf::integrations::fc3::ReadComponentWorldMatrix(At(kEntity))
-                   .has_value());
-}
-
-TEST_F(Fc3ComponentUnit, RefusesAnImplausibleComponentCount) {
-  Poke(kEntity + rgf::integrations::fc3::kEntityComponentCount, 100000);
-
-  EXPECT_FALSE(rgf::integrations::fc3::ReadComponentWorldMatrix(At(kEntity))
-                   .has_value());
-}
+using rgf::testing::Fc3ComponentFixture;
 
 // The skeleton's pose rides in the same component that holds the world matrix,
 // and a bone is named only by a hash: the retail build keeps no bone name
 // strings at all. "Head" hashes to kHeadBoneKey under the engine's own CRC-32.
-class Fc3BoneUnit : public Fc3ComponentUnit {
+class Fc3BoneUnit : public Fc3ComponentFixture {
  protected:
   static constexpr std::uint32_t kBoneArray{0x2800};
   static constexpr std::uint32_t kBones{3};
   static constexpr std::uint32_t kHeadSlot{2};
 
   void SetUp() override {
-    Fc3ComponentUnit::SetUp();
+    Fc3ComponentFixture::SetUp();
     if (page_ == nullptr) {
       return;
     }

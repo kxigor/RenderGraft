@@ -36,6 +36,7 @@ add_gtest(fc3_unit
     census_unit.cpp
     snapshot_unit.cpp
     handoff_unit.cpp
+    components_unit.cpp
     bones_unit.cpp
     entity_unit.cpp
     kind_unit.cpp
