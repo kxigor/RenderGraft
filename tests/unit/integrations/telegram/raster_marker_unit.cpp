@@ -2,19 +2,20 @@
 
 #include <array>
 #include <cstdint>
+#include <integrations/telegram/raster_marker.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/integrations/telegram/raster_marker.hpp>
-#include <rgf/qt/internal/abi.hpp>
-#include <rgf/qt/raster_text_hook.hpp>
+#include <rgf/render/qt/raster_text_hook.hpp>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
 #include <vector>
 
+#include "internal/raster_layout.hpp"
+
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt;
 using rgf::test::GetPaintEngine;
-using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
+using Table = std::array<void*, qt::internal::kRasterVirtualCount + 1>;
 
 enum class Event : std::uint8_t { Text, Marker };
 
@@ -27,7 +28,7 @@ struct ProbeEngine : qt::PaintEngine {
 };
 
 void OriginalDraw(qt::PaintEngine* engine, const qt::PointF& /*position*/,
-                  const qt::TextItem& /*item*/) {
+                  const qt::internal::TextItem& /*item*/) {
   // Test callbacks only receive ProbeEngine instances.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast)
   auto* probe{static_cast<ProbeEngine*>(engine)};
@@ -54,11 +55,10 @@ TEST(RasterMarkerUnit, CoversTheTextRunWithOpaquePurpleAfterDrawing) {
   ProbeEngine engine{table.data() + 1};
   qt::Painter painter{.engine = &engine};
   const rgf::test::TextRun kTextRun{rgf::test::kSampleText};
-  const rgf::qt::RasterTextHook kHook{
-      painter, &GetPaintEngine, table.data() + 1,
-      &rgf::integrations::telegram::DrawRasterMarker};
+  const qt::RasterTextHook kHook{painter, &GetPaintEngine, table.data() + 1,
+                                 &integrations::telegram::DrawRasterMarker};
 
-  rgf::core::PointerCast<qt::DrawTextItemFn>(
+  rgf::core::PointerCast<qt::internal::DrawTextItemFn>(
       engine.vtable[qt::kDrawTextItemSlot])(&engine, kTextRun.position,
                                             kTextRun.item);
 

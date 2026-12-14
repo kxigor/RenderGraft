@@ -7,12 +7,12 @@
 #include <bit>
 #include <cstdint>
 #include <cstring>
-#include <rgf/integrations/fc3/census.hpp>
-#include <rgf/integrations/fc3/snapshot.hpp>
+#include <integrations/fc3/census.hpp>
+#include <integrations/fc3/snapshot.hpp>
 
 #include "internal/layout.hpp"
 
-namespace rgf::testing {
+namespace rgf::test::fc3 {
 
 // A fake world laid out the way the engine lays out a real one, so the walk
 // under test reads it with the very offsets it uses on the game. The offsets
@@ -178,4 +178,4 @@ class Fc3World : public ::testing::Test {
   std::uint32_t base_{0};
 };
 
-}  // namespace rgf::testing
+}  // namespace rgf::test::fc3

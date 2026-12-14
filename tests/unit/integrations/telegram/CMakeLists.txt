@@ -10,6 +10,7 @@ add_gtest(telegram_unit
   LIBRARIES rgf::integrations::telegram rgf::core
   INCLUDE_DIRECTORIES
     "${rgf_unit_dir}"
-    "${PROJECT_SOURCE_DIR}/src/rgf/integrations/telegram"
+    "${PROJECT_SOURCE_DIR}/src/rgf/render/qt"
+    "${PROJECT_SOURCE_DIR}/src/integrations/telegram"
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

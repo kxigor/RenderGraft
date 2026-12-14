@@ -6,7 +6,6 @@
 #include <expected>
 #include <memory>
 #include <optional>
-#include <rgf/render/opengl/context.hpp>
 #include <rgf/render/opengl/overlay.hpp>
 #include <rgf/render/opengl/swap_hook.hpp>
 #include <rgf/win/error.hpp>
@@ -17,6 +16,7 @@
 #include <utility>
 
 #include "GL/gl.h"
+#include "context.hpp"
 
 namespace {
 

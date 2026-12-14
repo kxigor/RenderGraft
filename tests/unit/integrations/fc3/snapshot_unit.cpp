@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <rgf/integrations/fc3/census.hpp>
-#include <rgf/integrations/fc3/snapshot.hpp>
+#include <integrations/fc3/census.hpp>
+#include <integrations/fc3/snapshot.hpp>
 #include <rgf/math/vec3.hpp>
 #include <tuple>
 
@@ -11,13 +11,13 @@
 
 namespace {
 
-using rgf::testing::Fc3World;
-using rgf::testing::kAgentOne;
-using rgf::testing::kEntityArrayOne;
-using rgf::testing::kEntityArrayTwo;
-using rgf::testing::kEntityOne;
-using rgf::testing::kEntityTwo;
-using rgf::testing::kScheduler;
+using rgf::test::fc3::Fc3World;
+using rgf::test::fc3::kAgentOne;
+using rgf::test::fc3::kEntityArrayOne;
+using rgf::test::fc3::kEntityArrayTwo;
+using rgf::test::fc3::kEntityOne;
+using rgf::test::fc3::kEntityTwo;
+using rgf::test::fc3::kScheduler;
 
 // Everything here drives the half of the census the ESP actually draws from.
 // Before these, no test ever put a non-null pointer in an entity array, so the
@@ -37,15 +37,15 @@ class Fc3SnapshotUnit : public Fc3World {
     Poke(kEntityArrayTwo, At(kEntityTwo));
   }
 
-  [[nodiscard]] const rgf::integrations::fc3::EntitySnapshot& WalkAndRead() {
+  [[nodiscard]] const integrations::fc3::EntitySnapshot& WalkAndRead() {
     std::ignore = Walk(At(kScheduler));
 
-    return rgf::integrations::fc3::LastSnapshot();
+    return integrations::fc3::LastSnapshot();
   }
 };
 
 TEST_F(Fc3SnapshotUnit, PublishesTheEntitiesTheWalkFound) {
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
 
   ASSERT_EQ(kSnapshot.count, 2U);
   EXPECT_EQ(kSnapshot.humanoids, 1U);
@@ -53,7 +53,7 @@ TEST_F(Fc3SnapshotUnit, PublishesTheEntitiesTheWalkFound) {
 }
 
 TEST_F(Fc3SnapshotUnit, TellsAHumanoidShapedBoxFromAProp) {
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
   ASSERT_EQ(kSnapshot.count, 2U);
 
   EXPECT_TRUE(kSnapshot.items.at(0).humanoid);
@@ -62,7 +62,7 @@ TEST_F(Fc3SnapshotUnit, TellsAHumanoidShapedBoxFromAProp) {
 }
 
 TEST_F(Fc3SnapshotUnit, CarriesThePositionThroughUnchanged) {
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
   ASSERT_EQ(kSnapshot.count, 2U);
 
   const rgf::math::Vec3 kPosition{
@@ -72,11 +72,11 @@ TEST_F(Fc3SnapshotUnit, CarriesThePositionThroughUnchanged) {
 }
 
 TEST_F(Fc3SnapshotUnit, GivesAHumanoidItsPawnRecordWhenTheFieldsAreInRange) {
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentArmy, 2);
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentFaction, 1);
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentType, 3);
+  Poke(kAgentOne + integrations::fc3::kAgentArmy, 2);
+  Poke(kAgentOne + integrations::fc3::kAgentFaction, 1);
+  Poke(kAgentOne + integrations::fc3::kAgentType, 3);
 
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
   ASSERT_EQ(kSnapshot.count, 2U);
   ASSERT_TRUE(kSnapshot.items.at(0).pawn.has_value());
   EXPECT_EQ(kSnapshot.items.at(0).pawn->army, 2);
@@ -89,10 +89,10 @@ TEST_F(Fc3SnapshotUnit, GivesAHumanoidItsPawnRecordWhenTheFieldsAreInRange) {
 // a post-load callback, so a spawned pawn never runs it. Gating on it dropped
 // every spawned NPC in the game, which is why it must not decide this.
 TEST_F(Fc3SnapshotUnit, KeepsThePawnRecordWhenTheArmyBitDisagrees) {
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentArmy, 2);
-  Poke(kAgentOne + rgf::integrations::fc3::kPawnAgentArmyBlock, 1U);
+  Poke(kAgentOne + integrations::fc3::kAgentArmy, 2);
+  Poke(kAgentOne + integrations::fc3::kPawnAgentArmyBlock, 1U);
 
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
   ASSERT_EQ(kSnapshot.count, 2U);
   ASSERT_TRUE(kSnapshot.items.at(0).pawn.has_value());
   EXPECT_EQ(kSnapshot.items.at(0).pawn->army, 2);
@@ -104,25 +104,25 @@ TEST_F(Fc3SnapshotUnit, KeepsThePawnRecordWhenTheArmyBitDisagrees) {
 // record: dropping the whole thing is how an entity ended up classified by the
 // size of its bounding box instead.
 TEST_F(Fc3SnapshotUnit, FallsBackOnAFieldRatherThanDroppingTheRecord) {
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentType, 9);
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentArmy, 99);
-  Poke(kAgentOne + rgf::integrations::fc3::kAgentFaction, 77);
+  Poke(kAgentOne + integrations::fc3::kAgentType, 9);
+  Poke(kAgentOne + integrations::fc3::kAgentArmy, 99);
+  Poke(kAgentOne + integrations::fc3::kAgentFaction, 77);
 
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
   ASSERT_EQ(kSnapshot.count, 2U);
   ASSERT_TRUE(kSnapshot.items.at(0).pawn.has_value());
 
-  const rgf::integrations::fc3::PawnInfo& kPawn{*kSnapshot.items.at(0).pawn};
-  EXPECT_EQ(kPawn.agentType, rgf::integrations::fc3::kAgentUnknown);
-  EXPECT_EQ(kPawn.army, rgf::integrations::fc3::kNoArmy);
-  EXPECT_EQ(kPawn.faction, rgf::integrations::fc3::kFactionUnknown);
+  const integrations::fc3::PawnInfo& kPawn{*kSnapshot.items.at(0).pawn};
+  EXPECT_EQ(kPawn.agentType, integrations::fc3::kAgentUnknown);
+  EXPECT_EQ(kPawn.army, integrations::fc3::kNoArmy);
+  EXPECT_EQ(kPawn.faction, integrations::fc3::kFactionUnknown);
 }
 
 // The second entity is built without an agent at all, so it stands for
 // everything in the world that is scenery: no record, and nothing downstream
 // may invent a kind for it.
 TEST_F(Fc3SnapshotUnit, WithholdsThePawnRecordWhenThereIsNoAgent) {
-  const rgf::integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
+  const integrations::fc3::EntitySnapshot& kSnapshot{WalkAndRead()};
 
   ASSERT_EQ(kSnapshot.count, 2U);
   EXPECT_FALSE(kSnapshot.items.at(1).pawn.has_value());
@@ -134,17 +134,17 @@ TEST_F(Fc3SnapshotUnit, WithholdsThePawnRecordWhenThereIsNoAgent) {
 // into the very array the reader was iterating.
 TEST_F(Fc3SnapshotUnit, AWalkDoesNotDisturbTheSnapshotAlreadyPublished) {
   std::ignore = Walk(At(kScheduler));
-  ASSERT_EQ(rgf::integrations::fc3::LastSnapshot().count, 2U);
+  ASSERT_EQ(integrations::fc3::LastSnapshot().count, 2U);
 
   Poke(kEntityArrayOne, 0);
-  rgf::integrations::fc3::PublishCensus();
-  rgf::integrations::fc3::TakeCensus(At(kScheduler));
+  integrations::fc3::PublishCensus();
+  integrations::fc3::TakeCensus(At(kScheduler));
 
-  EXPECT_EQ(rgf::integrations::fc3::LastSnapshot().count, 2U);
+  EXPECT_EQ(integrations::fc3::LastSnapshot().count, 2U);
 
   Settle(At(kScheduler));
 
-  EXPECT_EQ(rgf::integrations::fc3::LastSnapshot().count, 1U);
+  EXPECT_EQ(integrations::fc3::LastSnapshot().count, 1U);
 }
 
 // The reader holds a reference across a whole frame, so the buffer behind it
@@ -152,14 +152,14 @@ TEST_F(Fc3SnapshotUnit, AWalkDoesNotDisturbTheSnapshotAlreadyPublished) {
 TEST_F(Fc3SnapshotUnit, TheReaderKeepsItsBufferWhileTheNextWalkRuns) {
   std::ignore = Walk(At(kScheduler));
 
-  const rgf::integrations::fc3::EntitySnapshot& kHeld{
-      rgf::integrations::fc3::LastSnapshot()};
+  const integrations::fc3::EntitySnapshot& kHeld{
+      integrations::fc3::LastSnapshot()};
   ASSERT_EQ(kHeld.count, 2U);
 
   Poke(kEntityArrayOne, 0);
   Poke(kEntityArrayTwo, 0);
-  rgf::integrations::fc3::TakeCensus(At(kScheduler));
-  rgf::integrations::fc3::TakeCensus(At(kScheduler));
+  integrations::fc3::TakeCensus(At(kScheduler));
+  integrations::fc3::TakeCensus(At(kScheduler));
 
   EXPECT_EQ(kHeld.count, 2U);
   EXPECT_EQ(kHeld.items.at(0).address, At(kEntityOne));

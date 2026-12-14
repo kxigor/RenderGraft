@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <integrations/telegram/internal/message.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/integrations/telegram/internal/message.hpp>
 #include <rgf/process/memory.hpp>
 #include <span>
 
@@ -15,7 +15,7 @@
 
 namespace rgf::test::telegram {
 
-namespace model = rgf::integrations::telegram::internal;
+namespace model = integrations::telegram::internal;
 
 inline constexpr std::uint64_t kFromPeerId{0x5678};
 

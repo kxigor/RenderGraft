@@ -1,15 +1,15 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
-#include <rgf/integrations/doom3/menu.hpp>
+#include <integrations/doom3/menu.hpp>
 #include <support/imgui_context.hpp>
 
 namespace {
 
-using rgf::integrations::doom3::Menu;
-using rgf::integrations::doom3::Settings;
-using rgf::integrations::doom3::internal::InputState;
-using rgf::integrations::doom3::internal::kInsertKey;
+using integrations::doom3::Menu;
+using integrations::doom3::Settings;
+using integrations::doom3::internal::InputState;
+using integrations::doom3::internal::kInsertKey;
 
 TEST(Doom3Menu, TogglesOnPressAndClosesOnFocusLoss) {
   const auto kGui{rgf::test::CreateGuiContext()};

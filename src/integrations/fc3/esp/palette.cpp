@@ -1,0 +1,50 @@
+#include "palette.hpp"
+
+#include <cstdint>
+
+#include "internal/kind.hpp"
+
+namespace integrations::fc3::esp {
+
+namespace {
+
+constexpr std::uint32_t kPropColour{0xC000FF40};
+constexpr std::uint32_t kDeadColour{0x80606060};
+constexpr std::uint32_t kEnemyColour{0xFF3030FF};
+constexpr std::uint32_t kAllyColour{0xFF30FF30};
+constexpr std::uint32_t kCivilianColour{0xFFA0FFA0};
+constexpr std::uint32_t kAnimalColour{0xFF7070A0};
+constexpr std::uint32_t kBirdColour{0xFFC0C070};
+constexpr std::uint32_t kPredatorColour{0xFF2060FF};
+constexpr std::uint32_t kVehicleColour{0xFF40C0FF};
+
+}  // namespace
+
+std::uint32_t ColourOf(const EntityInfo& entity, Kind kind) noexcept {
+  if (entity.pawn && entity.pawn->dead) {
+    return kDeadColour;
+  }
+
+  switch (kind) {
+    case Kind::Self:
+    case Kind::Enemy:
+      return kEnemyColour;
+    case Kind::Ally:
+      return kAllyColour;
+    case Kind::Civilian:
+      return kCivilianColour;
+    case Kind::Predator:
+      return kPredatorColour;
+    case Kind::Animal:
+      return kAnimalColour;
+    case Kind::Bird:
+      return kBirdColour;
+    case Kind::Vehicle:
+      return kVehicleColour;
+    case Kind::Prop:
+    default:
+      return kPropColour;
+  }
+}
+
+}  // namespace integrations::fc3::esp

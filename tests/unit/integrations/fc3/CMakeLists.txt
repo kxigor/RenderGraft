@@ -22,7 +22,7 @@ add_gtest(aimbot_unit
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )
 
-set(rgf_fc3_dir "${PROJECT_SOURCE_DIR}/src/rgf/integrations/fc3")
+set(rgf_fc3_dir "${PROJECT_SOURCE_DIR}/src/integrations/fc3")
 
 add_gtest(esp_unit
   SOURCES colour_unit.cpp

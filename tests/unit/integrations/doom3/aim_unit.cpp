@@ -2,15 +2,15 @@
 
 #include <chrono>
 #include <cmath>
+#include <integrations/doom3/aim.hpp>
 #include <limits>
-#include <rgf/integrations/doom3/aim.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/math/ray.hpp>
 #include <rgf/math/vec3.hpp>
 
 namespace {
 
-using rgf::integrations::doom3::Aim;
+using integrations::doom3::Aim;
 using rgf::math::Radians;
 using rgf::math::Ray;
 using rgf::math::Vec3;

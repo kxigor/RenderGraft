@@ -1,22 +1,22 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <integrations/fc3/aimbot/aimbot.hpp>
 #include <numbers>
 #include <optional>
-#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 
 namespace {
 
-using rgf::aimbot::AimPoint;
-using rgf::aimbot::Choice;
-using rgf::aimbot::ChooseTarget;
-using rgf::aimbot::Limits;
-using rgf::aimbot::RankFn;
-using rgf::aimbot::Ranking;
-using rgf::aimbot::Weights;
-using rgf::integrations::fc3::EntityInfo;
-using rgf::integrations::fc3::EntitySnapshot;
-using rgf::integrations::fc3::PawnInfo;
+using integrations::fc3::EntityInfo;
+using integrations::fc3::EntitySnapshot;
+using integrations::fc3::PawnInfo;
+using integrations::fc3::aimbot::AimPoint;
+using integrations::fc3::aimbot::Choice;
+using integrations::fc3::aimbot::ChooseTarget;
+using integrations::fc3::aimbot::Limits;
+using integrations::fc3::aimbot::RankFn;
+using integrations::fc3::aimbot::Ranking;
+using integrations::fc3::aimbot::Weights;
 using rgf::math::Angle;
 using rgf::math::Ray;
 using rgf::math::Vec3;
@@ -123,10 +123,11 @@ TEST(AimbotAimPoint, KeepsTheHeadWhenTheSkeletonGaveUpBoth) {
 // suggest while all four sit on the same 0..1 scale. Two of them are put there
 // by Limits::NearError and Limits::NearRange; the other two arrive from the
 // ranker exactly as it wrote them, and nothing checks or repairs that. Far Cry
-// 3 holds the scale by accident of the user interface -- config::kMaxPriority
-// bounds the slider and ReachOf answers 0 or 1 -- which is fine for one title
-// and invisible to the author of the next. This ranker answers on a scale a
-// hundred times wider, the way a binding with its own notion of priority might.
+// 3 holds the scale by accident of the user interface --
+// integrations::fc3::settings::kMaxPriority bounds the slider and ReachOf
+// answers 0 or 1 -- which is fine for one title and invisible to the author of
+// the next. This ranker answers on a scale a hundred times wider, the way a
+// binding with its own notion of priority might.
 constexpr float kOffScalePriority{100.0F};
 
 [[nodiscard]] std::optional<Ranking> OffScaleFavourA(
@@ -147,8 +148,8 @@ class AimbotChoice : public ::testing::Test {
     return Ray{.origin = eye_, .direction = kEast};
   }
 
-  [[nodiscard]] std::optional<rgf::aimbot::Target> Pick(const Choice& choice,
-                                                        RankFn rank) const {
+  [[nodiscard]] std::optional<integrations::fc3::aimbot::Target> Pick(
+      const Choice& choice, RankFn rank) const {
     return ChooseTarget(snapshot_, View(), choice, rank, nullptr);
   }
 

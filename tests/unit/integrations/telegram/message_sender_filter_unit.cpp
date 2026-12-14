@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <integrations/telegram/message_info.hpp>
+#include <integrations/telegram/message_sender_filter.hpp>
 #include <limits>
-#include <rgf/integrations/telegram/message_info.hpp>
-#include <rgf/integrations/telegram/message_sender_filter.hpp>
 #include <system_error>
 
 #include "internal/message_layout.hpp"
@@ -11,9 +11,9 @@
 
 namespace {
 
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::MessageInfo;
-using rgf::integrations::telegram::MessageSenderFilter;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::MessageInfo;
+using integrations::telegram::MessageSenderFilter;
 using rgf::test::telegram::kFromPeerId;
 using MessageSenderFilterUnit = rgf::test::telegram::MessageFixture;
 

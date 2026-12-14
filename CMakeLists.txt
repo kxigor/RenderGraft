@@ -88,6 +88,7 @@ endif()
 
 include(cmake/ProjectTargets.cmake)
 add_subdirectory(src/rgf)
+add_subdirectory(src/integrations)
 
 if(RGF_BUILD_DLL)
   add_subdirectory(dll)

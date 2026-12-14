@@ -1,0 +1,16 @@
+#pragma once
+
+#include <cstdint>
+#include <integrations/fc3/pawn_info.hpp>
+#include <optional>
+
+namespace integrations::fc3 {
+
+// Reaches the agent through CEntity__GetCAIComponent, establishes its class
+// through the registry, and hands the fields to ReadAgent. Off the game there
+// is no accessor to call, so it falls back to taking the first component that
+// carries an agent pointer -- which is what the fixtures build, and the only
+// way any of this is testable without the engine.
+[[nodiscard]] std::optional<PawnInfo> ReadPawn(std::uintptr_t address) noexcept;
+
+}  // namespace integrations::fc3

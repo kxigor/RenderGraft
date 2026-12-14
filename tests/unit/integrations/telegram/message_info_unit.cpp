@@ -2,8 +2,8 @@
 
 #include <array>
 #include <cstdint>
+#include <integrations/telegram/message_info.hpp>
 #include <limits>
-#include <rgf/integrations/telegram/message_info.hpp>
 #include <rgf/process/error.hpp>
 #include <system_error>
 
@@ -12,8 +12,8 @@
 
 namespace {
 
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::MessageInfo;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::MessageInfo;
 using rgf::test::telegram::kFromPeerId;
 
 class MessageInfoUnit : public rgf::test::telegram::MessageFixture {

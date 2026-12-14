@@ -1,13 +1,13 @@
 #include <windows.h>
 
+#include <integrations/doom3/doom3.hpp>
 #include <rgf/app/log.hpp>
-#include <rgf/integrations/doom3/doom3.hpp>
 #include <rgf/module/entry.hpp>
 
 namespace {
 
 void OnAttach() {
-  const auto kRun{rgf::integrations::doom3::Run()};
+  const auto kRun{integrations::doom3::Run()};
   if (!kRun) {
     rgf::app::LogFailure("Doom 3 session", kRun.error());
     rgf::app::Logf("[rgf/doom3] error=%d category=%s\n", kRun.error().value(),

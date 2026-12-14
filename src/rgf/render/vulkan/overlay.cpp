@@ -6,12 +6,12 @@
 #include <cstdint>
 #include <exception>
 #include <memory>
-#include <rgf/render/vulkan/device.hpp>
 #include <rgf/render/vulkan/error.hpp>
-#include <rgf/render/vulkan/frames.hpp>
 #include <rgf/render/vulkan/overlay.hpp>
 #include <utility>
 
+#include "device.hpp"
+#include "frames.hpp"
 #include "internal/gui_context.hpp"
 
 namespace rgf::render::vulkan {

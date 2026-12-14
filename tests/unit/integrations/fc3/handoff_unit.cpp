@@ -2,21 +2,21 @@
 
 #include <atomic>
 #include <cstdint>
-#include <rgf/integrations/fc3/census.hpp>
-#include <rgf/integrations/fc3/snapshot.hpp>
+#include <integrations/fc3/census.hpp>
+#include <integrations/fc3/snapshot.hpp>
 #include <thread>
 
 #include "fc3_world.hpp"
 
 namespace {
 
-using rgf::testing::Fc3World;
-using rgf::testing::kEntityArrayOne;
-using rgf::testing::kEntityArrayTwo;
-using rgf::testing::kEntityOne;
-using rgf::testing::kEntityTwo;
-using rgf::testing::kScheduler;
-using rgf::testing::kWorldWrap;
+using rgf::test::fc3::Fc3World;
+using rgf::test::fc3::kEntityArrayOne;
+using rgf::test::fc3::kEntityArrayTwo;
+using rgf::test::fc3::kEntityOne;
+using rgf::test::fc3::kEntityTwo;
+using rgf::test::fc3::kScheduler;
+using rgf::test::fc3::kWorldWrap;
 
 // ThreadSanitizer does not exist for this target, and the other suites are
 // single-threaded, so nothing there can observe the race the triple buffer
@@ -50,7 +50,7 @@ class Fc3HandoffUnit : public Fc3World {
   }
 
   [[nodiscard]] static bool IsSelfConsistent(
-      const rgf::integrations::fc3::EntityInfo& entity) {
+      const integrations::fc3::EntityInfo& entity) {
     return entity.transform.Translation().x == PositionFor(entity.address);
   }
 };
@@ -67,7 +67,7 @@ TEST_F(Fc3HandoffUnit, TheHeldSnapshotDoesNotChangeUnderTheReader) {
   std::thread writer{[this, &walking] {
     for (int walk{0}; walk < kWalks; ++walk) {
       Poke(kEntityArrayOne, (walk % 2) == 0 ? At(kEntityOne) : At(kEntityTwo));
-      rgf::integrations::fc3::TakeCensus(At(kScheduler));
+      integrations::fc3::TakeCensus(At(kScheduler));
     }
     walking.store(false);
   }};
@@ -76,11 +76,11 @@ TEST_F(Fc3HandoffUnit, TheHeldSnapshotDoesNotChangeUnderTheReader) {
   std::uint32_t torn{0};
   std::uint32_t moved{0};
   while (walking.load()) {
-    rgf::integrations::fc3::PublishCensus();
+    integrations::fc3::PublishCensus();
 
-    const rgf::integrations::fc3::EntitySnapshot& kSnapshot{
-        rgf::integrations::fc3::LastSnapshot()};
-    ASSERT_LE(kSnapshot.count, rgf::integrations::fc3::kMaxEntities);
+    const integrations::fc3::EntitySnapshot& kSnapshot{
+        integrations::fc3::LastSnapshot()};
+    ASSERT_LE(kSnapshot.count, integrations::fc3::kMaxEntities);
     if (kSnapshot.count == 0) {
       continue;
     }

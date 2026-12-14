@@ -8,7 +8,7 @@ The engineering goal is a reusable Windows instrumentation core, a graphics laye
 
 | Application | What it contributes | Status |
 | --- | --- | --- |
-| Telegram Desktop 7.5.1, Windows x64, Qt 6.12.0 | Sender identity determines which message content and static history avatars to mask. The adapter identifies the [supported executable build](../src/rgf/integrations/telegram/internal/build.hpp). | Working preview |
+| Telegram Desktop 7.5.1, Windows x64, Qt 6.12.0 | Sender identity determines which message content and static history avatars to mask. The adapter identifies the [supported executable build](../src/integrations/telegram/internal/build.hpp). | Working preview |
 | Far Cry 3, Windows x86, Direct3D 11 | The camera and object positions determine where the overlay draws boxes on a frame. The executable is `farcry3_d3d11.exe`. A specific binary revision still needs to be recorded for timing runs. | Working single-player example |
 | Steam Doom 3 1.3.1, Windows x86, OpenGL | Native camera and entity bounds drive enemy ESP through the original engine's rendering and input hooks. | Working single-player example |
 | Steam The Talos Principle build 440323, Windows x64, Vulkan | Puzzle objects, mines, and turrets use the shared Vulkan overlay with application-specific camera and bounds access. | Working single-player example |

@@ -7,12 +7,11 @@
 #include <cstdlib>
 #include <expected>
 #include <functional>
+#include <integrations/telegram/history_image_hook.hpp>
+#include <integrations/telegram/internal/history.hpp>
 #include <memory>
 #include <rgf/core/cast.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/integrations/telegram/history_image_hook.hpp>
-#include <rgf/integrations/telegram/internal/history.hpp>
-#include <rgf/qt/internal/abi.hpp>
 #include <span>
 #include <system_error>
 #include <thread>
@@ -20,14 +19,15 @@
 #include <vector>
 
 #include "internal/build.hpp"
+#include "internal/raster_layout.hpp"
 #include "probe_device.hpp"
 
 namespace {
 
-namespace qt = rgf::qt::internal;
-namespace telegram = rgf::integrations::telegram::internal;
-using rgf::integrations::telegram::HistoryImageHook;
-using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
+namespace qt = rgf::render::qt;
+namespace telegram = integrations::telegram::internal;
+using integrations::telegram::HistoryImageHook;
+using RasterTable = std::array<void*, qt::internal::kRasterVirtualCount + 1>;
 using rgf::test::telegram::DeviceTable;
 using rgf::test::telegram::MakeDeviceTable;
 using rgf::test::telegram::ProbeDevice;
@@ -37,7 +37,7 @@ constexpr SIZE_T kPageSize{4096};
 constexpr qt::RectF kBounds{
     .x = 12.0, .y = 24.0, .width = 96.0, .height = 64.0};
 constexpr qt::RectF kSource{.x = 3.0, .y = 4.0, .width = 48.0, .height = 32.0};
-constexpr qt::Image kImage{};
+constexpr qt::internal::Image kImage{};
 constexpr std::int32_t kImageFlags{0x2468};
 constexpr qt::Color kColor{.spec = 1,
                            .alpha = 0xffff,
@@ -52,14 +52,15 @@ struct ProbeEngine : qt::PaintEngine {
   explicit ProbeEngine(void** table) : PaintEngine{table} {}
 
   void DrawImage() {
-    rgf::core::PointerCast<qt::DrawImageRectFn>(vtable[qt::kDrawImageRectSlot])(
-        this, kBounds, kImage, kSource, kImageFlags);
+    rgf::core::PointerCast<qt::internal::DrawImageRectFn>(
+        vtable[qt::kDrawImageRectSlot])(this, kBounds, kImage, kSource,
+                                        kImageFlags);
   }
 
   std::vector<Event> events;
   unsigned int originalImageCalls{};
   const qt::RectF* originalRectangle{nullptr};
-  const qt::Image* originalImage{nullptr};
+  const qt::internal::Image* originalImage{nullptr};
   const qt::RectF* originalSource{nullptr};
   std::int32_t originalFlags{};
   qt::RectF rectangle{};
@@ -73,7 +74,7 @@ struct ProbeEngine : qt::PaintEngine {
 }
 
 void OriginalImage(qt::PaintEngine* engine, const qt::RectF& rectangle,
-                   const qt::Image& image, const qt::RectF& source,
+                   const qt::internal::Image& image, const qt::RectF& source,
                    std::int32_t flags) {
   auto& probe{Engine(engine)};
   ++probe.originalImageCalls;
@@ -101,8 +102,8 @@ void FillColor(qt::PaintEngine* engine, const qt::RectF& rectangle,
   return table;
 }
 
-[[nodiscard]] qt::PaintDevice* RedirectedDevice(const qt::PaintDevice* device,
-                                                qt::Point* offset) {
+[[nodiscard]] qt::internal::PaintDevice* RedirectedDevice(
+    const qt::internal::PaintDevice* device, qt::internal::Point* offset) {
   const auto* kProbe{rgf::core::PointerCast<const ProbeDevice*>(device)};
   ++kProbe->redirectCalls;
   EXPECT_EQ(offset, nullptr);
@@ -119,12 +120,14 @@ struct PaintState {
 
 struct ProbeWidget {
   void** vtable{nullptr};
-  std::array<std::byte, qt::kWidgetPaintDeviceOffset - sizeof(void*)> primary{};
+  std::array<std::byte, qt::internal::kWidgetPaintDeviceOffset - sizeof(void*)>
+      primary{};
   ProbeDevice device;
   PaintState* paint{nullptr};
 };
 
-static_assert(offsetof(ProbeWidget, device) == qt::kWidgetPaintDeviceOffset);
+static_assert(offsetof(ProbeWidget, device) ==
+              qt::internal::kWidgetPaintDeviceOffset);
 
 void OriginalPaint(qt::Widget* widget, qt::PaintEvent* event) {
   auto& state{*rgf::core::PointerCast<ProbeWidget*>(widget)->paint};
@@ -183,7 +186,7 @@ class HistoryImageHookUnit : public ::testing::Test {
     callbackCalls = calls.get();
     auto createdHook{HistoryImageHook::Create(
         tables, rasterTable.data() + 1, GetCurrentThreadId(),
-        [this, calls = std::move(calls)](const rgf::qt::RasterCanvas& canvas,
+        [this, calls = std::move(calls)](const qt::RasterCanvas& canvas,
                                          const qt::RectF& bounds) noexcept {
           ++*calls;
           EXPECT_EQ(hook->ImageCalls(), *calls);
@@ -283,7 +286,7 @@ TEST_F(HistoryImageHookUnit, CreationLeavesOriginalPaintUnchanged) {
 TEST_F(HistoryImageHookUnit, RejectsEmptyPaintTables) {
   const auto kCreated{HistoryImageHook::Create(
       {}, rasterTable.data() + 1, GetCurrentThreadId(),
-      [](const rgf::qt::RasterCanvas&, const qt::RectF&) noexcept {
+      [](const qt::RasterCanvas&, const qt::RectF&) noexcept {
         return false;
       })};
 
@@ -298,7 +301,7 @@ TEST_F(HistoryImageHookUnit, RejectsNullPaintTable) {
                            rgf::hook::Vtable{nullptr}};
   const auto kCreated{HistoryImageHook::Create(
       kTables, rasterTable.data() + 1, GetCurrentThreadId(),
-      [](const rgf::qt::RasterCanvas&, const qt::RectF&) noexcept {
+      [](const qt::RasterCanvas&, const qt::RectF&) noexcept {
         return false;
       })};
 
@@ -312,7 +315,7 @@ TEST_F(HistoryImageHookUnit, RejectsDuplicatePaintTables) {
   const std::array kTables{rgf::hook::Vtable{table}, rgf::hook::Vtable{table}};
   const auto kCreated{HistoryImageHook::Create(
       kTables, rasterTable.data() + 1, GetCurrentThreadId(),
-      [](const rgf::qt::RasterCanvas&, const qt::RectF&) noexcept {
+      [](const qt::RasterCanvas&, const qt::RectF&) noexcept {
         return false;
       })};
 

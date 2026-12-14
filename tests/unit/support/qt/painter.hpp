@@ -1,20 +1,20 @@
 #pragma once
 
-#include <rgf/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 
-namespace rgf::qt::internal {
+namespace rgf::render::qt {
 
 struct Painter {
   PaintEngine* engine{nullptr};
   mutable unsigned int engineLookups{};
 };
 
-}  // namespace rgf::qt::internal
+}  // namespace rgf::render::qt
 
 namespace rgf::test {
 
-[[nodiscard]] inline qt::internal::PaintEngine* GetPaintEngine(
-    const qt::internal::Painter* painter) {
+[[nodiscard]] inline render::qt::PaintEngine* GetPaintEngine(
+    const render::qt::Painter* painter) {
   return painter->engine;
 }
 

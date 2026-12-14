@@ -1,14 +1,14 @@
 #include <gtest/gtest.h>
 
+#include <integrations/talos/projection.hpp>
 #include <limits>
-#include <rgf/integrations/talos/projection.hpp>
 #include <rgf/math/screen.hpp>
 
 namespace {
 
-using rgf::integrations::talos::CameraOrigin;
-using rgf::integrations::talos::ViewProjection;
-using rgf::integrations::talos::internal::Camera;
+using integrations::talos::CameraOrigin;
+using integrations::talos::ViewProjection;
+using integrations::talos::internal::Camera;
 using rgf::math::Vec3;
 using rgf::math::WorldToScreen;
 
