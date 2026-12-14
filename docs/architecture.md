@@ -60,6 +60,18 @@ The [settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](.
 
 The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
 
+### Header dependencies
+
+The [Far Cry 3 umbrella header](../include/rgf/integrations/fc3/fc3.hpp) still groups the model API. For a single type, include its own header. Code that previously included `fc3/internal/structs.hpp` directly can use [`camera_basis.hpp`](../include/rgf/integrations/fc3/camera_basis.hpp), [`entity_info.hpp`](../include/rgf/integrations/fc3/entity_info.hpp), [`pawn_info.hpp`](../include/rgf/integrations/fc3/pawn_info.hpp), or [`rejection.hpp`](../include/rgf/integrations/fc3/rejection.hpp).
+
+[`Diagnostics`](../include/rgf/integrations/fc3/diagnostics.hpp) and the [reach functions](../include/rgf/integrations/fc3/reach.hpp) have their own headers. The previous `module.hpp` and `trace.hpp` paths still expose these declarations.
+
+The remaining [FC3 implementation headers](../src/rgf/integrations/fc3/internal) live beside their sources. The [tests](../tests/unit/integrations/fc3/CMakeLists.txt) that need them get a private include path to the FC3 directory. Linking the library does not add that path to a consumer's include directories.
+
+For Qt drawing, [`drawing_types.hpp`](../include/rgf/qt/drawing_types.hpp) exposes `rgf::qt::PointF`, `RectF`, and `Color`. These names refer to the same types as the original names in `rgf::qt::internal`. [`RasterCanvas`](../include/rgf/qt/raster_canvas.hpp) uses those types without pulling in image or widget layouts. Each layout header keeps its size and offset checks beside the definitions.
+
+The [Doom 3 menu](../include/rgf/integrations/doom3/menu.hpp) and [Talos menu](../include/rgf/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/rgf/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/rgf/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
+
 ### Graphics dependencies
 
 All three renderers depend on [`rgf::render::frame`](../include/rgf/render/frame.hpp). This header defines the frame callback without including any platform or graphics headers. Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
