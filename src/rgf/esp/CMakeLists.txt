@@ -26,6 +26,6 @@ add_library(rgf_esp STATIC
 )
 add_library(rgf::esp ALIAS rgf_esp)
 
-target_link_libraries(rgf_esp PUBLIC rgf::config rgf::math)
+target_link_libraries(rgf_esp PUBLIC rgf::integrations::fc3::settings rgf::math)
 target_link_libraries(rgf_esp PRIVATE rgf::render rgf::integrations::fc3 rgf::imgui::core)
 rgf_configure_library(rgf_esp)

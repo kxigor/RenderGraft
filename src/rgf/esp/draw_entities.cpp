@@ -4,12 +4,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <optional>
-#include <rgf/config/config.hpp>
 #include <rgf/esp/internal/draw.hpp>
 #include <rgf/esp/internal/palette.hpp>
 #include <rgf/esp/internal/projection.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/math/angle.hpp>
 
 namespace rgf::esp {

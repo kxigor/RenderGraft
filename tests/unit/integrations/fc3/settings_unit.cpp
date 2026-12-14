@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <rgf/config/config.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 
 TEST(ConfigUnit, StartsWithTheEspOnAndNothingPending) {
   const rgf::config::Settings kDefaults{};

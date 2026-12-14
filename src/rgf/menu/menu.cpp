@@ -3,7 +3,7 @@
 #include <windows.h>
 
 #include <atomic>
-#include <rgf/config/config.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/menu/menu.hpp>
 
 // NOLINTNEXTLINE(readability-identifier-naming)

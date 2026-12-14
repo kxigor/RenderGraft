@@ -1,5 +1,4 @@
 add_subdirectory(core)
-add_subdirectory(config)
 add_subdirectory(math)
 
 if(WIN32)
@@ -10,7 +9,11 @@ if(WIN32)
   add_subdirectory(qt)
   add_subdirectory(process)
   add_subdirectory(ui)
-  add_subdirectory(integrations)
+endif()
+
+add_subdirectory(integrations)
+
+if(WIN32)
   add_subdirectory(aimbot)
   add_subdirectory(render)
   add_subdirectory(menu)

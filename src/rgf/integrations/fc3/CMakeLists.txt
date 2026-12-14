@@ -1,3 +1,12 @@
+add_library(rgf_config STATIC settings.cpp)
+add_library(rgf::integrations::fc3::settings ALIAS rgf_config)
+add_library(rgf::config ALIAS rgf_config)
+rgf_configure_library(rgf_config)
+
+if(NOT WIN32)
+  return()
+endif()
+
 add_library(rgf_integrations_fc3 STATIC
   module.cpp
   camera.cpp

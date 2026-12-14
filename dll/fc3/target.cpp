@@ -2,9 +2,9 @@
 #include <expected>
 #include <optional>
 #include <rgf/aimbot/aimbot.hpp>
-#include <rgf/config/config.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/math/angle.hpp>
 #include <rgf/math/direction.hpp>
 #include <rgf/math/ray.hpp>

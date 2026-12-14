@@ -1,4 +1,4 @@
-#include <rgf/config/config.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 
 namespace rgf::config {
 

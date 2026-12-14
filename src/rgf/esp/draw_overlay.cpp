@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
-#include <rgf/config/config.hpp>
 #include <rgf/esp/internal/draw.hpp>
 #include <rgf/esp/internal/projection.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/math/angle.hpp>
 
 namespace rgf::esp {

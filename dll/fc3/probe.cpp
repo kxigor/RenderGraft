@@ -2,8 +2,8 @@
 #include <expected>
 #include <optional>
 #include <rgf/app/log.hpp>
-#include <rgf/config/config.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <system_error>
 
 #include "internal.hpp"

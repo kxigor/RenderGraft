@@ -2,12 +2,12 @@
 
 #include <expected>
 #include <optional>
-#include <rgf/config/config.hpp>
 #include <rgf/esp/esp.hpp>
 #include <rgf/esp/internal/draw.hpp>
 #include <rgf/esp/internal/panel.hpp>
 #include <rgf/esp/internal/projection.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <system_error>
 
 namespace rgf::esp {

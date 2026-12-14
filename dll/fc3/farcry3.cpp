@@ -5,11 +5,11 @@
 #include <rgf/abi/abi.hpp>
 #include <rgf/app/detour_guard.hpp>
 #include <rgf/app/scoped_hooks.hpp>
-#include <rgf/config/config.hpp>
 #include <rgf/esp/esp.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
+#include <rgf/integrations/fc3/settings.hpp>
 #include <rgf/process/memory.hpp>
 
 #include "internal.hpp"
