@@ -321,7 +321,7 @@ void EmitCopy(std::uint8_t* output, std::span<const std::uint8_t> input,
 [[nodiscard]] std::expected<Allocation, std::error_code> AllocateTrampoline(
     const Plan& plan, std::uintptr_t target, std::size_t relayOffset,
     std::size_t size) noexcept {
-  if (!kIsX64) {
+  if (!kHas64BitPointers) {
     return Allocate(size);
   }
   const auto kRange{FindRange(plan, target, relayOffset)};
@@ -382,7 +382,7 @@ std::expected<Trampoline, std::error_code> BuildTrampoline(
   }
   const auto kRelayOffset{plan->copySize +
                           (plan->jumpBack ? kEntryJumpSize : 0)};
-  const auto kSize{kRelayOffset + (kIsX64 ? kRelaySize : 0)};
+  const auto kSize{kRelayOffset + (kHas64BitPointers ? kRelaySize : 0)};
   auto allocation{AllocateTrampoline(*plan, target, kRelayOffset, kSize)};
   if (!allocation) {
     return std::unexpected{allocation.error()};
@@ -396,7 +396,7 @@ std::expected<Trampoline, std::error_code> BuildTrampoline(
     WriteJump(code + plan->copySize, kBase + plan->copySize,
               target + plan->entrySize);
   }
-  if (kIsX64) {
+  if (kHas64BitPointers) {
     auto* relay{code + kRelayOffset};
     std::fill_n(relay, kRelayHeaderSize, std::uint8_t{0});
     relay[0] = kIndirect;
@@ -410,7 +410,7 @@ std::expected<Trampoline, std::error_code> BuildTrampoline(
   trampoline.code = std::move(*allocation);
   trampoline.entrySize = plan->entrySize;
   WriteJump(trampoline.patch.data(), target,
-            kIsX64 ? kBase + kRelayOffset : detour);
+            kHas64BitPointers ? kBase + kRelayOffset : detour);
   return trampoline;
 }
 

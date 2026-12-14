@@ -8,7 +8,8 @@
 namespace rgf::hook::internal {
 
 inline constexpr std::size_t kMaxInstructionSize{15};
-inline constexpr bool kIsX64{sizeof(std::uintptr_t) == sizeof(std::uint64_t)};
+inline constexpr bool kHas64BitPointers{sizeof(std::uintptr_t) ==
+                                        sizeof(std::uint64_t)};
 
 enum class Flow : std::uint8_t { Next, Call, Jump, ConditionalJump, Return };
 
