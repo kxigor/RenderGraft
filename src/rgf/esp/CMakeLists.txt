@@ -15,11 +15,6 @@
 # only <imgui.h> draw lists, never imgui_impl_*, so a title on OpenGL or Vulkan
 # would not change a line here.
 
-add_library(rgf_esp_draw STATIC labelled_box.cpp)
-add_library(rgf::esp::draw ALIAS rgf_esp_draw)
-target_link_libraries(rgf_esp_draw PUBLIC rgf::math PRIVATE rgf::imgui::core)
-rgf_configure_library(rgf_esp_draw)
-
 add_library(rgf_esp STATIC
   palette.cpp
   draw_entities.cpp

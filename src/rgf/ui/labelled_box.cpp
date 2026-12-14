@@ -1,9 +1,9 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <rgf/esp/labelled_box.hpp>
+#include <rgf/ui/labelled_box.hpp>
 
-namespace rgf::esp {
+namespace rgf::ui {
 
 void DrawLabelledBox(const math::ScreenRect& rect, std::string_view label,
                      std::uint32_t color) noexcept {
@@ -26,4 +26,4 @@ void DrawLabelledBox(const math::ScreenRect& rect, std::string_view label,
   }
 }
 
-}  // namespace rgf::esp
+}  // namespace rgf::ui

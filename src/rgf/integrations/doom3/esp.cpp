@@ -2,9 +2,9 @@
 
 #include <chrono>
 #include <cstddef>
-#include <rgf/esp/labelled_box.hpp>
 #include <rgf/integrations/doom3/esp.hpp>
 #include <rgf/integrations/doom3/projection.hpp>
+#include <rgf/ui/labelled_box.hpp>
 #include <string>
 
 namespace rgf::integrations::doom3 {
@@ -16,7 +16,7 @@ void DrawEntity(const EspEntity& entity, const math::ScreenRect& rect) {
   const ImU32 kColor{entity.visible ? kVisible : kOccluded};
   const std::string kLabel{entity.name + "  " + std::to_string(entity.health) +
                            " HP"};
-  esp::DrawLabelledBox(rect, kLabel, kColor);
+  ui::DrawLabelledBox(rect, kLabel, kColor);
 }
 
 }  // namespace

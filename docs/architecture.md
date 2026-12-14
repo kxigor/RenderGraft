@@ -12,7 +12,7 @@ The working adapters run inside the application whose rendering they customize. 
 | Direct3D 11 graphics | `rgf::render`, `rgf::app`, `rgf::math` | Manage the game session and per-frame callback, project world coordinates onto the screen, and draw the overlay. |
 | OpenGL graphics | `rgf::render::opengl` within `rgf::render`, `rgf::imgui::opengl2` | Create the `SwapBuffers` hook, own a separate WGL context, and render ImGui while restoring the application's graphics state. |
 | Vulkan graphics | `rgf::render::vulkan`, `rgf::imgui::vulkan` | Borrow the application's Vulkan handles, draw into acquired swapchain images, and chain overlay submissions with presentation semaphores. |
-| Shared ESP drawing | `rgf::esp::draw` | Draw labelled screen rectangles using ImGui, independently of the application and graphics API. |
+| Shared UI | `rgf::ui` | Draw labelled screen rectangles using ImGui, independently of the application and graphics API. |
 | Qt graphics | `rgf::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
 | Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::menu`, `rgf::config` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
@@ -39,7 +39,7 @@ The Direct3D 11 game session accepts an `rgf::app::Game` implementation and inst
 
 OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/rgf/render/opengl](../src/rgf/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.
 
-The shared [labelled-box primitive](../include/rgf/esp/labelled_box.hpp) belongs to `rgf::esp::draw`. Its inputs are a screen rectangle, a label, and a color. It uses ImGui draw lists and has no game or graphics-backend dependency. The older `rgf::esp` frame orchestration still depends on Far Cry 3.
+The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. The `rgf::esp::draw` CMake alias and the [previous header](../include/rgf/esp/labelled_box.hpp) remain available for callers that use `rgf::esp::DrawLabelledBox`. The `rgf::esp` frame orchestration still depends on Far Cry 3.
 
 Doom 3's native camera layout, AI classification, physics access, input state, and settings remain in `integrations/doom3`. Its game-draw hook captures a scene snapshot, and its OpenGL callback projects that snapshot and calls the shared drawing primitive. The addresses identifying the Steam game-draw entry belong to this adapter. The common `SwapBuffers` hook belongs to the graphics backend. See the [Doom 3 adapter](adapters/doom3.md).
 

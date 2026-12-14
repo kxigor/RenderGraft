@@ -1,10 +1,10 @@
 #include <imgui.h>
 
 #include <cstdint>
-#include <rgf/esp/labelled_box.hpp>
 #include <rgf/integrations/talos/esp.hpp>
 #include <rgf/math/projection.hpp>
 #include <rgf/math/screen.hpp>
+#include <rgf/ui/labelled_box.hpp>
 #include <string_view>
 
 namespace rgf::integrations::talos {
@@ -70,7 +70,7 @@ std::size_t DrawEsp(const SceneFrame& scene) noexcept {
         kRect->bottom < 0.0F || kRect->top > kSize.y) {
       continue;
     }
-    esp::DrawLabelledBox(*kRect, kStyle.label, kStyle.color);
+    ui::DrawLabelledBox(*kRect, kStyle.label, kStyle.color);
     ++drawn;
   }
   return drawn;
