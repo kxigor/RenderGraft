@@ -76,10 +76,13 @@ Replace the old include paths with the headers that own the declarations. The ex
 | `rgf/esp/labelled_box.hpp` | [`rgf/ui/labelled_box.hpp`](../include/rgf/ui/labelled_box.hpp) | `rgf::ui::DrawLabelledBox` |
 | `rgf/render/overlay.hpp` | [`rgf/render/dxgi/overlay.hpp`](../include/rgf/render/dxgi/overlay.hpp) | `rgf::render::dxgi` |
 | `integrations/fc3/module.hpp` | [`integrations/fc3/diagnostics.hpp`](../include/integrations/fc3/diagnostics.hpp) | `integrations::fc3::Diagnostics` |
+| `rgf/render/qt/internal/paint_api.hpp` | [`rgf/render/qt/paint_api.hpp`](../include/rgf/render/qt/paint_api.hpp) | `rgf::render::qt` |
 
-The FC3 settings, menu, session, aimbot, and ESP namespaces have moved even for clients already using the new headers. `ScopedHooks`, `DetourGuard`, and logging stay in `rgf::app`.
+The FC3 namespace changes also apply to clients that already use the new headers. `ScopedHooks`, `DetourGuard`, and logging stay in `rgf::app`. The session supplies a required [surface size callback](../include/rgf/render/frame.hpp) to `Game::OnFrame` and `esp::DrawFrame`.
 
 Use `rgf::ui::DrawLabelledBox` in place of `rgf::esp::DrawLabelledBox`. Use `rgf::render::SurfaceSize` from `<rgf/render/frame.hpp>` and qualify `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay` with `rgf::render::dxgi`.
+
+Qt clients can use the [paint API](../include/rgf/render/qt/paint_api.hpp) without `internal/abi.hpp` or the raster and widget layouts. The [OpenGL](../include/rgf/render/opengl/overlay.hpp) and [Vulkan](../include/rgf/render/vulkan/overlay.hpp) overlays manage resources internally. The former public `opengl/context.hpp`, `vulkan/device.hpp`, `vulkan/frames.hpp`, and `vulkan/loader.hpp` have no public equivalents.
 
 ### Compiler targets and calling conventions
 
@@ -113,7 +116,7 @@ Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry
 
 Telegram uses the [Qt renderer](../src/rgf/render/qt) for widget and raster painting. Qt works independently of ImGui and the frame callback. The [Qt tests](../tests/unit/render/qt) and [Telegram tests](../tests/unit/integrations/telegram) share [drawing fixtures](../tests/unit/support/qt). Only the Qt implementation and these tests need the [raster and widget layouts](../src/rgf/render/qt/internal). Each test includes the layout it exercises.
 
-The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) supplies `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`. The FC3 session passes `BackBufferSize` by reference through `Game::OnFrame` and `esp::DrawFrame`. The [diagnostic panel](../src/integrations/fc3/esp/panel_world.cpp) reads the size only when it draws the back buffer row. Both entry points now require a `rgf::render::SurfaceSizeCallback&`.
+The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) supplies `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`. The FC3 session passes `BackBufferSize` by reference through `Game::OnFrame` and `esp::DrawFrame`. The [diagnostic panel](../src/integrations/fc3/esp/panel_world.cpp) reads the size only when it draws the back buffer row.
 
 The CMake target `rgf::render` still links DXGI and OpenGL together for existing consumers. It is now an interface target. Consumers that used the combined static archive directly need to link the individual backend libraries.
 
