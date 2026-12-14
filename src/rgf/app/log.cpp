@@ -7,9 +7,10 @@
 #include <cstring>
 #include <cwchar>
 #include <rgf/app/log.hpp>
-#include <rgf/app/module.hpp>
 #include <rgf/win/scoped_handle.hpp>
 #include <system_error>
+
+#include "internal/self_module.hpp"
 
 namespace rgf::app {
 
