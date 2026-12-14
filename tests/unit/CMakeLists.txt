@@ -1,7 +1,7 @@
 set(rgf_unit_timeout 30)
 set(rgf_unit_dir "${CMAKE_CURRENT_SOURCE_DIR}")
 
-add_subdirectory(basic)
+add_subdirectory(core)
 add_subdirectory(math)
 add_subdirectory(integrations)
 
