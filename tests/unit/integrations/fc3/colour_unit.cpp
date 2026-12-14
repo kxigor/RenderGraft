@@ -8,29 +8,11 @@
 
 namespace {
 
-using rgf::integrations::fc3::AgentKind;
 using rgf::integrations::fc3::Kind;
-using rgf::integrations::fc3::PawnInfo;
 
-[[nodiscard]] PawnInfo Pirate() {
-  return PawnInfo{.kind = AgentKind::Pawn,
-                  .army = 1,
-                  .faction = rgf::integrations::fc3::kFactionPirate,
-                  .agentType = rgf::integrations::fc3::kAgentUnknown,
-                  .ownArmyBit = 0x02,
-                  .hostileMask = 0x03,
-                  .reverseHostileMask = 0x00,
-                  .dead = false};
-}
-
-}  // namespace
-
-// Death outranks the kind, so a body is never mistaken for a standing threat at
-// a glance -- which is the whole reason the overlay colours it separately.
 TEST(EspColourUnit, TheDeadKeepTheirOwnColourWhateverTheyWere) {
   rgf::integrations::fc3::EntityInfo entity{};
-  entity.pawn = Pirate();
-  entity.pawn->dead = true;
+  entity.pawn = rgf::integrations::fc3::PawnInfo{.dead = true};
 
   const std::uint32_t kDead{rgf::esp::ColourOf(entity, Kind::Enemy)};
   entity.pawn->dead = false;
@@ -38,9 +20,6 @@ TEST(EspColourUnit, TheDeadKeepTheirOwnColourWhateverTheyWere) {
   EXPECT_NE(kDead, rgf::esp::ColourOf(entity, Kind::Enemy));
 }
 
-// Every kind the engine can name has to answer, including the ones the overlay
-// does not draw: a missing case would fall through to the prop colour and paint
-// a man green.
 TEST(EspColourUnit, EveryKindHasAColour) {
   const rgf::integrations::fc3::EntityInfo kEntity{};
 
@@ -50,3 +29,5 @@ TEST(EspColourUnit, EveryKindHasAColour) {
     EXPECT_NE(rgf::esp::ColourOf(kEntity, kKind), 0U);
   }
 }
+
+}  // namespace

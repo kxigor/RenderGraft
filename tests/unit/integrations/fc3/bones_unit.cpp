@@ -4,7 +4,8 @@
 #include <rgf/integrations/fc3/internal/bones.hpp>
 #include <rgf/integrations/fc3/internal/components.hpp>
 #include <rgf/integrations/fc3/internal/layout.hpp>
-#include <support/fc3_world.hpp>
+
+#include "fc3_world.hpp"
 
 namespace {
 

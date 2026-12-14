@@ -3,8 +3,9 @@
 #include <atomic>
 #include <cstdint>
 #include <rgf/integrations/fc3/fc3.hpp>
-#include <support/fc3_world.hpp>
 #include <thread>
+
+#include "fc3_world.hpp"
 
 namespace {
 
