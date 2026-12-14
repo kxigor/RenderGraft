@@ -1,5 +1,6 @@
+#include "context.hpp"
+
 #include <exception>
-#include <rgf/render/opengl/context.hpp>
 #include <rgf/win/error.hpp>
 #include <utility>
 

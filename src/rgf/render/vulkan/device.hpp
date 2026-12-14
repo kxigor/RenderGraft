@@ -3,9 +3,10 @@
 #include <vulkan/vulkan.h>
 
 #include <expected>
-#include <rgf/render/vulkan/loader.hpp>
 #include <rgf/render/vulkan/presentation.hpp>
 #include <system_error>
+
+#include "loader.hpp"
 
 namespace rgf::render::vulkan {
 

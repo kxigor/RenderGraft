@@ -19,6 +19,6 @@ add_gtest(render_unit
     dxgi/present_hook_unit.cpp
     opengl/overlay_unit.cpp
   LIBRARIES rgf::render rgf::imgui::core
-  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}" "${PROJECT_SOURCE_DIR}/src/rgf/render/opengl"
   PROPERTIES TIMEOUT 60
 )

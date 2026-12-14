@@ -1,6 +1,7 @@
+#include "device.hpp"
+
 #include <algorithm>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/vulkan/device.hpp>
 #include <utility>
 #include <vector>
 

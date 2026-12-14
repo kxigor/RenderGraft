@@ -7,13 +7,13 @@
 #include <exception>
 #include <expected>
 #include <memory>
-#include <rgf/render/opengl/context.hpp>
 #include <rgf/render/opengl/overlay.hpp>
 #include <rgf/win/error.hpp>
 #include <string>
 #include <system_error>
 #include <utility>
 
+#include "context.hpp"
 #include "internal/gui_context.hpp"
 
 namespace rgf::render::opengl {

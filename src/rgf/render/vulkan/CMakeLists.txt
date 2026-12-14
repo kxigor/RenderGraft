@@ -7,7 +7,7 @@ add_library(rgf_render_vulkan STATIC
 )
 add_library(rgf::render::vulkan ALIAS rgf_render_vulkan)
 target_link_libraries(rgf_render_vulkan
-  PUBLIC Vulkan::Headers rgf::win rgf::render::frame
-  PRIVATE rgf::imgui::vulkan rgf_render_imgui rgf::core
+  PUBLIC Vulkan::Headers rgf::render::frame
+  PRIVATE rgf::imgui::vulkan rgf_render_imgui rgf::core rgf::win
 )
 rgf_configure_library(rgf_render_vulkan)
