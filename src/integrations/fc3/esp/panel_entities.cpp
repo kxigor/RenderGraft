@@ -10,7 +10,7 @@
 #include "panel.hpp"
 #include "visibility.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 namespace {
 
@@ -21,31 +21,29 @@ constexpr float kMinAimDistance{1.0F};
 
 constexpr std::int32_t kNoPawnField{-99};
 
-void ShowVector(const char* label, const math::Vec3& value) {
+void ShowVector(const char* label, const rgf::math::Vec3& value) {
   ImGui::Text("%-14s %9.3f %9.3f %9.3f", label, static_cast<double>(value.x),
               static_cast<double>(value.y), static_cast<double>(value.z));
 }
 
 struct Nearby {
-  const integrations::fc3::EntityInfo* entity{nullptr};
+  const EntityInfo* entity{nullptr};
   float distance{0.0F};
 };
 
 using NearbyRows = std::array<Nearby, kNearbyRows>;
 
-[[nodiscard]] Nearby UnderCrosshair(const math::Vec3& eye,
-                                    const math::Vec3& forward) noexcept {
-  const integrations::fc3::EntitySnapshot& kSnapshot{
-      integrations::fc3::LastSnapshot()};
+[[nodiscard]] Nearby UnderCrosshair(const rgf::math::Vec3& eye,
+                                    const rgf::math::Vec3& forward) noexcept {
+  const EntitySnapshot& kSnapshot{LastSnapshot()};
 
   Nearby hit{};
   Nearby spare{};
   float best{kAimTolerance};
   float fallback{kAimTolerance};
 
-  for (const integrations::fc3::EntityInfo& kEntity :
-       integrations::fc3::Entities(kSnapshot)) {
-    const math::Vec3 kDelta{kEntity.transform.Translation() - eye};
+  for (const EntityInfo& kEntity : Entities(kSnapshot)) {
+    const rgf::math::Vec3 kDelta{kEntity.transform.Translation() - eye};
     const float kDistance{kDelta.Length()};
     if (kDistance < kMinAimDistance || kDistance > kDrawDistance) {
       continue;
@@ -83,16 +81,13 @@ void Insert(NearbyRows& rows, std::size_t& used, const Nearby& row) noexcept {
   rows.at(slot) = row;
 }
 
-void ShowNearby(const math::Vec3& eye) {
-  const integrations::fc3::EntitySnapshot& kSnapshot{
-      integrations::fc3::LastSnapshot()};
-  const integrations::fc3::PawnInfo* const kSelf{
-      integrations::fc3::FindSelf(kSnapshot)};
+void ShowNearby(const rgf::math::Vec3& eye) {
+  const EntitySnapshot& kSnapshot{LastSnapshot()};
+  const PawnInfo* const kSelf{FindSelf(kSnapshot)};
   NearbyRows rows{};
   std::size_t used{0};
 
-  for (const integrations::fc3::EntityInfo& kEntity :
-       integrations::fc3::Entities(kSnapshot)) {
+  for (const EntityInfo& kEntity : Entities(kSnapshot)) {
     const float kDistance{(kEntity.transform.Translation() - eye).Length()};
     if (kDistance <= kNearbyRange) {
       Insert(rows, used, Nearby{.entity = &kEntity, .distance = kDistance});
@@ -101,20 +96,19 @@ void ShowNearby(const math::Vec3& eye) {
 
   ImGui::SeparatorText("nearest");
   for (std::size_t index{0}; index < used; ++index) {
-    const integrations::fc3::EntityInfo& kEntity{*rows.at(index).entity};
-    ImGui::Text(
-        "%8llX %5.1fm %-8s a%-3d f%-3d",
-        static_cast<std::uint64_t>(kEntity.address),
-        static_cast<double>(rows.at(index).distance),
-        integrations::fc3::KindName(integrations::fc3::KindOf(kEntity, kSelf)),
-        kEntity.pawn ? kEntity.pawn->army : kNoPawnField,
-        kEntity.pawn ? kEntity.pawn->faction : kNoPawnField);
+    const EntityInfo& kEntity{*rows.at(index).entity};
+    ImGui::Text("%8llX %5.1fm %-8s a%-3d f%-3d",
+                static_cast<std::uint64_t>(kEntity.address),
+                static_cast<double>(rows.at(index).distance),
+                KindName(KindOf(kEntity, kSelf)),
+                kEntity.pawn ? kEntity.pawn->army : kNoPawnField,
+                kEntity.pawn ? kEntity.pawn->faction : kNoPawnField);
   }
 }
 
-void ShowInspector(const math::Vec3& eye, const math::Vec3& forward) {
+void ShowInspector(const rgf::math::Vec3& eye, const rgf::math::Vec3& forward) {
   const Nearby kHit{UnderCrosshair(eye, forward)};
-  const integrations::fc3::EntityInfo* const kNearest{kHit.entity};
+  const EntityInfo* const kNearest{kHit.entity};
 
   ImGui::SeparatorText("crosshair");
   if (kNearest == nullptr) {
@@ -135,7 +129,7 @@ void ShowInspector(const math::Vec3& eye, const math::Vec3& forward) {
     return;
   }
 
-  const integrations::fc3::PawnInfo& kPawn{*kNearest->pawn};
+  const PawnInfo& kPawn{*kNearest->pawn};
   ImGui::Text("%-14s %d  faction %d", "army", kPawn.army, kPawn.faction);
   ImGui::Text("%-14s %u", "agent type", kPawn.agentType);
   ImGui::Text("%-14s own %02X  hostile %02X  reverse %02X", "masks",
@@ -144,9 +138,9 @@ void ShowInspector(const math::Vec3& eye, const math::Vec3& forward) {
 
 }  // namespace
 
-void ShowEntities(const math::Vec3& eye, const math::Vec3& forward) {
+void ShowEntities(const rgf::math::Vec3& eye, const rgf::math::Vec3& forward) {
   ShowInspector(eye, forward);
   ShowNearby(eye);
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

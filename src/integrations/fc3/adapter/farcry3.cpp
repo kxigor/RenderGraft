@@ -65,7 +65,7 @@ void FarCry3::OnFrame() noexcept {
     LogStatus(frames);
   }
 
-  rgf::esp::DrawFrame();
+  esp::DrawFrame();
 }
 
 }  // namespace integrations::fc3::adapter

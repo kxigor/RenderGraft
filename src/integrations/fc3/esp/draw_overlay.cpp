@@ -8,7 +8,7 @@
 
 #include "draw.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 namespace {
 
@@ -20,32 +20,32 @@ constexpr float kCrosshairThickness{1.5F};
 }  // namespace
 
 void DrawAimCone(const ImVec2& display, float verticalFov) {
-  const config::Settings& kSettings{config::Current()};
+  const rgf::config::Settings& kSettings{rgf::config::Current()};
   if (!kSettings.aimEnabled.load()) {
     return;
   }
 
-  const float kEdge{std::tan(verticalFov * math::kHalf)};
+  const float kEdge{std::tan(verticalFov * rgf::math::kHalf)};
   if (kEdge <= 0.0F) {
     return;
   }
 
-  const float kCone{math::HalfAngle(kSettings.aimConeDegrees.load())};
-  if (kCone >= math::kQuarterTurn) {
+  const float kCone{rgf::math::HalfAngle(kSettings.aimConeDegrees.load())};
+  if (kCone >= rgf::math::kQuarterTurn) {
     return;
   }
 
-  const float kRadius{display.y * math::kHalf * std::tan(kCone) / kEdge};
+  const float kRadius{display.y * rgf::math::kHalf * std::tan(kCone) / kEdge};
   if (!std::isfinite(kRadius) || kRadius <= 0.0F) {
     return;
   }
 
   ImGui::GetBackgroundDrawList()->AddCircle(
-      ImVec2{display.x * math::kHalf, display.y * math::kHalf},
+      ImVec2{display.x * rgf::math::kHalf, display.y * rgf::math::kHalf},
       std::min(kRadius, display.y), kConeColour, 0, kConeThickness);
 }
 
-void DrawCrosshair(const std::optional<math::ScreenPoint>& point,
+void DrawCrosshair(const std::optional<rgf::math::ScreenPoint>& point,
                    ImU32 colour) {
   if (!point) {
     return;
@@ -60,4 +60,4 @@ void DrawCrosshair(const std::optional<math::ScreenPoint>& point,
                 kCrosshairThickness);
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

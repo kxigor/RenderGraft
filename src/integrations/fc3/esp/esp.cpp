@@ -13,7 +13,7 @@
 #include "draw.hpp"
 #include "panel.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 namespace {
 
@@ -29,24 +29,24 @@ constexpr ImU32 kAheadColour{0xFF00FF00};
 constexpr ImU32 kRightColour{0xFF0080FF};
 
 struct Markers {
-  std::optional<math::ScreenPoint> ahead;
-  std::optional<math::ScreenPoint> probe;
+  std::optional<rgf::math::ScreenPoint> ahead;
+  std::optional<rgf::math::ScreenPoint> probe;
 };
 
-[[nodiscard]] Markers ProjectMarkers(const math::Matrix4& projection,
-                                     const math::Vec3& eye,
-                                     const math::Vec3& forward,
-                                     const math::Vec3& right,
+[[nodiscard]] Markers ProjectMarkers(const rgf::math::Matrix4& projection,
+                                     const rgf::math::Vec3& eye,
+                                     const rgf::math::Vec3& forward,
+                                     const rgf::math::Vec3& right,
                                      const ImVec2& display) noexcept {
   return Markers{
-      .ahead = math::WorldToScreen(projection, eye + (forward * kAheadDistance),
-                                   display.x, display.y),
-      .probe = math::WorldToScreen(
+      .ahead = rgf::math::WorldToScreen(
+          projection, eye + (forward * kAheadDistance), display.x, display.y),
+      .probe = rgf::math::WorldToScreen(
           projection, eye + (forward * kProbeDistance) + (right * kProbeOffset),
           display.x, display.y)};
 }
 
-void ShowPanelBody(const math::Vec3& eye, const math::Vec3& forward,
+void ShowPanelBody(const rgf::math::Vec3& eye, const rgf::math::Vec3& forward,
                    const ImVec2& display, const Markers& markers) {
   ShowMarkers(display, markers.ahead, markers.probe);
   ShowPools(eye);
@@ -54,17 +54,17 @@ void ShowPanelBody(const math::Vec3& eye, const math::Vec3& forward,
   ShowVtables();
 }
 
-void ShowPanel(const integrations::fc3::CameraBasis& camera,
-               const ImVec2& display, const Markers& markers) {
+void ShowPanel(const CameraBasis& camera, const ImVec2& display,
+               const Markers& markers) {
   const float kAspect{display.x / display.y};
 
   ImGui::SetNextWindowSize(ImVec2{kPanelWidth, kPanelHeight},
                            ImGuiCond_FirstUseEver);
   ImGui::Begin("ESP");
-  ShowChain(integrations::fc3::Diagnostics::Read(), display);
+  ShowChain(Diagnostics::Read(), display);
   ImGui::SeparatorText("camera");
   ShowCamera(camera, camera.right, kAspect,
-             math::VerticalFov(camera.fovHorizontalRadians, kAspect));
+             rgf::math::VerticalFov(camera.fovHorizontalRadians, kAspect));
   ShowPanelBody(camera.position, camera.forward, display, markers);
   ImGui::End();
 }
@@ -78,14 +78,13 @@ void ShowNoCamera(const char* reason) {
 }  // namespace
 
 void DrawFrame() noexcept {
-  if (!config::Current().espEnabled.load()) {
+  if (!rgf::config::Current().espEnabled.load()) {
     return;
   }
 
-  const bool kPanel{config::Current().espPanel.load()};
+  const bool kPanel{rgf::config::Current().espPanel.load()};
   const ImVec2 kDisplay{ImGui::GetIO().DisplaySize};
-  const std::expected<integrations::fc3::CameraBasis, std::error_code> kCamera{
-      integrations::fc3::ReadCamera()};
+  const std::expected<CameraBasis, std::error_code> kCamera{ReadCamera()};
   if (!kCamera) {
     if (kPanel) {
       ShowNoCamera(kCamera.error().message().c_str());
@@ -101,11 +100,12 @@ void DrawFrame() noexcept {
 
   const float kAspect{kDisplay.x / kDisplay.y};
   const float kVerticalFov{
-      math::VerticalFov(kCamera->fovHorizontalRadians, kAspect)};
-  const math::Matrix4 kViewProjection{Multiply(
-      math::BuildView(kCamera->position, kCamera->forward, kCamera->upAxis,
-                      kCamera->right),
-      math::BuildProjection(kVerticalFov, kAspect, kNearPlane, kFarPlane))};
+      rgf::math::VerticalFov(kCamera->fovHorizontalRadians, kAspect)};
+  const rgf::math::Matrix4 kViewProjection{
+      Multiply(rgf::math::BuildView(kCamera->position, kCamera->forward,
+                                    kCamera->upAxis, kCamera->right),
+               rgf::math::BuildProjection(kVerticalFov, kAspect, kNearPlane,
+                                          kFarPlane))};
   const Markers kMarkers{ProjectMarkers(kViewProjection, kCamera->position,
                                         kCamera->forward, kCamera->right,
                                         kDisplay)};
@@ -119,4 +119,4 @@ void DrawFrame() noexcept {
   DrawCrosshair(kMarkers.ahead, kAheadColour);
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

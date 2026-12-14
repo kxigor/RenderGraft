@@ -2,12 +2,10 @@
 
 #include <integrations/fc3/settings.hpp>
 
-namespace rgf::esp {
-
-using integrations::fc3::Kind;
+namespace integrations::fc3::esp {
 
 bool Shown(Kind kind) noexcept {
-  const config::Settings& kSettings{config::Current()};
+  const rgf::config::Settings& kSettings{rgf::config::Current()};
   switch (kind) {
     case Kind::Enemy:
       return kSettings.espEnemies.load();
@@ -30,4 +28,4 @@ bool Shown(Kind kind) noexcept {
   }
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

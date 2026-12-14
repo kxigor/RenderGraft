@@ -9,7 +9,7 @@
 #include "panel.hpp"
 #include "visibility.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 namespace {
 
@@ -26,12 +26,10 @@ struct VtableReport {
 };
 
 [[nodiscard]] VtableReport CollectVtables() noexcept {
-  const integrations::fc3::EntitySnapshot& kSnapshot{
-      integrations::fc3::LastSnapshot()};
+  const EntitySnapshot& kSnapshot{LastSnapshot()};
 
   VtableReport report{};
-  for (const integrations::fc3::EntityInfo& kEntity :
-       integrations::fc3::Entities(kSnapshot)) {
+  for (const EntityInfo& kEntity : Entities(kSnapshot)) {
     const std::uintptr_t kVtable{kEntity.vtable};
 
     bool placed{false};
@@ -77,16 +75,14 @@ void ShowVtables() {
   }
 }
 
-void ShowPools(const math::Vec3& eye) {
-  const integrations::fc3::EntitySnapshot& kSnapshot{
-      integrations::fc3::LastSnapshot()};
+void ShowPools(const rgf::math::Vec3& eye) {
+  const EntitySnapshot& kSnapshot{LastSnapshot()};
 
   std::uintptr_t low{0};
   std::uintptr_t high{0};
   std::uint32_t nearby{0};
 
-  for (const integrations::fc3::EntityInfo& kEntity :
-       integrations::fc3::Entities(kSnapshot)) {
+  for (const EntityInfo& kEntity : Entities(kSnapshot)) {
     if (low == 0 || kEntity.address < low) {
       low = kEntity.address;
     }
@@ -103,4 +99,4 @@ void ShowPools(const math::Vec3& eye) {
   ImGui::Text("%-18s %u  of %u", "within range", nearby, kSnapshot.count);
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

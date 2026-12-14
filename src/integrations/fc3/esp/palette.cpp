@@ -4,11 +4,9 @@
 
 #include "internal/kind.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 namespace {
-
-using integrations::fc3::Kind;
 
 constexpr std::uint32_t kPropColour{0xC000FF40};
 constexpr std::uint32_t kDeadColour{0x80606060};
@@ -22,8 +20,7 @@ constexpr std::uint32_t kVehicleColour{0xFF40C0FF};
 
 }  // namespace
 
-std::uint32_t ColourOf(const integrations::fc3::EntityInfo& entity,
-                       Kind kind) noexcept {
+std::uint32_t ColourOf(const EntityInfo& entity, Kind kind) noexcept {
   if (entity.pawn && entity.pawn->dead) {
     return kDeadColour;
   }
@@ -50,4 +47,4 @@ std::uint32_t ColourOf(const integrations::fc3::EntityInfo& entity,
   }
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

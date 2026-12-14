@@ -16,7 +16,7 @@
 #include "palette.hpp"
 #include "visibility.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 namespace {
 
@@ -30,15 +30,15 @@ constexpr std::uint32_t kBlockedColour{0xFF3030C0};
 constexpr float kHeadHalf{0.13F};
 constexpr float kHeadThickness{1.0F};
 
-[[nodiscard]] std::optional<math::ScreenRect> ProjectBox(
-    const integrations::fc3::EntityInfo& entity,
-    const math::Matrix4& projection, float width, float height) noexcept {
-  return math::ProjectCorners(entity.box, entity.transform, projection, width,
-                              height);
+[[nodiscard]] std::optional<rgf::math::ScreenRect> ProjectBox(
+    const EntityInfo& entity, const rgf::math::Matrix4& projection, float width,
+    float height) noexcept {
+  return rgf::math::ProjectCorners(entity.box, entity.transform, projection,
+                                   width, height);
 }
 
-void DrawLabel(const integrations::fc3::EntityInfo& entity,
-               const math::ScreenRect& rect, ImU32 colour) {
+void DrawLabel(const EntityInfo& entity, const rgf::math::ScreenRect& rect,
+               ImU32 colour) {
   std::array<char, kLabelChars> label{};
   std::snprintf(label.data(), label.size(), "h%.1f",
                 static_cast<double>(entity.box.Extent().z));
@@ -46,27 +46,26 @@ void DrawLabel(const integrations::fc3::EntityInfo& entity,
       ImVec2{rect.left, rect.top - kLabelLift}, colour, label.data());
 }
 
-void DrawAimBox(const integrations::fc3::EntityInfo& entity,
-                const math::Matrix4& projection, const ImVec2& display,
-                ImU32 colour) {
-  if (!config::Current().espAimBoxes.load()) {
+void DrawAimBox(const EntityInfo& entity, const rgf::math::Matrix4& projection,
+                const ImVec2& display, ImU32 colour) {
+  if (!rgf::config::Current().espAimBoxes.load()) {
     return;
   }
 
-  const std::optional<math::Vec3> kBone{entity.head ? entity.head
-                                                    : entity.body};
+  const std::optional<rgf::math::Vec3> kBone{entity.head ? entity.head
+                                                         : entity.body};
   if (!kBone) {
     return;
   }
 
-  const ImU32 kInk{(config::Current().aimWeightReach.load() > 0.0F &&
-                    integrations::fc3::ReachOf(entity.address) <= 0.0F)
+  const ImU32 kInk{(rgf::config::Current().aimWeightReach.load() > 0.0F &&
+                    ReachOf(entity.address) <= 0.0F)
                        ? kBlockedColour
                        : colour};
 
-  const std::optional<math::ScreenRect> kRect{
-      math::ProjectCube(math::FrameAt(entity.transform, *kBone), kHeadHalf,
-                        projection, display.x, display.y)};
+  const std::optional<rgf::math::ScreenRect> kRect{
+      rgf::math::ProjectCube(rgf::math::FrameAt(entity.transform, *kBone),
+                             kHeadHalf, projection, display.x, display.y)};
   if (!kRect) {
     return;
   }
@@ -76,10 +75,9 @@ void DrawAimBox(const integrations::fc3::EntityInfo& entity,
                                           kInk, 0.0F, 0, kHeadThickness);
 }
 
-void DrawBox(const integrations::fc3::EntityInfo& entity,
-             const math::Matrix4& projection, const ImVec2& display,
-             ImU32 colour, float thickness) {
-  const std::optional<math::ScreenRect> kRect{
+void DrawBox(const EntityInfo& entity, const rgf::math::Matrix4& projection,
+             const ImVec2& display, ImU32 colour, float thickness) {
+  const std::optional<rgf::math::ScreenRect> kRect{
       ProjectBox(entity, projection, display.x, display.y)};
   if (!kRect) {
     return;
@@ -93,18 +91,17 @@ void DrawBox(const integrations::fc3::EntityInfo& entity,
 
 enum class MarkerShape : std::uint8_t { Ring, Triangle };
 
-void DrawMarker(const integrations::fc3::EntityInfo& entity,
-                const math::Matrix4& projection, const ImVec2& display,
-                ImU32 colour, MarkerShape shape) {
-  const std::optional<math::ScreenRect> kRect{
+void DrawMarker(const EntityInfo& entity, const rgf::math::Matrix4& projection,
+                const ImVec2& display, ImU32 colour, MarkerShape shape) {
+  const std::optional<rgf::math::ScreenRect> kRect{
       ProjectBox(entity, projection, display.x, display.y)};
   if (!kRect) {
     return;
   }
 
-  const ImVec2 kCentre{(kRect->left + kRect->right) * math::kHalf,
-                       (kRect->top + kRect->bottom) * math::kHalf};
-  const float kRadius{(kRect->bottom - kRect->top) * math::kHalf};
+  const ImVec2 kCentre{(kRect->left + kRect->right) * rgf::math::kHalf,
+                       (kRect->top + kRect->bottom) * rgf::math::kHalf};
+  const float kRadius{(kRect->bottom - kRect->top) * rgf::math::kHalf};
   if (shape == MarkerShape::Triangle) {
     ImGui::GetBackgroundDrawList()->AddNgon(kCentre, kRadius, colour,
                                             kTriangleSides, kBoxThickness);
@@ -116,10 +113,9 @@ void DrawMarker(const integrations::fc3::EntityInfo& entity,
   DrawLabel(entity, *kRect, colour);
 }
 
-void DrawDot(const integrations::fc3::EntityInfo& entity,
-             const math::Matrix4& projection, const ImVec2& display,
-             ImU32 colour) {
-  const std::optional<math::ScreenPoint> kPoint{math::WorldToScreen(
+void DrawDot(const EntityInfo& entity, const rgf::math::Matrix4& projection,
+             const ImVec2& display, ImU32 colour) {
+  const std::optional<rgf::math::ScreenPoint> kPoint{rgf::math::WorldToScreen(
       projection, entity.transform.Translation(), display.x, display.y)};
   if (kPoint) {
     ImGui::GetBackgroundDrawList()->AddCircleFilled(
@@ -129,44 +125,38 @@ void DrawDot(const integrations::fc3::EntityInfo& entity,
 
 }  // namespace
 
-void DrawEntities(const math::Vec3& eye, const math::Matrix4& projection,
-                  const ImVec2& display) {
-  const integrations::fc3::EntitySnapshot& kSnapshot{
-      integrations::fc3::LastSnapshot()};
-  const integrations::fc3::PawnInfo* const kSelf{
-      integrations::fc3::FindSelf(kSnapshot)};
+void DrawEntities(const rgf::math::Vec3& eye,
+                  const rgf::math::Matrix4& projection, const ImVec2& display) {
+  const EntitySnapshot& kSnapshot{LastSnapshot()};
+  const PawnInfo* const kSelf{FindSelf(kSnapshot)};
 
-  for (const integrations::fc3::EntityInfo& kEntity :
-       integrations::fc3::Entities(kSnapshot)) {
+  for (const EntityInfo& kEntity : Entities(kSnapshot)) {
     if ((kEntity.transform.Translation() - eye).Length() > kDrawDistance) {
       continue;
     }
 
-    const integrations::fc3::Kind kKind{
-        integrations::fc3::KindOf(kEntity, kSelf)};
+    const Kind kKind{KindOf(kEntity, kSelf)};
     if (!Shown(kKind)) {
       continue;
     }
 
     const ImU32 kColour{ColourOf(kEntity, kKind)};
-    if (kKind == integrations::fc3::Kind::Prop) {
+    if (kKind == Kind::Prop) {
       DrawDot(kEntity, projection, display, kColour);
       continue;
     }
 
-    if (kKind == integrations::fc3::Kind::Bird) {
+    if (kKind == Kind::Bird) {
       DrawMarker(kEntity, projection, display, kColour, MarkerShape::Triangle);
-    } else if (kKind == integrations::fc3::Kind::Animal ||
-               kKind == integrations::fc3::Kind::Predator) {
+    } else if (kKind == Kind::Animal || kKind == Kind::Predator) {
       DrawMarker(kEntity, projection, display, kColour, MarkerShape::Ring);
     } else {
       DrawBox(kEntity, projection, display, kColour,
-              kKind == integrations::fc3::Kind::Vehicle ? kVehicleThickness
-                                                        : kBoxThickness);
+              kKind == Kind::Vehicle ? kVehicleThickness : kBoxThickness);
     }
 
     DrawAimBox(kEntity, projection, display, kColour);
   }
 }
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

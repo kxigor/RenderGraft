@@ -2,10 +2,10 @@
 
 #include "internal/kind.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
 constexpr float kDrawDistance{150.0F};
 
-[[nodiscard]] bool Shown(integrations::fc3::Kind kind) noexcept;
+[[nodiscard]] bool Shown(Kind kind) noexcept;
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

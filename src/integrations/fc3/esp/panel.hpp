@@ -13,22 +13,21 @@ struct Diagnostics;
 
 }  // namespace integrations::fc3
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
-void ShowChain(const integrations::fc3::Diagnostics& report,
-               const ImVec2& display);
+void ShowChain(const Diagnostics& report, const ImVec2& display);
 
-void ShowCamera(const integrations::fc3::CameraBasis& camera,
-                const math::Vec3& right, float aspect, float verticalFov);
+void ShowCamera(const CameraBasis& camera, const rgf::math::Vec3& right,
+                float aspect, float verticalFov);
 
 void ShowMarkers(const ImVec2& display,
-                 const std::optional<math::ScreenPoint>& ahead,
-                 const std::optional<math::ScreenPoint>& probe);
+                 const std::optional<rgf::math::ScreenPoint>& ahead,
+                 const std::optional<rgf::math::ScreenPoint>& probe);
 
-void ShowEntities(const math::Vec3& eye, const math::Vec3& forward);
+void ShowEntities(const rgf::math::Vec3& eye, const rgf::math::Vec3& forward);
 
 void ShowVtables();
 
-void ShowPools(const math::Vec3& eye);
+void ShowPools(const rgf::math::Vec3& eye);
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp

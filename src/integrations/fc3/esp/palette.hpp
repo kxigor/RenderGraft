@@ -4,10 +4,9 @@
 
 #include "internal/kind.hpp"
 
-namespace rgf::esp {
+namespace integrations::fc3::esp {
 
-[[nodiscard]] std::uint32_t ColourOf(
-    const integrations::fc3::EntityInfo& entity,
-    integrations::fc3::Kind kind) noexcept;
+[[nodiscard]] std::uint32_t ColourOf(const EntityInfo& entity,
+                                     Kind kind) noexcept;
 
-}  // namespace rgf::esp
+}  // namespace integrations::fc3::esp
