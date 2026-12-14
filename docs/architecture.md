@@ -1,6 +1,6 @@
 # Framework architecture
 
-The working adapters run inside the application whose rendering they customize. Telegram associates Qt paint operations with a message and its sender. Far Cry 3 places an overlay on a Direct3D 11 frame. Doom 3 combines its native render camera and entity bounds with an OpenGL overlay. They share Windows process, hook, and module-lifetime code. Each adapter owns its application's data layout.
+The working adapters run inside the application whose rendering they customize. Telegram associates Qt paint operations with a message and its sender. Far Cry 3 places an overlay on a Direct3D 11 frame. Doom 3 combines its native render camera and entity bounds with an OpenGL overlay. The Talos Principle draws object labels on Vulkan frames. They share Windows process, hook, and module-lifetime code. Each adapter owns its application's data layout.
 
 ## Modules
 
@@ -17,7 +17,7 @@ The working adapters run inside the application whose rendering they customize. 
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
 | Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
 
-The `rgf::*` names identify C++ namespaces and CMake target aliases. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/rgf/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
+CMake target aliases and C++ namespaces use the `rgf` prefix. Their names can differ when an existing C++ API belongs to a more specific target. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/rgf/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
 
 ## Session lifetime
 
@@ -33,7 +33,15 @@ The hook pauses the other threads in its process snapshot during each patch. If 
 
 ## Current boundaries
 
-The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The C++ namespace remains `rgf::config`. The old include path and CMake alias `rgf::config` refer to the same settings and the same `Current()` instance. The [Far Cry 3 menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend. The `rgf::menu` alias and its original header remain available.
+The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend.
+
+| CMake target | C++ namespace | Previous target alias | Previous header |
+| --- | --- | --- | --- |
+| `rgf::integrations::fc3::settings` | `rgf::config` | `rgf::config` | [config/config.hpp](../include/rgf/config/config.hpp) |
+| `rgf::integrations::fc3::menu` | `rgf::menu` | `rgf::menu` | [menu/menu.hpp](../include/rgf/menu/menu.hpp) |
+| `rgf::ui` | `rgf::ui` | `rgf::esp::draw` | [esp/labelled_box.hpp](../include/rgf/esp/labelled_box.hpp) |
+
+The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
 
 The [frame callback](../include/rgf/render/frame.hpp) is a header-only contract shared by the Direct3D, OpenGL, and Vulkan renderers. It has no platform or graphics headers. Vulkan uses `rgf::render::frame` directly, so this dependency does not pull in the Direct3D or OpenGL implementation.
 
@@ -43,7 +51,7 @@ The Direct3D 11 game session accepts an `rgf::app::Game` implementation and inst
 
 OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/rgf/render/opengl](../src/rgf/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.
 
-The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. The `rgf::esp::draw` CMake alias and the [previous header](../include/rgf/esp/labelled_box.hpp) remain available for callers that use `rgf::esp::DrawLabelledBox`. The `rgf::esp` frame orchestration still depends on Far Cry 3.
+The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. The `rgf::esp` frame orchestration still depends on Far Cry 3.
 
 Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). Each adapter owns the title, controls, input handling, and response to the unload button.
 

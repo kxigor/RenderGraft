@@ -44,6 +44,7 @@ GitHub Actions builds and tests both architectures. The UCRT64 job also runs cla
 
 - [Research goals and evaluation](docs/research.md) covers related work, four hypotheses, and the planned experiments.
 - [Framework architecture](docs/architecture.md) describes the shared modules, adapter boundaries, and session lifetime.
+- [Doom 3 adapter](docs/adapters/doom3.md) describes the OpenGL renderer and its screen-space drawing code.
 - [Telegram Desktop adapter](docs/adapters/telegram.md) documents the supported client, masking behavior, and development milestones.
 - [The Talos Principle adapter](docs/adapters/talos.md) describes object ESP and the reusable Vulkan backend.
 
