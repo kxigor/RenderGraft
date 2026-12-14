@@ -4,16 +4,10 @@
 #include <memory>
 #include <optional>
 #include <rgf/render/frame.hpp>
-#include <rgf/render/vulkan/frames.hpp>
+#include <rgf/render/vulkan/presentation.hpp>
 #include <system_error>
 
 namespace rgf::render::vulkan {
-
-struct PresentFrame {
-  SurfaceInfo surface{};
-  std::uint32_t image{};
-  std::span<const VkSemaphore> waits;
-};
 
 class Overlay {
  public:

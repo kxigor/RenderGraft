@@ -5,18 +5,13 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
-#include <rgf/render/vulkan/device.hpp>
+#include <rgf/render/vulkan/presentation.hpp>
 #include <span>
 #include <system_error>
 
 namespace rgf::render::vulkan {
 
-struct SurfaceInfo {
-  VkSwapchainKHR swapchain{VK_NULL_HANDLE};
-  VkFormat format{VK_FORMAT_UNDEFINED};
-  VkExtent2D extent{};
-  std::uint32_t minimumImages{};
-};
+class Device;
 
 class Frames {
  public:

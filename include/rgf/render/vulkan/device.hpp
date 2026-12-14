@@ -2,20 +2,12 @@
 
 #include <vulkan/vulkan.h>
 
-#include <cstdint>
 #include <expected>
 #include <rgf/render/vulkan/loader.hpp>
+#include <rgf/render/vulkan/presentation.hpp>
 #include <system_error>
 
 namespace rgf::render::vulkan {
-
-struct DeviceInfo {
-  VkInstance instance{VK_NULL_HANDLE};
-  VkPhysicalDevice physicalDevice{VK_NULL_HANDLE};
-  VkDevice device{VK_NULL_HANDLE};
-  VkQueue queue{VK_NULL_HANDLE};
-  std::uint32_t queueFamily{};
-};
 
 struct ImageFunctions {
   PFN_vkGetSwapchainImagesKHR getSwapchainImages{};

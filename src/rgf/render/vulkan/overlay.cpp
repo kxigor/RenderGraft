@@ -3,9 +3,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <exception>
 #include <memory>
+#include <rgf/render/vulkan/device.hpp>
 #include <rgf/render/vulkan/error.hpp>
+#include <rgf/render/vulkan/frames.hpp>
 #include <rgf/render/vulkan/overlay.hpp>
 #include <utility>
 

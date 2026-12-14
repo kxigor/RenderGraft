@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <exception>
 #include <limits>
+#include <rgf/render/vulkan/device.hpp>
 #include <rgf/render/vulkan/error.hpp>
 #include <rgf/render/vulkan/frames.hpp>
 #include <utility>
