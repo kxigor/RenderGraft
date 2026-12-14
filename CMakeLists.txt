@@ -83,7 +83,7 @@ endif()
 # 4. SUBDIRECTORIES
 # =========================================================
 if(WIN32)
-  add_subdirectory(third_party)  # Dear ImGui submodule + Win32/D3D11 backends
+  add_subdirectory(third_party)
 endif()
 
 include(cmake/ProjectTargets.cmake)

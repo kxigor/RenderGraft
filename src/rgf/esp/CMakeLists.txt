@@ -17,7 +17,7 @@
 
 add_library(rgf_esp_draw STATIC labelled_box.cpp)
 add_library(rgf::esp::draw ALIAS rgf_esp_draw)
-target_link_libraries(rgf_esp_draw PUBLIC rgf::math PRIVATE rgf::imgui)
+target_link_libraries(rgf_esp_draw PUBLIC rgf::math PRIVATE rgf::imgui::core)
 rgf_configure_library(rgf_esp_draw)
 
 add_library(rgf_esp STATIC
@@ -32,5 +32,5 @@ add_library(rgf_esp STATIC
 add_library(rgf::esp ALIAS rgf_esp)
 
 target_link_libraries(rgf_esp PUBLIC rgf::config rgf::math)
-target_link_libraries(rgf_esp PRIVATE rgf::render rgf::integrations::fc3 imgui)
+target_link_libraries(rgf_esp PRIVATE rgf::render rgf::integrations::fc3 rgf::imgui::core)
 rgf_configure_library(rgf_esp)

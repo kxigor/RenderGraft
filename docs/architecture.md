@@ -33,6 +33,8 @@ The hook pauses the other threads in its process snapshot during each patch. If 
 
 ## Current boundaries
 
+The [ImGui targets](../third_party/CMakeLists.txt) separate the core library (`rgf::imgui::core`) from its Win32, Direct3D 11, OpenGL 2, and Vulkan backends. Code that only draws widgets or uses draw lists links the core. The `rgf::imgui` alias still provides the Win32 and Direct3D 11 combination for existing callers.
+
 The Direct3D 11 game session accepts an `rgf::app::Game` implementation and installs the graphics hook itself. Its overlay and aim-assist controls depend on Far Cry 3. Doom 3 owns its camera and game-draw hooks and uses the shared OpenGL backend. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
 
 OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/opengl) and [src/rgf/render/opengl](../src/rgf/render/opengl). `CreateSwapHook` accepts a typed `SwapBuffersFn` detour and returns an `InlineHook`. `Overlay::Draw` accepts the device context and callbacks for input and drawing. It restores the calling thread's WGL context and the previous ImGui context after every frame. `Reset` runs after the hooks are removed and active callbacks have finished. The backend can be reused by other Windows applications with a compatible OpenGL context.

@@ -1,17 +1,3 @@
-# =========================================================
-# imgui  (STATIC, git submodule)
-# =========================================================
-# Dear ImGui with the Win32 and Direct3D 11 backends. The sources live in the
-# submodule pinned at third_party/imgui (see .gitmodules); nothing in there is
-# ours, so the target is declared from here instead of from a CMakeLists placed
-# inside someone else's repository.
-#
-# It deliberately does not link project_options: that warning set is tuned for
-# our own code and -Werror would fail on sources we do not own. For the same
-# reason the include directories are SYSTEM, so warnings from imgui.h do not
-# surface in the translation units that include it. FormatCheck and TidyCheck
-# never see any of this -- their globs only reach src/, include/ and dll/.
-
 set(RGF_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imgui")
 
 if(NOT EXISTS "${RGF_IMGUI_DIR}/imgui.cpp")
@@ -20,37 +6,39 @@ if(NOT EXISTS "${RGF_IMGUI_DIR}/imgui.cpp")
     "  git submodule update --init --recursive")
 endif()
 
-add_library(imgui STATIC
+add_library(rgf_imgui_core STATIC
   ${RGF_IMGUI_DIR}/imgui.cpp
   ${RGF_IMGUI_DIR}/imgui_draw.cpp
   ${RGF_IMGUI_DIR}/imgui_tables.cpp
   ${RGF_IMGUI_DIR}/imgui_widgets.cpp
   ${RGF_IMGUI_DIR}/imgui_demo.cpp
-  ${RGF_IMGUI_DIR}/backends/imgui_impl_win32.cpp
-  ${RGF_IMGUI_DIR}/backends/imgui_impl_dx11.cpp
 )
-add_library(rgf::imgui ALIAS imgui)
-
-target_compile_features(imgui PUBLIC cxx_std_23)
-
-target_include_directories(imgui SYSTEM PUBLIC
+add_library(rgf::imgui::core ALIAS rgf_imgui_core)
+target_compile_features(rgf_imgui_core PUBLIC cxx_std_23)
+target_include_directories(rgf_imgui_core SYSTEM PUBLIC
   $<BUILD_INTERFACE:${RGF_IMGUI_DIR}>
-  $<BUILD_INTERFACE:${RGF_IMGUI_DIR}/backends>
 )
 
-# The Win32 backend polls gamepads through XInput. The overlay has no use for
-# one, and the guard also drops the header and the runtime LoadLibrary probe.
-target_compile_definitions(imgui PUBLIC IMGUI_IMPL_WIN32_DISABLE_GAMEPAD)
+function(rgf_add_imgui_backend name)
+  set(target rgf_imgui_${name})
+  add_library(${target} STATIC
+    ${RGF_IMGUI_DIR}/backends/imgui_impl_${name}.cpp
+  )
+  add_library(rgf::imgui::${name} ALIAS ${target})
+  target_include_directories(${target} SYSTEM PUBLIC
+    $<BUILD_INTERFACE:${RGF_IMGUI_DIR}/backends>
+  )
+  target_link_libraries(${target} PUBLIC rgf::imgui::core ${ARGN})
+endfunction()
 
-# d3dcompiler: the D3D11 backend compiles its vertex and pixel shaders at run
-# time. dwmapi: the Win32 backend queries the compositor for frame timing.
-target_link_libraries(imgui PUBLIC d3d11 d3dcompiler dwmapi)
+rgf_add_imgui_backend(win32 dwmapi)
+target_compile_definitions(rgf_imgui_win32 PUBLIC IMGUI_IMPL_WIN32_DISABLE_GAMEPAD)
+rgf_add_imgui_backend(dx11 d3d11 d3dcompiler)
+rgf_add_imgui_backend(opengl2 opengl32)
 
-add_library(rgf_imgui_opengl2 STATIC
-  ${RGF_IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
-)
-add_library(rgf::imgui::opengl2 ALIAS rgf_imgui_opengl2)
-target_link_libraries(rgf_imgui_opengl2 PUBLIC rgf::imgui opengl32)
+add_library(imgui INTERFACE)
+add_library(rgf::imgui ALIAS imgui)
+target_link_libraries(imgui INTERFACE rgf::imgui::win32 rgf::imgui::dx11)
 
 include(FetchContent)
 FetchContent_Declare(rgf_vulkan_headers
@@ -61,11 +49,5 @@ FetchContent_Declare(rgf_vulkan_headers
 )
 FetchContent_MakeAvailable(rgf_vulkan_headers)
 
-add_library(rgf_imgui_vulkan STATIC
-  ${RGF_IMGUI_DIR}/backends/imgui_impl_vulkan.cpp
-)
-add_library(rgf::imgui::vulkan ALIAS rgf_imgui_vulkan)
-target_compile_definitions(rgf_imgui_vulkan PUBLIC
-  IMGUI_IMPL_VULKAN_NO_PROTOTYPES
-)
-target_link_libraries(rgf_imgui_vulkan PUBLIC rgf::imgui Vulkan::Headers)
+rgf_add_imgui_backend(vulkan Vulkan::Headers)
+target_compile_definitions(rgf_imgui_vulkan PUBLIC IMGUI_IMPL_VULKAN_NO_PROTOTYPES)

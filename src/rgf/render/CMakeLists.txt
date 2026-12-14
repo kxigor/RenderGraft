@@ -26,6 +26,7 @@ target_link_libraries(rgf_render PRIVATE rgf::win rgf::core)
 # D3D11CreateDeviceAndSwapChain lives in d3d11.dll; the probe is the only user.
 target_link_libraries(rgf_render PRIVATE d3d11 dxguid opengl32)
 
-# Dear ImGui and its Win32/D3D11 backends, pinned as a submodule (third_party/).
-target_link_libraries(rgf_render PRIVATE imgui rgf::imgui::opengl2)
+target_link_libraries(rgf_render PRIVATE
+  rgf::imgui::win32 rgf::imgui::dx11 rgf::imgui::opengl2
+)
 rgf_configure_library(rgf_render)
