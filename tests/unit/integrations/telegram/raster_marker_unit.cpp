@@ -6,19 +6,13 @@
 #include <rgf/integrations/telegram/raster_marker.hpp>
 #include <rgf/qt/internal/abi.hpp>
 #include <rgf/qt/raster_text_hook.hpp>
+#include <support/qt/painter.hpp>
 #include <vector>
-
-namespace rgf::qt::internal {
-
-struct Painter {
-  PaintEngine* engine;
-};
-
-}  // namespace rgf::qt::internal
 
 namespace {
 
 namespace qt = rgf::qt::internal;
+using rgf::test::GetPaintEngine;
 using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
 
 enum class Event : std::uint8_t { Text, Marker };
@@ -49,10 +43,6 @@ void FillColor(qt::PaintEngine* engine, const qt::RectF& rectangle,
   probe->events.push_back(Event::Marker);
 }
 
-[[nodiscard]] qt::PaintEngine* GetPaintEngine(const qt::Painter* painter) {
-  return painter->engine;
-}
-
 }  // namespace
 
 TEST(RasterMarkerUnit, CoversTheTextRunWithOpaquePurpleAfterDrawing) {
@@ -61,7 +51,7 @@ TEST(RasterMarkerUnit, CoversTheTextRunWithOpaquePurpleAfterDrawing) {
       rgf::core::PointerCast<void*>(&OriginalDraw);
   table[qt::kFillColorSlot + 1] = rgf::core::PointerCast<void*>(&FillColor);
   ProbeEngine engine{table.data() + 1};
-  qt::Painter painter{&engine};
+  qt::Painter painter{.engine = &engine};
   const qt::PointF kPosition{.x = 20.0, .y = 30.0};
   const qt::TextItem kItem{.descent = 224, .ascent = 848, .width = 5616};
   const rgf::qt::RasterTextHook kHook{

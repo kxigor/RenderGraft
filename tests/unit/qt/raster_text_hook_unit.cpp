@@ -10,15 +10,8 @@
 #include <rgf/qt/raster_image_hook.hpp>
 #include <rgf/qt/raster_text_hook.hpp>
 #include <span>
+#include <support/qt/painter.hpp>
 #include <vector>
-
-namespace rgf::qt::internal {
-
-struct Painter {
-  PaintEngine* engine;
-};
-
-}  // namespace rgf::qt::internal
 
 namespace {
 
@@ -26,6 +19,7 @@ namespace qt = rgf::qt::internal;
 using rgf::qt::RasterCanvas;
 using rgf::qt::RasterImageHook;
 using rgf::qt::RasterTextHook;
+using rgf::test::GetPaintEngine;
 using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
 
 enum class Event : std::uint8_t { Text, Fill };
@@ -152,15 +146,11 @@ void UnusedVirtual() {}
   return table;
 }
 
-[[nodiscard]] qt::PaintEngine* GetPaintEngine(const qt::Painter* painter) {
-  return painter->engine;
-}
-
 class RasterTextHookUnit : public ::testing::Test {
  protected:
   Table table_{MakeTable()};
   ProbeEngine engine_{table_.data() + 1};
-  qt::Painter painter_{&engine_};
+  qt::Painter painter_{.engine = &engine_};
   const qt::PointF kPosition_{.x = 20.0, .y = 30.0};
   const qt::TextItem kItem_{.descent = 224, .ascent = 848, .width = 5616};
 };
@@ -285,7 +275,7 @@ TEST_F(RasterTextHookUnit, SkipsAnEngineWithAnotherVtable) {
 }
 
 TEST_F(RasterTextHookUnit, AcceptsAPainterWithoutAnActiveEngine) {
-  qt::Painter painter{nullptr};
+  qt::Painter painter{.engine = nullptr};
   void** const kOriginalVtable{engine_.vtable};
   {
     const RasterTextHook kHook{painter, &GetPaintEngine, kOriginalVtable,
@@ -325,7 +315,7 @@ TEST_F(RasterTextHookUnit,
        NestedEnginesRouteTheirOwnCallbacksAndRestoreTables) {
   void** const kOriginalVtable{engine_.vtable};
   ProbeEngine other{kOriginalVtable};
-  qt::Painter otherPainter{&other};
+  qt::Painter otherPainter{.engine = &other};
   {
     const RasterTextHook kOuter{painter_, &GetPaintEngine, kOriginalVtable,
                                 &AfterTextA};

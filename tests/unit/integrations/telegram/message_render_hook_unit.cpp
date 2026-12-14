@@ -18,6 +18,7 @@
 #include <rgf/integrations/telegram/message_render_hook.hpp>
 #include <rgf/integrations/telegram/message_sender_filter.hpp>
 #include <rgf/qt/internal/abi.hpp>
+#include <support/qt/painter.hpp>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -25,15 +26,6 @@
 
 #include "internal/build.hpp"
 #include "internal/message_layout.hpp"
-
-namespace rgf::qt::internal {
-
-struct Painter {
-  PaintEngine* engine{nullptr};
-  mutable unsigned int engineLookups{};
-};
-
-}  // namespace rgf::qt::internal
 
 namespace rgf::integrations::telegram::internal {
 
