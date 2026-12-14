@@ -13,6 +13,7 @@ add_library(rgf_win STATIC
   remote_memory.cpp
   protect_guard.cpp
   module_view.cpp
+  library.cpp
   windows_hook.cpp
   window.cpp
   window_dispatch.cpp

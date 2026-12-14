@@ -51,3 +51,21 @@ add_library(rgf_imgui_opengl2 STATIC
 )
 add_library(rgf::imgui::opengl2 ALIAS rgf_imgui_opengl2)
 target_link_libraries(rgf_imgui_opengl2 PUBLIC rgf::imgui opengl32)
+
+include(FetchContent)
+FetchContent_Declare(rgf_vulkan_headers
+  URL https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/v1.4.321
+  URL_HASH SHA256=7c1874f9186d9e7d5245e279cdccaa77a66ed8f52871b428630aeb771dc7623c
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SYSTEM
+)
+FetchContent_MakeAvailable(rgf_vulkan_headers)
+
+add_library(rgf_imgui_vulkan STATIC
+  ${RGF_IMGUI_DIR}/backends/imgui_impl_vulkan.cpp
+)
+add_library(rgf::imgui::vulkan ALIAS rgf_imgui_vulkan)
+target_compile_definitions(rgf_imgui_vulkan PUBLIC
+  IMGUI_IMPL_VULKAN_NO_PROTOTYPES
+)
+target_link_libraries(rgf_imgui_vulkan PUBLIC rgf::imgui Vulkan::Headers)

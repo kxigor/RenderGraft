@@ -10,9 +10,10 @@ The engineering goal is a reusable Windows instrumentation core, a graphics laye
 | --- | --- | --- |
 | Telegram Desktop 7.5.1, Windows x64, Qt 6.12.0 | Sender identity determines which message content and static history avatars to mask. The adapter identifies the [supported executable build](../src/integrations/telegram/internal/build.hpp). | Working preview |
 | Far Cry 3, Windows x86, Direct3D 11 | The camera and object positions determine where the overlay draws boxes on a frame. The executable is `farcry3_d3d11.exe`. A specific binary revision still needs to be recorded for timing runs. | Working single-player example |
-| Doom 3 via dhewm3 | A source build with debug information gives the evaluator known field layouts and function identities across revisions. | Planned third application |
+| Steam Doom 3 1.3.1, Windows x86, OpenGL | Native camera and entity bounds drive enemy ESP through the original engine's rendering and input hooks. | Working single-player example |
+| Steam The Talos Principle build 440323, Windows x64, Vulkan | Puzzle objects, mines, and turrets use the shared Vulkan overlay with application-specific camera and bounds access. | Working single-player example |
 
-The two screenshots in the [project overview](../README.md#working-examples) demonstrate rendering behavior. The [framework at revision `c550bca`](https://github.com/kxigor/RenderGraft/tree/c550bca9fcb99ad7dd55aa603b46a5251984d128) is a starting point for the study. The third application has a [skeleton adapter](../src/integrations/doom3). The proposed controlled builds use the [dhewm3 engine](https://github.com/dhewm/dhewm3).
+The two screenshots in the [project overview](../README.md#working-examples) demonstrate rendering behavior. The [framework at revision `c550bca`](https://github.com/kxigor/RenderGraft/tree/c550bca9fcb99ad7dd55aa603b46a5251984d128) is a starting point for the study. The Doom 3 and Talos adapters run in the original Steam executables. The controlled evaluation experiments below remain planned.
 
 ## Related work
 

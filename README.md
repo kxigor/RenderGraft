@@ -36,6 +36,8 @@ Start `farcry3_d3d11.exe`, then run `./build/dev-debug-x86/injector/injector_fc3
 
 For Steam Doom 3 1.3.1, start `Doom3.exe` and load a single-player level, then run `./build/dev-debug-x86/injector/injector_doom3.exe`. Enemy ESP shows boxes, names, and health. Green marks visible enemies and orange marks enemies behind obstacles. Press **Insert** to open the menu, toggle ESP and aim assist, or change the capture FOV. Hold **Mouse4** to aim at a visible attacking enemy. The default capture cone is 60 degrees across, or 30 degrees from the crosshair. Press **End** or use **Unload DLL** in the menu to remove the hooks and unload. The launcher uses `rgf_doom3.dll` beside its executable. Diagnostics are written to `rgf_doom3.dll.log` in the same directory. See the [Doom 3 adapter](docs/adapters/doom3.md) for the graphics and input integration.
 
+For the original x64 Steam The Talos Principle, build with `dev-debug`, select **Vulkan** in the game, load a single-player level, and run `./build/dev-debug/injector/injector_talos.exe`. Press **Insert** to open the menu and toggle **Object ESP**. Boxes and labels distinguish puzzle objects, mines, and turrets by type and color. Press **End** or **Unload DLL** to stop. See the [Talos adapter](docs/adapters/talos.md) for the supported build and Vulkan integration. The first configuration downloads the pinned official Vulkan headers into the build directory.
+
 GitHub Actions builds and tests both architectures. The UCRT64 job also runs clang-format and clang-tidy with the LLVM version pinned in the [Windows CI workflow](.github/workflows/ci.yml).
 
 ## Documentation
@@ -43,5 +45,6 @@ GitHub Actions builds and tests both architectures. The UCRT64 job also runs cla
 - [Research goals and evaluation](docs/research.md) covers related work, four hypotheses, and the planned experiments.
 - [Framework architecture](docs/architecture.md) describes the shared modules, adapter boundaries, and session lifetime.
 - [Telegram Desktop adapter](docs/adapters/telegram.md) documents the supported client, masking behavior, and development milestones.
+- [The Talos Principle adapter](docs/adapters/talos.md) describes object ESP and the reusable Vulkan backend.
 
 RenderGraft grew out of the Far Cry 3 project [AimbotFramework](https://github.com/kxigor/AimbotFramework). Its code is available for learning and research under the [Educational Source-Available License](LICENSE).

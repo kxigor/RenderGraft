@@ -80,6 +80,37 @@ if(TARGET rgf_doom3)
   add_dependencies(rgf_stage_doom3_dll rgf_doom3 rgf_injector_doom3)
 endif()
 
+if(TARGET rgf_talos)
+  add_executable(rgf_injector_talos talos/main.cpp)
+  set_target_properties(rgf_injector_talos PROPERTIES OUTPUT_NAME "injector_talos")
+  target_link_libraries(rgf_injector_talos PRIVATE rgf::injector)
+  foreach(rgf_option IN ITEMS project_options project_sanitizers project_coverage)
+    if(TARGET ${rgf_option})
+      target_link_libraries(rgf_injector_talos PRIVATE ${rgf_option})
+    endif()
+  endforeach()
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_options(rgf_injector_talos PRIVATE
+      -static -static-libgcc -static-libstdc++
+    )
+  endif()
+  add_custom_target(rgf_stage_talos_dll ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      $<TARGET_FILE:rgf_talos> $<TARGET_FILE_DIR:rgf_injector_talos>
+    COMMENT "Staging rgf_talos.dll next to injector_talos.exe"
+    VERBATIM
+  )
+  if(CMAKE_STRIP)
+    add_custom_command(TARGET rgf_stage_talos_dll POST_BUILD
+      COMMAND ${CMAKE_STRIP} --strip-debug
+        $<TARGET_FILE_DIR:rgf_injector_talos>/$<TARGET_FILE_NAME:rgf_talos>
+      COMMENT "Stripping debug information from the staged rgf_talos.dll"
+      VERBATIM
+    )
+  endif()
+  add_dependencies(rgf_stage_talos_dll rgf_talos rgf_injector_talos)
+endif()
+
 if(TARGET aimbot_fc3)
   set(rgf_staged_dll
       $<TARGET_FILE_DIR:rgf_injector>/$<TARGET_FILE_NAME:aimbot_fc3>)
