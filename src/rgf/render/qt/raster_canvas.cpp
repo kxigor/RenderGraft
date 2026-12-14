@@ -1,6 +1,6 @@
-#include <rgf/qt/raster_canvas.hpp>
+#include <rgf/render/qt/raster_canvas.hpp>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 RasterCanvas::RasterCanvas(internal::PaintEngine& engine,
                            internal::FillColorFn fillColor) noexcept
@@ -11,4 +11,4 @@ void RasterCanvas::FillRect(const RectF& rectangle,
   kFillColor_(&kEngine_, rectangle, color);
 }
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

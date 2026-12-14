@@ -3,10 +3,10 @@
 #include <windows.h>
 
 #include <expected>
-#include <rgf/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/internal/paint_api.hpp>
 #include <system_error>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 class WidgetUpdater {
  public:
@@ -29,4 +29,4 @@ class WidgetUpdater {
   const internal::UpdateWidgetFn kUpdateWidget_;
 };
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

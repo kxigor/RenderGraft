@@ -3,14 +3,14 @@
 #include <array>
 #include <cstddef>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/abi.hpp>
-#include <rgf/qt/widget_paint_engine.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/widget_paint_engine.hpp>
 #include <system_error>
 #include <type_traits>
 
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt::internal;
 using DeviceTable = std::array<void*, qt::kPaintDeviceRedirectedSlot + 1>;
 
 struct ProbeDevice {
@@ -99,7 +99,7 @@ struct FakeQtHost {
 TEST(WidgetPaintEngineUnit, UsesTheSecondaryBaseAndItsRedirectedPaintEngine) {
   const FakeQtHost kHost{};
 
-  const auto kEngine{rgf::qt::WidgetPaintEngine(kHost.Widget())};
+  const auto kEngine{rgf::render::qt::WidgetPaintEngine(kHost.Widget())};
 
   ASSERT_TRUE(kEngine.has_value());
   EXPECT_EQ(*kEngine, &kHost.backingEngine);
@@ -116,7 +116,7 @@ TEST(WidgetPaintEngineUnit, RejectsAWidgetOutsideRedirectedPainting) {
   FakeQtHost host{};
   host.widget.secondary.redirected = nullptr;
 
-  const auto kEngine{rgf::qt::WidgetPaintEngine(host.Widget())};
+  const auto kEngine{rgf::render::qt::WidgetPaintEngine(host.Widget())};
 
   ASSERT_FALSE(kEngine.has_value());
   EXPECT_EQ(kEngine.error(), std::make_error_code(std::errc::not_supported));
@@ -129,7 +129,7 @@ TEST(WidgetPaintEngineUnit, RejectsARedirectedDeviceWithoutAPaintEngine) {
   FakeQtHost host{};
   host.target.engine = nullptr;
 
-  const auto kEngine{rgf::qt::WidgetPaintEngine(host.Widget())};
+  const auto kEngine{rgf::render::qt::WidgetPaintEngine(host.Widget())};
 
   ASSERT_FALSE(kEngine.has_value());
   EXPECT_EQ(kEngine.error(), std::make_error_code(std::errc::not_supported));
@@ -139,7 +139,7 @@ TEST(WidgetPaintEngineUnit, RejectsARedirectedDeviceWithoutAPaintEngine) {
 
 TEST(WidgetPaintEngineUnit, ResolvesTheCurrentBackingStoreOnEveryCall) {
   FakeQtHost host{};
-  const auto kFirst{rgf::qt::WidgetPaintEngine(host.Widget())};
+  const auto kFirst{rgf::render::qt::WidgetPaintEngine(host.Widget())};
   ASSERT_TRUE(kFirst.has_value());
   EXPECT_EQ(*kFirst, &host.backingEngine);
 
@@ -149,7 +149,7 @@ TEST(WidgetPaintEngineUnit, ResolvesTheCurrentBackingStoreOnEveryCall) {
   replacement.engine = &replacementEngine;
   host.widget.secondary.redirected = &replacement.object;
 
-  const auto kSecond{rgf::qt::WidgetPaintEngine(host.Widget())};
+  const auto kSecond{rgf::render::qt::WidgetPaintEngine(host.Widget())};
 
   ASSERT_TRUE(kSecond.has_value());
   EXPECT_EQ(*kSecond, &replacementEngine);

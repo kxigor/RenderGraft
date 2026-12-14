@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-namespace rgf::qt::internal {
+namespace rgf::render::qt::internal {
 
 // Foreign ABI verified against Qt 6.12.0 built with MSVC for Windows x64.
 // Layouts, function signatures, and virtual slots describe that host build.
@@ -23,4 +23,4 @@ using UpdateWidgetFn = void (*)(Widget* widget);
 
 inline constexpr std::size_t kWidgetHostPointerSize{8};
 
-}  // namespace rgf::qt::internal
+}  // namespace rgf::render::qt::internal

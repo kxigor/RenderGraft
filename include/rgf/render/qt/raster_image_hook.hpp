@@ -2,10 +2,10 @@
 
 #include <array>
 #include <cstdint>
-#include <rgf/qt/internal/raster_layout.hpp>
-#include <rgf/qt/raster_canvas.hpp>
+#include <rgf/render/qt/internal/raster_layout.hpp>
+#include <rgf/render/qt/raster_canvas.hpp>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 class RasterImageHook {
  public:
@@ -65,4 +65,4 @@ class RasterImageHook {
   std::array<void*, internal::kRasterVirtualCount + 1> table_;
 };
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

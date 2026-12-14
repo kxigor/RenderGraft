@@ -5,6 +5,7 @@ add_library(rgf_qt STATIC
   widget_paint_engine.cpp
   widget_updater.cpp
 )
+add_library(rgf::render::qt ALIAS rgf_qt)
 add_library(rgf::qt ALIAS rgf_qt)
 
 target_link_libraries(rgf_qt PRIVATE rgf::win rgf::core)

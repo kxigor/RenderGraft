@@ -1,9 +1,9 @@
 #pragma once
 
-#include <rgf/qt/drawing_types.hpp>
-#include <rgf/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/drawing_types.hpp>
+#include <rgf/render/qt/internal/paint_api.hpp>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 class RasterTextHook;
 class RasterImageHook;
@@ -31,4 +31,4 @@ class RasterCanvas {
   const internal::FillColorFn kFillColor_;
 };
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

@@ -1,11 +1,11 @@
 #pragma once
 
-#include <rgf/qt/drawing_types.hpp>
-#include <rgf/qt/raster_canvas.hpp>
+#include <rgf/render/qt/drawing_types.hpp>
+#include <rgf/render/qt/raster_canvas.hpp>
 
 namespace integrations::telegram {
 
-void DrawRasterMarker(const rgf::qt::RasterCanvas& canvas,
-                      const rgf::qt::RectF& bounds) noexcept;
+void DrawRasterMarker(const rgf::render::qt::RasterCanvas& canvas,
+                      const rgf::render::qt::RectF& bounds) noexcept;
 
 }  // namespace integrations::telegram

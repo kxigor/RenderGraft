@@ -4,15 +4,15 @@
 #include <cstdint>
 #include <integrations/telegram/raster_marker.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/abi.hpp>
-#include <rgf/qt/raster_text_hook.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/raster_text_hook.hpp>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
 #include <vector>
 
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt::internal;
 using rgf::test::GetPaintEngine;
 using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
 
@@ -54,7 +54,7 @@ TEST(RasterMarkerUnit, CoversTheTextRunWithOpaquePurpleAfterDrawing) {
   ProbeEngine engine{table.data() + 1};
   qt::Painter painter{.engine = &engine};
   const rgf::test::TextRun kTextRun{rgf::test::kSampleText};
-  const rgf::qt::RasterTextHook kHook{
+  const rgf::render::qt::RasterTextHook kHook{
       painter, &GetPaintEngine, table.data() + 1,
       &integrations::telegram::DrawRasterMarker};
 

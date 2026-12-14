@@ -10,7 +10,7 @@
 #include <memory>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/qt/raster_canvas.hpp>
+#include <rgf/render/qt/raster_canvas.hpp>
 #include <span>
 #include <system_error>
 #include <vector>
@@ -20,8 +20,8 @@ namespace integrations::telegram {
 class HistoryImageHook {
  public:
   using ImageCallback = std::move_only_function<bool(
-      const rgf::qt::RasterCanvas&, const rgf::qt::internal::RectF&)
-                                                    const noexcept>;
+      const rgf::render::qt::RasterCanvas&,
+      const rgf::render::qt::internal::RectF&) const noexcept>;
 
   [[nodiscard]] static std::expected<std::unique_ptr<HistoryImageHook>,
                                      std::error_code>
@@ -75,15 +75,16 @@ class HistoryImageHook {
   [[nodiscard]] static std::expected<std::vector<Binding>, std::error_code>
   PreparePaintHooks(std::span<const rgf::hook::Vtable> historyTables);
   [[nodiscard]] internal::HistoryPaintFn OriginalFor(
-      const rgf::qt::internal::Widget& widget) const noexcept;
+      const rgf::render::qt::internal::Widget& widget) const noexcept;
   [[nodiscard]] static HistoryImageHook& RequireCallbackTarget() noexcept;
-  static void PaintDetour(rgf::qt::internal::Widget* widget,
-                          rgf::qt::internal::PaintEvent* event) noexcept;
-  void PaintHistory(rgf::qt::internal::Widget* widget,
-                    rgf::qt::internal::PaintEvent* event) noexcept;
+  static void PaintDetour(
+      rgf::render::qt::internal::Widget* widget,
+      rgf::render::qt::internal::PaintEvent* event) noexcept;
+  void PaintHistory(rgf::render::qt::internal::Widget* widget,
+                    rgf::render::qt::internal::PaintEvent* event) noexcept;
   [[nodiscard]] static bool OnImage(
-      const rgf::qt::RasterCanvas& canvas,
-      const rgf::qt::internal::RectF& bounds) noexcept;
+      const rgf::render::qt::RasterCanvas& canvas,
+      const rgf::render::qt::internal::RectF& bounds) noexcept;
 
   std::vector<Binding> paintHooks_;
   void** const kRasterTable_;

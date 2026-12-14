@@ -6,24 +6,24 @@
 #include <expected>
 #include <memory>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/abi.hpp>
-#include <rgf/qt/widget_updater.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/widget_updater.hpp>
 #include <rgf/win/error.hpp>
 #include <system_error>
 #include <thread>
 #include <type_traits>
 
-namespace rgf::qt::internal {
+namespace rgf::render::qt::internal {
 
 struct Widget {
   unsigned int updateCalls{};
 };
 
-}  // namespace rgf::qt::internal
+}  // namespace rgf::render::qt::internal
 
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt::internal;
 
 using WindowOwner =
     std::unique_ptr<std::remove_pointer_t<HWND>, decltype(&DestroyWindow)>;
@@ -80,7 +80,7 @@ struct FakeQtHost {
                           .spans = spans.data()};
   qt::WidgetMapper mapper{&data};
   qt::WidgetMapper* currentMapper{&mapper};
-  rgf::qt::WidgetUpdater updater{&currentMapper, &UpdateWidget};
+  rgf::render::qt::WidgetUpdater updater{&currentMapper, &UpdateWidget};
 };
 
 class WidgetUpdaterUnit : public ::testing::Test {

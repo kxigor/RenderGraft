@@ -16,7 +16,7 @@
 #include <rgf/core/cast.hpp>
 #include <rgf/hook/error.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
 #include <rgf/win/remote_memory.hpp>
 #include <span>
 #include <system_error>
@@ -30,7 +30,7 @@
 
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt::internal;
 namespace telegram = integrations::telegram::internal;
 using integrations::telegram::AvatarHook;
 using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
@@ -252,7 +252,7 @@ class AvatarHookUnit : public ::testing::Test {
   void CreateHook(std::span<const rgf::hook::Vtable> historyTables) {
     auto created{AvatarHook::Create(
         historyTables, Target(), rasterTable.data() + 1, GetCurrentThreadId(),
-        [this](std::uint64_t owner, const rgf::qt::RasterCanvas& canvas,
+        [this](std::uint64_t owner, const rgf::render::qt::RasterCanvas& canvas,
                const qt::RectF& bounds) noexcept {
           observedOwners.push_back(owner);
           if (owner != kSelectedId) {

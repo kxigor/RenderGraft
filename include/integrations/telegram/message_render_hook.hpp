@@ -11,8 +11,8 @@
 #include <memory>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/qt/internal/paint_api.hpp>
-#include <rgf/qt/raster_canvas.hpp>
+#include <rgf/render/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/raster_canvas.hpp>
 #include <system_error>
 
 namespace integrations::telegram {
@@ -20,14 +20,14 @@ namespace integrations::telegram {
 class MessageRenderHook {
  public:
   using MaskCallback = std::move_only_function<bool(
-      const MessageInfo&, const rgf::qt::RasterCanvas&,
-      const rgf::qt::internal::RectF&) const noexcept>;
+      const MessageInfo&, const rgf::render::qt::RasterCanvas&,
+      const rgf::render::qt::internal::RectF&) const noexcept>;
 
   [[nodiscard]] static std::expected<std::unique_ptr<MessageRenderHook>,
                                      std::error_code>
   Create(rgf::hook::Vtable messageTable,
-         rgf::qt::internal::GetPaintEngineFn getPaintEngine, void** rasterTable,
-         DWORD guiThreadId, MaskCallback mask);
+         rgf::render::qt::internal::GetPaintEngineFn getPaintEngine,
+         void** rasterTable, DWORD guiThreadId, MaskCallback mask);
 
   MessageRenderHook(const MessageRenderHook&) = delete;
   MessageRenderHook& operator=(const MessageRenderHook&) = delete;
@@ -52,7 +52,7 @@ class MessageRenderHook {
 
  private:
   MessageRenderHook(rgf::hook::VmtHook messageDrawHook,
-                    rgf::qt::internal::GetPaintEngineFn getPaintEngine,
+                    rgf::render::qt::internal::GetPaintEngineFn getPaintEngine,
                     void** rasterTable, DWORD guiThreadId,
                     MaskCallback mask) noexcept;
 
@@ -61,23 +61,24 @@ class MessageRenderHook {
   [[nodiscard]] static MessageRenderHook& RequireCallbackTarget() noexcept;
 
   static void MessageDrawDetour(const internal::Message* message,
-                                rgf::qt::internal::Painter& painter,
+                                rgf::render::qt::internal::Painter& painter,
                                 const internal::PaintContext& context) noexcept;
   void DrawMessage(const internal::Message* message,
-                   rgf::qt::internal::Painter& painter,
+                   rgf::render::qt::internal::Painter& painter,
                    const internal::PaintContext& context) noexcept;
-  static void OnTextDrawn(const rgf::qt::RasterCanvas& canvas,
-                          const rgf::qt::internal::RectF& bounds) noexcept;
+  static void OnTextDrawn(
+      const rgf::render::qt::RasterCanvas& canvas,
+      const rgf::render::qt::internal::RectF& bounds) noexcept;
   [[nodiscard]] static bool OnImageDraw(
-      const rgf::qt::RasterCanvas& canvas,
-      const rgf::qt::internal::RectF& bounds) noexcept;
+      const rgf::render::qt::RasterCanvas& canvas,
+      const rgf::render::qt::internal::RectF& bounds) noexcept;
   [[nodiscard]] bool TryMask(
-      const rgf::qt::RasterCanvas& canvas,
-      const rgf::qt::internal::RectF& bounds) const noexcept;
+      const rgf::render::qt::RasterCanvas& canvas,
+      const rgf::render::qt::internal::RectF& bounds) const noexcept;
 
   rgf::hook::VmtHook messageDrawHook_;
   const internal::MessageDrawFn kOriginalMessageDraw_;
-  const rgf::qt::internal::GetPaintEngineFn kGetPaintEngine_;
+  const rgf::render::qt::internal::GetPaintEngineFn kGetPaintEngine_;
   void** const kRasterTable_;
   const DWORD kGuiThreadId_;
   const MaskCallback kMask_;

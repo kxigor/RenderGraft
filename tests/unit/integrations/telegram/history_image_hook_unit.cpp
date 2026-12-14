@@ -12,7 +12,7 @@
 #include <memory>
 #include <rgf/core/cast.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
 #include <span>
 #include <system_error>
 #include <thread>
@@ -24,7 +24,7 @@
 
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt::internal;
 namespace telegram = integrations::telegram::internal;
 using integrations::telegram::HistoryImageHook;
 using RasterTable = std::array<void*, qt::kRasterVirtualCount + 1>;
@@ -183,8 +183,9 @@ class HistoryImageHookUnit : public ::testing::Test {
     callbackCalls = calls.get();
     auto createdHook{HistoryImageHook::Create(
         tables, rasterTable.data() + 1, GetCurrentThreadId(),
-        [this, calls = std::move(calls)](const rgf::qt::RasterCanvas& canvas,
-                                         const qt::RectF& bounds) noexcept {
+        [this, calls = std::move(calls)](
+            const rgf::render::qt::RasterCanvas& canvas,
+            const qt::RectF& bounds) noexcept {
           ++*calls;
           EXPECT_EQ(hook->ImageCalls(), *calls);
           engine.events.push_back(Event::Callback);
@@ -283,7 +284,7 @@ TEST_F(HistoryImageHookUnit, CreationLeavesOriginalPaintUnchanged) {
 TEST_F(HistoryImageHookUnit, RejectsEmptyPaintTables) {
   const auto kCreated{HistoryImageHook::Create(
       {}, rasterTable.data() + 1, GetCurrentThreadId(),
-      [](const rgf::qt::RasterCanvas&, const qt::RectF&) noexcept {
+      [](const rgf::render::qt::RasterCanvas&, const qt::RectF&) noexcept {
         return false;
       })};
 
@@ -298,7 +299,7 @@ TEST_F(HistoryImageHookUnit, RejectsNullPaintTable) {
                            rgf::hook::Vtable{nullptr}};
   const auto kCreated{HistoryImageHook::Create(
       kTables, rasterTable.data() + 1, GetCurrentThreadId(),
-      [](const rgf::qt::RasterCanvas&, const qt::RectF&) noexcept {
+      [](const rgf::render::qt::RasterCanvas&, const qt::RectF&) noexcept {
         return false;
       })};
 
@@ -312,7 +313,7 @@ TEST_F(HistoryImageHookUnit, RejectsDuplicatePaintTables) {
   const std::array kTables{rgf::hook::Vtable{table}, rgf::hook::Vtable{table}};
   const auto kCreated{HistoryImageHook::Create(
       kTables, rasterTable.data() + 1, GetCurrentThreadId(),
-      [](const rgf::qt::RasterCanvas&, const qt::RectF&) noexcept {
+      [](const rgf::render::qt::RasterCanvas&, const qt::RectF&) noexcept {
         return false;
       })};
 

@@ -4,6 +4,6 @@ add_gtest(qt_unit
     raster_text_hook_unit.cpp
     widget_paint_engine_unit.cpp
     widget_updater_unit.cpp
-  LIBRARIES rgf::qt rgf::core
+  LIBRARIES rgf::render::qt rgf::core
   INCLUDE_DIRECTORIES "${rgf_unit_dir}"
 )

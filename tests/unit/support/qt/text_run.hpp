@@ -1,13 +1,13 @@
 #pragma once
 
-#include <rgf/qt/drawing_types.hpp>
-#include <rgf/qt/internal/raster_layout.hpp>
+#include <rgf/render/qt/drawing_types.hpp>
+#include <rgf/render/qt/internal/raster_layout.hpp>
 
 namespace rgf::test {
 
 struct TextRun {
-  qt::PointF position;
-  qt::internal::TextItem item;
+  render::qt::PointF position;
+  render::qt::internal::TextItem item;
 };
 
 inline constexpr TextRun kSampleText{

@@ -3,10 +3,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/internal/paint_api.hpp>
 #include <type_traits>
 
-namespace rgf::qt::internal {
+namespace rgf::render::qt::internal {
 
 struct WidgetHashNode {
   std::uintptr_t windowId;
@@ -83,4 +83,4 @@ static_assert(sizeof(void*) != kWidgetHostPointerSize ||
 static_assert(sizeof(void*) != kWidgetHostPointerSize ||
               offsetof(WidgetHashNode, widget) == kWidgetHashWidgetOffset);
 
-}  // namespace rgf::qt::internal
+}  // namespace rgf::render::qt::internal

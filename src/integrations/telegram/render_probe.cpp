@@ -33,8 +33,9 @@ CreateMessageHook(const RenderTarget& target, DWORD guiThread,
   return MessageRenderHook::Create(
       target.MessageTable(), target.PaintEngine(), target.RasterTable(),
       guiThread,
-      [filter](const MessageInfo& message, const rgf::qt::RasterCanvas& canvas,
-               const rgf::qt::internal::RectF& bounds) noexcept {
+      [filter](const MessageInfo& message,
+               const rgf::render::qt::RasterCanvas& canvas,
+               const rgf::render::qt::internal::RectF& bounds) noexcept {
         if (!filter.Matches(message)) {
           return false;
         }
@@ -50,8 +51,8 @@ CreateAvatarHook(const RenderTarget& target, DWORD guiThread,
                                   target.TopicHistoryTable()};
   return AvatarHook::Create(
       kHistoryTables, target.UserpicPaint(), target.RasterTable(), guiThread,
-      [filter](std::uint64_t owner, const rgf::qt::RasterCanvas& canvas,
-               const rgf::qt::internal::RectF& bounds) noexcept {
+      [filter](std::uint64_t owner, const rgf::render::qt::RasterCanvas& canvas,
+               const rgf::render::qt::internal::RectF& bounds) noexcept {
         if (!filter.Matches(owner)) {
           return false;
         }

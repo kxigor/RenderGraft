@@ -11,6 +11,7 @@ rgf_configure_library(rgf_render_imgui)
 
 add_subdirectory(dxgi)
 add_subdirectory(opengl)
+add_subdirectory(qt)
 add_subdirectory(vulkan)
 
 add_library(rgf_render INTERFACE)

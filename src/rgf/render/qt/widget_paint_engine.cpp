@@ -1,9 +1,9 @@
 #include <cstddef>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/raster_layout.hpp>
-#include <rgf/qt/widget_paint_engine.hpp>
+#include <rgf/render/qt/internal/raster_layout.hpp>
+#include <rgf/render/qt/widget_paint_engine.hpp>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 std::expected<internal::PaintEngine*, std::error_code> WidgetPaintEngine(
     const internal::Widget& widget) noexcept {
@@ -25,4 +25,4 @@ std::expected<internal::PaintEngine*, std::error_code> WidgetPaintEngine(
   return engine;
 }
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

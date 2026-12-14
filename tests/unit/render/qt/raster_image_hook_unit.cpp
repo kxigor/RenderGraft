@@ -6,16 +6,16 @@
 #include <cstdint>
 #include <limits>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/abi.hpp>
-#include <rgf/qt/raster_image_hook.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/raster_image_hook.hpp>
 #include <span>
 #include <vector>
 
 namespace {
 
-namespace qt = rgf::qt::internal;
-using rgf::qt::RasterCanvas;
-using rgf::qt::RasterImageHook;
+namespace qt = rgf::render::qt::internal;
+using rgf::render::qt::RasterCanvas;
+using rgf::render::qt::RasterImageHook;
 using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
 
 constexpr qt::Color kColorA{.spec = 1,

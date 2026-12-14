@@ -3,12 +3,12 @@
 #include <bit>
 #include <cstdint>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/widget_layout.hpp>
-#include <rgf/qt/widget_updater.hpp>
+#include <rgf/render/qt/internal/widget_layout.hpp>
+#include <rgf/render/qt/widget_updater.hpp>
 #include <rgf/win/window.hpp>
 #include <span>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 namespace {
 
@@ -73,4 +73,4 @@ std::expected<void, std::error_code> WidgetUpdater::Update(
   return {};
 }
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

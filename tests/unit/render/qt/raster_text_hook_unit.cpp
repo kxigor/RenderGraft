@@ -5,10 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/internal/abi.hpp>
-#include <rgf/qt/raster_canvas.hpp>
-#include <rgf/qt/raster_image_hook.hpp>
-#include <rgf/qt/raster_text_hook.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/raster_canvas.hpp>
+#include <rgf/render/qt/raster_image_hook.hpp>
+#include <rgf/render/qt/raster_text_hook.hpp>
 #include <span>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
@@ -16,10 +16,10 @@
 
 namespace {
 
-namespace qt = rgf::qt::internal;
-using rgf::qt::RasterCanvas;
-using rgf::qt::RasterImageHook;
-using rgf::qt::RasterTextHook;
+namespace qt = rgf::render::qt::internal;
+using rgf::render::qt::RasterCanvas;
+using rgf::render::qt::RasterImageHook;
+using rgf::render::qt::RasterTextHook;
 using rgf::test::GetPaintEngine;
 using Table = std::array<void*, qt::kRasterVirtualCount + 1>;
 

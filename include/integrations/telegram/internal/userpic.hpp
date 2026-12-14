@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgf/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/internal/paint_api.hpp>
 
 namespace integrations::telegram::internal {
 
@@ -12,7 +12,7 @@ struct PaintUserpicContext;
 // passed indirectly in R9. Preserve the caller's temporary when forwarding
 // across the compiler ABI boundary rather than copying it as a GCC aggregate.
 using PaintPeerUserpicFn = void (*)(const PeerData* peer,
-                                    rgf::qt::internal::Painter& painter,
+                                    rgf::render::qt::internal::Painter& painter,
                                     PeerUserpicView& view,
                                     PaintUserpicContext& context);
 

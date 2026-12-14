@@ -17,7 +17,7 @@ The working adapters run inside the application whose rendering they customize. 
 | OpenGL graphics | `rgf::render::opengl`, `rgf::imgui::opengl2` | Own a separate WGL context and restore the application's graphics state after drawing. |
 | Vulkan graphics | `rgf::render::vulkan`, `rgf::imgui::vulkan` | Borrow the application's Vulkan handles, draw into acquired swapchain images, and chain overlay submissions with presentation semaphores. |
 | Shared UI | `rgf::ui` | Draw labelled rectangles and the shared menu controls with ImGui. |
-| Qt graphics | `rgf::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
+| Qt graphics | `rgf::render::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
 | Far Cry 3 features and controls | `rgf::integrations::fc3::esp`, `rgf::integrations::fc3::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Group the single-player example's geometry, drawing, diagnostics, and settings. |
 
@@ -28,6 +28,7 @@ Shared code uses the `rgf` namespace. Adapters use `integrations::<adapter>`, wi
 | Example | Header | C++ namespace | CMake target |
 | --- | --- | --- | --- |
 | Shared math | [`<rgf/math/vec3.hpp>`](../include/rgf/math/vec3.hpp) | `rgf::math` | `rgf::math` |
+| Qt drawing | [`<rgf/render/qt/raster_canvas.hpp>`](../include/rgf/render/qt/raster_canvas.hpp) | `rgf::render::qt` | `rgf::render::qt` |
 | Doom 3 | [`<integrations/doom3/doom3.hpp>`](../include/integrations/doom3/doom3.hpp) | `integrations::doom3` | `rgf::integrations::doom3` |
 
 ## Session lifetime
@@ -57,6 +58,8 @@ The [settings](../include/integrations/fc3/settings.hpp) and [their tests](../te
 ### Compatibility
 
 To update existing adapter clients, drop the leading `rgf/` from integration includes and the leading `rgf::` from integration namespaces. Rebuild clients to pick up the new C++ symbol names. Keep existing CMake target names. The FC3 error category now reports `integrations::fc3`.
+
+Qt clients should use the `rgf/render/qt/` include prefix and the `rgf::render::qt` C++ namespace. Rebuild clients after updating both. The CMake aliases `rgf::qt` and `rgf::render::qt` point to the same library.
 
 The following legacy APIs keep their C++ names and forwarding headers.
 
@@ -93,13 +96,15 @@ The [Far Cry 3 umbrella header](../include/integrations/fc3/fc3.hpp) still group
 
 The [private FC3 headers](../src/integrations/fc3/internal) live in the adapter source tree. The [tests](../tests/unit/integrations/fc3/CMakeLists.txt) that need them get a private include path to the FC3 directory. Linking the library does not add that path to a consumer's include directories.
 
-For Qt drawing, [`drawing_types.hpp`](../include/rgf/qt/drawing_types.hpp) exposes `rgf::qt::PointF`, `RectF`, and `Color`. These names refer to the same types as the original names in `rgf::qt::internal`. [`RasterCanvas`](../include/rgf/qt/raster_canvas.hpp) uses those types without pulling in image or widget layouts. Each layout header keeps its size and offset checks beside the definitions.
+For Qt drawing, [`drawing_types.hpp`](../include/rgf/render/qt/drawing_types.hpp) exposes `PointF`, `RectF`, and `Color` in `rgf::render::qt`. These names refer to the same types defined in `rgf::render::qt::internal`. [`RasterCanvas`](../include/rgf/render/qt/raster_canvas.hpp) uses those types without pulling in image or widget layouts. Each layout header keeps its size and offset checks beside the definitions.
 
 The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../include/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
 
 ### Graphics dependencies
 
-All three renderers depend on [`rgf::render::frame`](../include/rgf/render/frame.hpp). This header defines the frame callback without including any platform or graphics headers. Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).
+Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. These three overlay backends share [`rgf::render::frame`](../include/rgf/render/frame.hpp), which defines the frame callback without including platform or graphics headers.
+
+Telegram uses the [Qt renderer](../src/rgf/render/qt) for widget and raster painting. Qt works independently of ImGui and the frame callback. The [Qt tests](../tests/unit/render/qt) and [Telegram tests](../tests/unit/integrations/telegram) share [drawing fixtures](../tests/unit/support/qt).
 
 The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) owns `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`. The previous [render/overlay.hpp](../include/rgf/render/overlay.hpp) exposes these names in `rgf::render` for source compatibility. Rebuild existing callers because the symbols now belong to `rgf::render::dxgi`.
 

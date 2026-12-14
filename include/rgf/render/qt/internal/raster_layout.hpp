@@ -2,11 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <rgf/qt/drawing_types.hpp>
-#include <rgf/qt/internal/paint_api.hpp>
+#include <rgf/render/qt/drawing_types.hpp>
+#include <rgf/render/qt/internal/paint_api.hpp>
 #include <type_traits>
 
-namespace rgf::qt::internal {
+namespace rgf::render::qt::internal {
 
 struct PaintDevice {
   void** vtable{nullptr};
@@ -133,4 +133,4 @@ static_assert(offsetof(TextItem, descent) == 0);
 static_assert(offsetof(TextItem, ascent) == kTextItemAscentOffset);
 static_assert(offsetof(TextItem, width) == kTextItemWidthOffset);
 
-}  // namespace rgf::qt::internal
+}  // namespace rgf::render::qt::internal

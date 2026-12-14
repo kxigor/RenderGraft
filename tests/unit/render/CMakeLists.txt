@@ -1,3 +1,5 @@
+add_subdirectory(qt)
+
 add_gtest(render_imgui_unit
   SOURCES internal/gui_context_unit.cpp
   LIBRARIES rgf_render_imgui

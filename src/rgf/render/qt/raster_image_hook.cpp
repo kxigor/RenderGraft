@@ -3,10 +3,10 @@
 #include <cmath>
 #include <exception>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/raster_image_hook.hpp>
+#include <rgf/render/qt/raster_image_hook.hpp>
 #include <span>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 namespace {
 
@@ -199,4 +199,4 @@ bool RasterImageHook::Handle(const internal::RectF& bounds) const noexcept {
   return kOnImage_(kCanvas, bounds);
 }
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

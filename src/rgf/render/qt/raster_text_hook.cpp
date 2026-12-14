@@ -2,11 +2,11 @@
 #include <array>
 #include <exception>
 #include <rgf/core/cast.hpp>
-#include <rgf/qt/raster_image_hook.hpp>
-#include <rgf/qt/raster_text_hook.hpp>
+#include <rgf/render/qt/raster_image_hook.hpp>
+#include <rgf/render/qt/raster_text_hook.hpp>
 #include <span>
 
-namespace rgf::qt {
+namespace rgf::render::qt {
 
 namespace {
 
@@ -104,4 +104,4 @@ void RasterTextHook::DrawTextItem(internal::PaintEngine* engine,
   hook.kAfterText_(kCanvas, kBounds);
 }
 
-}  // namespace rgf::qt
+}  // namespace rgf::render::qt

@@ -17,7 +17,7 @@
 #include <rgf/hook/error.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/qt/internal/abi.hpp>
+#include <rgf/render/qt/internal/abi.hpp>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
 #include <system_error>
@@ -36,7 +36,7 @@ struct Message {
   std::array<std::byte, kMessageItemOffset> prefix{};
   std::uint64_t item{};
   mutable unsigned int originalCalls{};
-  mutable rgf::qt::internal::Painter* receivedPainter{nullptr};
+  mutable rgf::render::qt::internal::Painter* receivedPainter{nullptr};
   mutable const PaintContext* receivedContext{nullptr};
   std::function<void()> duringDraw;
   bool drawsText{true};
@@ -46,7 +46,7 @@ struct Message {
 
 namespace {
 
-namespace qt = rgf::qt::internal;
+namespace qt = rgf::render::qt::internal;
 namespace telegram = integrations::telegram::internal;
 using integrations::telegram::MessageInfo;
 using integrations::telegram::MessageRenderHook;
@@ -209,9 +209,10 @@ class MessageRenderHookUnit : public ::testing::Test {
     auto createdHook{MessageRenderHook::Create(
         rgf::hook::Vtable{table}, &GetPaintEngine, rasterTable.data() + 1,
         GetCurrentThreadId(),
-        [this, calls = std::move(calls)](const MessageInfo& info,
-                                         const rgf::qt::RasterCanvas& canvas,
-                                         const qt::RectF& bounds) noexcept {
+        [this, calls = std::move(calls)](
+            const MessageInfo& info,
+            const rgf::render::qt::RasterCanvas& canvas,
+            const qt::RectF& bounds) noexcept {
           ++*calls;
           observedMessages.push_back(info);
           EXPECT_GE(hook->TextCalls() + hook->ImageCalls(), *calls);
@@ -248,7 +249,7 @@ class MessageRenderHookUnit : public ::testing::Test {
     return MessageRenderHook::Create(
         rgf::hook::Vtable{table}, &GetPaintEngine, rasterTable.data() + 1,
         GetCurrentThreadId(),
-        [](const MessageInfo&, const rgf::qt::RasterCanvas&,
+        [](const MessageInfo&, const rgf::render::qt::RasterCanvas&,
            const qt::RectF&) noexcept { return false; });
   }
 
@@ -264,7 +265,8 @@ class MessageRenderHookUnit : public ::testing::Test {
         rgf::hook::Vtable{table}, &GetPaintEngine, rasterTable.data() + 1,
         GetCurrentThreadId(),
         [this, filter = *kFilter, calls = std::move(calls)](
-            const MessageInfo& info, const rgf::qt::RasterCanvas& canvas,
+            const MessageInfo& info,
+            const rgf::render::qt::RasterCanvas& canvas,
             const qt::RectF& bounds) noexcept {
           ++*calls;
           observedMessages.push_back(info);
