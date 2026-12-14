@@ -14,8 +14,3 @@ if(WIN32)
 endif()
 
 add_subdirectory(integrations)
-
-if(WIN32)
-  add_subdirectory(aimbot)
-  add_subdirectory(esp)
-endif()

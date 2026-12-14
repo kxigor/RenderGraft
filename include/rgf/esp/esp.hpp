@@ -1,7 +1,3 @@
 #pragma once
 
-namespace rgf::esp {
-
-void DrawFrame() noexcept;
-
-}  // namespace rgf::esp
+#include <rgf/integrations/fc3/esp/esp.hpp>
