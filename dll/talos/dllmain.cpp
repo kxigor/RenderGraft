@@ -1,7 +1,7 @@
 #include <windows.h>
 
+#include <integrations/talos/talos.hpp>
 #include <rgf/app/log.hpp>
-#include <rgf/integrations/talos/talos.hpp>
 #include <rgf/module/entry.hpp>
 
 namespace {

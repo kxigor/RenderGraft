@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <integrations/doom3/projection.hpp>
 #include <limits>
-#include <rgf/integrations/doom3/projection.hpp>
 #include <rgf/math/vec3.hpp>
 
 namespace {

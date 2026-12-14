@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
-#include <rgf/integrations/doom3/menu.hpp>
+#include <integrations/doom3/menu.hpp>
 #include <support/imgui_context.hpp>
 
 namespace {

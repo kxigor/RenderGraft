@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <integrations/fc3/aimbot/aimbot.hpp>
 #include <numbers>
 #include <optional>
-#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 
 namespace {
 

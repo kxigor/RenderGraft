@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <rgf/integrations/telegram/render_target.hpp>
+#include <integrations/telegram/render_target.hpp>
 #include <system_error>
 
 TEST(TelegramRenderTargetUnit, RejectsAnExecutableOutsideTheSupportedBuild) {

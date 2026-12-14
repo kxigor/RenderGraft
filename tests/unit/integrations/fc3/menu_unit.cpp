@@ -2,8 +2,8 @@
 #include <imgui.h>
 #include <windows.h>
 
-#include <rgf/integrations/fc3/menu.hpp>
-#include <rgf/integrations/fc3/settings.hpp>
+#include <integrations/fc3/menu.hpp>
+#include <integrations/fc3/settings.hpp>
 #include <support/imgui_context.hpp>
 
 namespace {

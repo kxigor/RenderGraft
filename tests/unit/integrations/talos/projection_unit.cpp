@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <integrations/talos/projection.hpp>
 #include <limits>
-#include <rgf/integrations/talos/projection.hpp>
 #include <rgf/math/screen.hpp>
 
 namespace {

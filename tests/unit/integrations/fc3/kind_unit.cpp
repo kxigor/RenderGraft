@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <rgf/integrations/fc3/snapshot.hpp>
+#include <integrations/fc3/snapshot.hpp>
 
 #include "internal/kind.hpp"
 

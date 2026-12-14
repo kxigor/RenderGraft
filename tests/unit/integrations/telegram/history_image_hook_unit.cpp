@@ -7,11 +7,11 @@
 #include <cstdlib>
 #include <expected>
 #include <functional>
+#include <integrations/telegram/history_image_hook.hpp>
+#include <integrations/telegram/internal/history.hpp>
 #include <memory>
 #include <rgf/core/cast.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/integrations/telegram/history_image_hook.hpp>
-#include <rgf/integrations/telegram/internal/history.hpp>
 #include <rgf/qt/internal/abi.hpp>
 #include <span>
 #include <system_error>

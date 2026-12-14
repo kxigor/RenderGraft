@@ -9,13 +9,13 @@
 #include <cstring>
 #include <expected>
 #include <functional>
+#include <integrations/telegram/avatar_hook.hpp>
+#include <integrations/telegram/internal/history.hpp>
+#include <integrations/telegram/internal/userpic.hpp>
 #include <memory>
 #include <rgf/core/cast.hpp>
 #include <rgf/hook/error.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/integrations/telegram/avatar_hook.hpp>
-#include <rgf/integrations/telegram/internal/history.hpp>
-#include <rgf/integrations/telegram/internal/userpic.hpp>
 #include <rgf/qt/internal/abi.hpp>
 #include <rgf/win/remote_memory.hpp>
 #include <span>

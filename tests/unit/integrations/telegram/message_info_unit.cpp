@@ -2,8 +2,8 @@
 
 #include <array>
 #include <cstdint>
+#include <integrations/telegram/message_info.hpp>
 #include <limits>
-#include <rgf/integrations/telegram/message_info.hpp>
 #include <rgf/process/error.hpp>
 #include <system_error>
 

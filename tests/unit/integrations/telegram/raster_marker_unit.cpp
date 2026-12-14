@@ -2,8 +2,8 @@
 
 #include <array>
 #include <cstdint>
+#include <integrations/telegram/raster_marker.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/integrations/telegram/raster_marker.hpp>
 #include <rgf/qt/internal/abi.hpp>
 #include <rgf/qt/raster_text_hook.hpp>
 #include <support/qt/painter.hpp>

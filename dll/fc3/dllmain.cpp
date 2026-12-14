@@ -1,6 +1,6 @@
 #include <windows.h>
 
-#include <rgf/integrations/fc3/adapter.hpp>
+#include <integrations/fc3/adapter.hpp>
 #include <rgf/module/entry.hpp>
 
 BOOL APIENTRY DllMain(HINSTANCE instance, DWORD reason,

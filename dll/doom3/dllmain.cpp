@@ -1,7 +1,7 @@
 #include <windows.h>
 
+#include <integrations/doom3/doom3.hpp>
 #include <rgf/app/log.hpp>
-#include <rgf/integrations/doom3/doom3.hpp>
 #include <rgf/module/entry.hpp>
 
 namespace {

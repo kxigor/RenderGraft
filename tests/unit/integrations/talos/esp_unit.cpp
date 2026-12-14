@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
-#include <rgf/integrations/talos/esp.hpp>
-#include <rgf/integrations/talos/projection.hpp>
+#include <integrations/talos/esp.hpp>
+#include <integrations/talos/projection.hpp>
 #include <support/imgui_context.hpp>
 
 namespace {

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <rgf/integrations/doom3/module.hpp>
+#include <integrations/doom3/module.hpp>
 #include <system_error>
 
 namespace {

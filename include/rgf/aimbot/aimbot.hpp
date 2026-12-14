@@ -1,3 +1,3 @@
 #pragma once
 
-#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
+#include <integrations/fc3/aimbot/aimbot.hpp>

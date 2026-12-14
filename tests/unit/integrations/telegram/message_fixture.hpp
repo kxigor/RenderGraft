@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <integrations/telegram/internal/message.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/integrations/telegram/internal/message.hpp>
 #include <rgf/process/memory.hpp>
 #include <span>
 

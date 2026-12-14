@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <rgf/integrations/fc3/entity_info.hpp>
+#include <integrations/fc3/entity_info.hpp>
 
 #include "esp/palette.hpp"
 #include "internal/kind.hpp"

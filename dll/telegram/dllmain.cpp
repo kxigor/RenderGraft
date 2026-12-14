@@ -1,6 +1,6 @@
 #include <windows.h>
 
-#include <rgf/integrations/telegram/render_probe.hpp>
+#include <integrations/telegram/render_probe.hpp>
 #include <rgf/module/entry.hpp>
 #include <string>
 

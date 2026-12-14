@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <rgf/integrations/fc3/error.hpp>
+#include <integrations/fc3/error.hpp>
 #include <string>
 #include <system_error>
 
