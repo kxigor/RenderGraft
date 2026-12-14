@@ -5,6 +5,12 @@ add_gtest(render_imgui_unit
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )
 
+add_gtest(render_vulkan_unit
+  SOURCES vulkan/overlay_unit.cpp vulkan/error_unit.cpp
+  LIBRARIES rgf::render::vulkan
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
+)
+
 add_gtest(render_unit
   SOURCES
     dxgi/probe_unit.cpp
