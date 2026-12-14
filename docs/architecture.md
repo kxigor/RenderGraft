@@ -10,6 +10,7 @@ The working adapters run inside the application whose rendering they customize. 
 | Windows resources and process access | `rgf::win`, `rgf::remote`, `rgf::process` | Manage Win32 and COM resources, find the target process, load an adapter, and read module data. |
 | Hook and DLL lifetime | `rgf::hook`, `rgf::module` | Manage hooks and reversible patches, run the session callback on a worker, and unload the DLL. |
 | Shared application support | `rgf::app::support` | Provide logging and callback lifetime tracking for Far Cry 3, Doom 3, and The Talos Principle. |
+| Far Cry 3 adapter | `rgf::integrations::fc3::adapter` | Create the game object and pass it to the session. |
 | Far Cry 3 session | `rgf::integrations::fc3::session` | Own the Direct3D 11 session, its menu, settings access, and fault reporting. |
 | Screen geometry and projection | `rgf::math` | Define screen coordinates and project world positions onto the screen. |
 | Direct3D 11 graphics | `rgf::render::dxgi`, `rgf::imgui::win32`, `rgf::imgui::dx11` | Draw on the swap chain and report the overlay window and back buffer size. |
@@ -18,7 +19,7 @@ The working adapters run inside the application whose rendering they customize. 
 | Shared UI | `rgf::ui` | Draw labelled rectangles and the shared menu controls with ImGui. |
 | Qt graphics | `rgf::qt` | Work with widgets, raster text, and image painting in the Telegram example. |
 | Application data and behavior | `rgf::integrations::fc3`, `rgf::integrations::doom3`, `rgf::integrations::talos`, `rgf::integrations::telegram` | Interpret each application's state and data layout. |
-| Game features and controls | `rgf::esp`, `rgf::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Implement entity visualization, target selection, aim assist, diagnostics, and settings for the single-player example. |
+| Far Cry 3 features and controls | `rgf::integrations::fc3::esp`, `rgf::integrations::fc3::aimbot`, `rgf::integrations::fc3::menu`, `rgf::integrations::fc3::settings` | Group the single-player example's geometry, drawing, diagnostics, and settings. |
 
 CMake target aliases and C++ namespaces use the `rgf` prefix. Their names can differ when an existing C++ API belongs to a more specific target. Each adapter has [public headers](../include/rgf/integrations), an [implementation](../src/rgf/integrations), and a corresponding [unit test directory](../tests/unit/integrations) for implemented behavior. The [launchers](../injector) select the process and DLL for each example.
 
@@ -26,7 +27,7 @@ CMake target aliases and C++ namespaces use the `rgf` prefix. Their names can di
 
 The launcher, DLL, and target process use the same architecture. Each launcher takes no arguments and looks for its DLL beside the executable. A successful load starts the adapter callback asynchronously.
 
-The DLL entry point hands the session to `rgf::module::DllEntry`. Its worker runs `OnAttach`. In the Far Cry 3 example, `app::Run` releases the session resources and returns to that callback. Once the callback has removed its hooks and its local objects have been destroyed, the worker unloads the DLL. An unexpected exception escaping the callback ends the worker and leaves the DLL loaded. [Module bootstrap](../src/rgf/module/entry.cpp)
+The DLL entry point hands the session callback to `rgf::module::DllEntry`. Its worker runs that callback. In the Far Cry 3 example, `app::Run` releases the session resources and returns to the adapter. Once the callback has removed its hooks and its local objects have been destroyed, the worker unloads the DLL. An unexpected exception escaping the callback ends the worker and leaves the DLL loaded. [Module bootstrap](../src/rgf/module/entry.cpp)
 
 A `VmtHook` owns one table-slot hook. Move construction transfers ownership of an enabled hook. The type disables move assignment. A default-constructed hook has no original function, rejects setup and enable operations, and supports safe cleanup. `Enable` and `Disable` report errors that prevent a slot change. Once the slot changes, the operation reports success even if restoring page protection fails. [VMT hook implementation](../src/rgf/hook/vmt_hook.cpp)
 
@@ -38,15 +39,23 @@ The hook pauses the other threads in its process snapshot during each patch. If 
 
 The [shared application support library](../src/rgf/app/CMakeLists.txt) depends only on core and Windows utilities. Doom 3 and The Talos Principle link this library for their common services. Each owns its session and chooses its renderer independently of Far Cry 3.
 
-The [Far Cry 3 session](../src/rgf/integrations/fc3/session.cpp) implements [`rgf::app::Run(Game&)`](../include/rgf/integrations/fc3/session.hpp). The Far Cry 3 DLL still constructs the only [`Game` implementation](../dll/fc3/farcry3.hpp). Code that needs the full class definition includes [app/game.hpp](../include/rgf/app/game.hpp) directly. The former `app/module.hpp` and `app/fault.hpp` headers are now private to the logger and the Far Cry 3 session, respectively.
+### Far Cry 3
 
-The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend.
+The [DLL directory](../dll/fc3) contains the entry point and the rules for the final binary. The [adapter](../src/rgf/integrations/fc3/adapter.cpp) owns the only [implementation](../src/rgf/integrations/fc3/adapter/farcry3.hpp) of [`rgf::app::Game`](../include/rgf/app/game.hpp). Its local game object lives for the duration of [`rgf::app::Run(Game&)`](../include/rgf/integrations/fc3/session.hpp). The [session](../src/rgf/integrations/fc3/session.cpp) knows the interface and owns the Direct3D session resources.
+
+The [CMake rules](../src/rgf/integrations/fc3/CMakeLists.txt) build the adapter as an object library only when `RGF_BUILD_DLL` is enabled on Windows. The model, drawing code, and settings remain independent of that target. The [palette tests](../tests/unit/integrations/fc3/colour_unit.cpp) use the same compiled palette as the drawing library without linking the renderer.
+
+The [settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The [menu header](../include/rgf/integrations/fc3/menu.hpp) exposes both [drawing](../src/rgf/integrations/fc3/menu/view.cpp) and [Win32 message handling](../src/rgf/integrations/fc3/menu/input.cpp). The [drawing declaration](../include/rgf/integrations/fc3/menu/view.hpp) has no Windows includes.
+
+### Compatibility
 
 | CMake target | C++ namespace | Previous target alias | Previous header |
 | --- | --- | --- | --- |
 | `rgf::integrations::fc3::settings` | `rgf::config` | `rgf::config` | [config/config.hpp](../include/rgf/config/config.hpp) |
 | `rgf::integrations::fc3::menu` | `rgf::menu` | `rgf::menu` | [menu/menu.hpp](../include/rgf/menu/menu.hpp) |
 | `rgf::integrations::fc3::session` | `rgf::app` | `rgf::app` | [app/app.hpp](../include/rgf/app/app.hpp) |
+| `rgf::integrations::fc3::aimbot` | `rgf::aimbot` | `rgf::aimbot` | [aimbot/aimbot.hpp](../include/rgf/aimbot/aimbot.hpp) |
+| `rgf::integrations::fc3::esp` | `rgf::esp` | `rgf::esp` | [esp/esp.hpp](../include/rgf/esp/esp.hpp) |
 | `rgf::ui` | `rgf::ui` | `rgf::esp::draw` | [esp/labelled_box.hpp](../include/rgf/esp/labelled_box.hpp) |
 
 The previous aliases and headers remain available. Both settings headers refer to one `Current()` instance. The previous drawing header exposes `rgf::ui::DrawLabelledBox` as `rgf::esp::DrawLabelledBox`. Rebuild callers when switching to the new library.
@@ -67,7 +76,7 @@ OpenGL components live in [include/rgf/render/opengl](../include/rgf/render/open
 
 ### Shared UI and adapter responsibilities
 
-The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. The `rgf::esp` frame orchestration still depends on Far Cry 3.
+The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. Far Cry 3 owns its [frame drawing and diagnostic panels](../src/rgf/integrations/fc3/esp). The former `esp/internal` headers are private to this implementation.
 
 Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). Each adapter owns the title, controls, input handling, and response to the unload button.
 
