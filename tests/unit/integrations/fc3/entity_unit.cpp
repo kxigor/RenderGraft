@@ -2,7 +2,8 @@
 
 #include <cstdint>
 #include <limits>
-#include <rgf/integrations/fc3/internal/entity.hpp>
+
+#include "internal/entity.hpp"
 
 namespace {
 

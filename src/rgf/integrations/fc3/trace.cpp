@@ -2,12 +2,13 @@
 #include <bit>
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/internal/layout.hpp>
-#include <rgf/integrations/fc3/internal/limits.hpp>
-#include <rgf/integrations/fc3/internal/module.hpp>
-#include <rgf/integrations/fc3/internal/read.hpp>
 #include <rgf/integrations/fc3/trace.hpp>
 #include <rgf/math/vec3.hpp>
+
+#include "internal/layout.hpp"
+#include "internal/limits.hpp"
+#include "internal/module.hpp"
+#include "internal/read.hpp"
 
 namespace rgf::integrations::fc3 {
 

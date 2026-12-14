@@ -3,9 +3,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/integrations/fc3/internal/kind.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 
+#include "internal/kind.hpp"
 #include "palette.hpp"
 #include "panel.hpp"
 #include "visibility.hpp"

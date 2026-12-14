@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rgf/integrations/fc3/internal/kind.hpp>
+#include "internal/kind.hpp"
 
 namespace rgf::esp {
 

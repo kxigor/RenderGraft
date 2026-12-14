@@ -56,6 +56,7 @@ target_link_libraries(rgf_integrations_fc3
 )
 rgf_configure_library(rgf_integrations_fc3)
 
+set(rgf_fc3_dir "${CMAKE_CURRENT_SOURCE_DIR}")
 add_subdirectory(aimbot)
 add_subdirectory(esp)
 
@@ -69,6 +70,7 @@ if(RGF_BUILD_DLL)
     adapter/probe.cpp
   )
   add_library(rgf::integrations::fc3::adapter ALIAS rgf_integrations_fc3_adapter)
+  target_include_directories(rgf_integrations_fc3_adapter PRIVATE "${rgf_fc3_dir}")
   target_link_libraries(rgf_integrations_fc3_adapter PRIVATE
     rgf::integrations::fc3::aimbot rgf::integrations::fc3::session
     rgf::integrations::fc3 rgf::integrations::fc3::esp

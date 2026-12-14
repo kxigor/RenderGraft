@@ -1,8 +1,9 @@
 #include <bit>
 #include <rgf/hook/hook.hpp>
-#include <rgf/integrations/fc3/internal/layout/scheduler.hpp>
-#include <rgf/integrations/fc3/internal/module.hpp>
 #include <rgf/integrations/fc3/update.hpp>
+
+#include "internal/layout/scheduler.hpp"
+#include "internal/module.hpp"
 
 namespace rgf::integrations::fc3 {
 

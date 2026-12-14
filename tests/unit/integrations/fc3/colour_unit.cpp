@@ -2,9 +2,9 @@
 
 #include <cstdint>
 #include <rgf/integrations/fc3/entity_info.hpp>
-#include <rgf/integrations/fc3/internal/kind.hpp>
 
-#include "palette.hpp"
+#include "esp/palette.hpp"
+#include "internal/kind.hpp"
 
 namespace {
 

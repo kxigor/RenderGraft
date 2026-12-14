@@ -3,18 +3,19 @@
 #include <expected>
 #include <optional>
 #include <rgf/integrations/fc3/census.hpp>
-#include <rgf/integrations/fc3/internal/agent.hpp>
-#include <rgf/integrations/fc3/internal/bones.hpp>
-#include <rgf/integrations/fc3/internal/class_registry.hpp>
-#include <rgf/integrations/fc3/internal/components.hpp>
-#include <rgf/integrations/fc3/internal/entity.hpp>
-#include <rgf/integrations/fc3/internal/layout.hpp>
-#include <rgf/integrations/fc3/internal/limits.hpp>
-#include <rgf/integrations/fc3/internal/module.hpp>
-#include <rgf/integrations/fc3/internal/read.hpp>
-#include <rgf/integrations/fc3/internal/snapshot.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/process/memory.hpp>
+
+#include "internal/agent.hpp"
+#include "internal/bones.hpp"
+#include "internal/class_registry.hpp"
+#include "internal/components.hpp"
+#include "internal/entity.hpp"
+#include "internal/layout.hpp"
+#include "internal/limits.hpp"
+#include "internal/module.hpp"
+#include "internal/read.hpp"
+#include "internal/snapshot_writer.hpp"
 
 namespace rgf::integrations::fc3 {
 

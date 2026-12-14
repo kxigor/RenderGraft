@@ -1,10 +1,12 @@
+#include "internal/bones.hpp"
+
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/internal/bones.hpp>
-#include <rgf/integrations/fc3/internal/components.hpp>
-#include <rgf/integrations/fc3/internal/layout.hpp>
-#include <rgf/integrations/fc3/internal/limits.hpp>
-#include <rgf/integrations/fc3/internal/read.hpp>
+
+#include "internal/components.hpp"
+#include "internal/layout.hpp"
+#include "internal/limits.hpp"
+#include "internal/read.hpp"
 
 namespace rgf::integrations::fc3 {
 

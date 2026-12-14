@@ -1,15 +1,17 @@
+#include "internal/agent.hpp"
+
 #include <array>
 #include <bit>
 #include <cstdint>
 #include <optional>
 #include <rgf/core/calling_convention.hpp>
-#include <rgf/integrations/fc3/internal/agent.hpp>
-#include <rgf/integrations/fc3/internal/class_registry.hpp>
-#include <rgf/integrations/fc3/internal/components.hpp>
-#include <rgf/integrations/fc3/internal/layout.hpp>
-#include <rgf/integrations/fc3/internal/module.hpp>
-#include <rgf/integrations/fc3/internal/pawn.hpp>
-#include <rgf/integrations/fc3/internal/read.hpp>
+
+#include "internal/class_registry.hpp"
+#include "internal/components.hpp"
+#include "internal/layout.hpp"
+#include "internal/module.hpp"
+#include "internal/pawn.hpp"
+#include "internal/read.hpp"
 
 namespace rgf::integrations::fc3 {
 
