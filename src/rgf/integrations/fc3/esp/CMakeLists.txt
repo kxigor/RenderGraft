@@ -1,5 +1,9 @@
+add_library(rgf_esp_palette OBJECT palette.cpp)
+target_link_libraries(rgf_esp_palette PRIVATE rgf::math)
+rgf_configure_library(rgf_esp_palette)
+
 add_library(rgf_esp STATIC
-  palette.cpp
+  visibility.cpp
   draw_entities.cpp
   draw_overlay.cpp
   panel_world.cpp
@@ -11,7 +15,7 @@ add_library(rgf::integrations::fc3::esp ALIAS rgf_esp)
 add_library(rgf::esp ALIAS rgf_esp)
 
 target_link_libraries(rgf_esp PRIVATE
-  rgf::integrations::fc3::settings rgf::math
+  rgf_esp_palette rgf::integrations::fc3::settings rgf::math
   rgf::render::dxgi rgf::integrations::fc3 rgf::imgui::core
 )
 rgf_configure_library(rgf_esp)

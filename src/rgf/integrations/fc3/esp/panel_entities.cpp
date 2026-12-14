@@ -8,7 +8,7 @@
 
 #include "palette.hpp"
 #include "panel.hpp"
-#include "projection.hpp"
+#include "visibility.hpp"
 
 namespace rgf::esp {
 

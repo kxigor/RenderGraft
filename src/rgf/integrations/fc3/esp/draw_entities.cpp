@@ -14,7 +14,7 @@
 
 #include "draw.hpp"
 #include "palette.hpp"
-#include "projection.hpp"
+#include "visibility.hpp"
 
 namespace rgf::esp {
 
@@ -29,6 +29,13 @@ constexpr int kTriangleSides{3};
 constexpr std::uint32_t kBlockedColour{0xFF3030C0};
 constexpr float kHeadHalf{0.13F};
 constexpr float kHeadThickness{1.0F};
+
+[[nodiscard]] std::optional<math::ScreenRect> ProjectBox(
+    const integrations::fc3::EntityInfo& entity,
+    const math::Matrix4& projection, float width, float height) noexcept {
+  return math::ProjectCorners(entity.box, entity.transform, projection, width,
+                              height);
+}
 
 void DrawLabel(const integrations::fc3::EntityInfo& entity,
                const math::ScreenRect& rect, ImU32 colour) {

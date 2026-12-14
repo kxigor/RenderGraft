@@ -16,7 +16,7 @@ add_gtest(aimbot_unit
 
 add_gtest(esp_unit
   SOURCES colour_unit.cpp
-  LIBRARIES rgf::integrations::fc3::esp
+  LIBRARIES rgf_esp_palette
   INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/src/rgf/integrations/fc3/esp"
   PROPERTIES TIMEOUT ${rgf_unit_timeout}
 )

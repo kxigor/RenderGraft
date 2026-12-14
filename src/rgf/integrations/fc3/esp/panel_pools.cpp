@@ -7,7 +7,7 @@
 #include <rgf/integrations/fc3/snapshot.hpp>
 
 #include "panel.hpp"
-#include "projection.hpp"
+#include "visibility.hpp"
 
 namespace rgf::esp {
 
