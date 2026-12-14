@@ -20,22 +20,5 @@ add_library(rgf_win STATIC
 )
 add_library(rgf::win ALIAS rgf_win)
 
-target_compile_features(rgf_win PUBLIC cxx_std_23)
-
 target_link_libraries(rgf_win PRIVATE user32)
-
-# Public headers live in the top-level include/ (sibling of src/).
-target_include_directories(rgf_win
-  PUBLIC
-    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
-
-if(TARGET project_options)
-  target_link_libraries(rgf_win PRIVATE project_options)
-endif()
-if(TARGET project_sanitizers)
-  target_link_libraries(rgf_win PRIVATE project_sanitizers)
-endif()
-if(TARGET project_coverage)
-  target_link_libraries(rgf_win PRIVATE project_coverage)
-endif()
+rgf_configure_library(rgf_win)

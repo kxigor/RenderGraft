@@ -9,10 +9,4 @@
 
 add_library(rgf_math INTERFACE)
 add_library(rgf::math ALIAS rgf_math)
-
-target_compile_features(rgf_math INTERFACE cxx_std_23)
-
-target_include_directories(rgf_math
-  INTERFACE
-    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
+rgf_configure_library(rgf_math)

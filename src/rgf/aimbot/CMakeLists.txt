@@ -10,23 +10,7 @@ add_library(rgf_aimbot STATIC
 )
 add_library(rgf::aimbot ALIAS rgf_aimbot)
 
-target_compile_features(rgf_aimbot PUBLIC cxx_std_23)
-
-target_include_directories(rgf_aimbot
-  PUBLIC
-    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
-
 # The snapshot it scores comes from the game binding, and the geometry from
 # rgf::math. Reading the game is somebody else's job.
 target_link_libraries(rgf_aimbot PUBLIC rgf::math rgf::integrations::fc3)
-
-if(TARGET project_options)
-  target_link_libraries(rgf_aimbot PRIVATE project_options)
-endif()
-if(TARGET project_sanitizers)
-  target_link_libraries(rgf_aimbot PRIVATE project_sanitizers)
-endif()
-if(TARGET project_coverage)
-  target_link_libraries(rgf_aimbot PRIVATE project_coverage)
-endif()
+rgf_configure_library(rgf_aimbot)

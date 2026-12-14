@@ -22,24 +22,7 @@ add_library(rgf_hook STATIC
 )
 add_library(rgf::hook ALIAS rgf_hook)
 
-target_compile_features(rgf_hook PUBLIC cxx_std_23)
-
-# Public headers live in the top-level include/ (sibling of src/).
-target_include_directories(rgf_hook
-  PUBLIC
-    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
-
 # ProtectGuard is an implementation detail of the patching itself, so rgf::win
 # is linked privately.
 target_link_libraries(rgf_hook PRIVATE rgf::win)
-
-if(TARGET project_options)
-  target_link_libraries(rgf_hook PRIVATE project_options)
-endif()
-if(TARGET project_sanitizers)
-  target_link_libraries(rgf_hook PRIVATE project_sanitizers)
-endif()
-if(TARGET project_coverage)
-  target_link_libraries(rgf_hook PRIVATE project_coverage)
-endif()
+rgf_configure_library(rgf_hook)

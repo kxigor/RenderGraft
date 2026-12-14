@@ -17,20 +17,8 @@
 
 add_library(rgf_esp_draw STATIC labelled_box.cpp)
 add_library(rgf::esp::draw ALIAS rgf_esp_draw)
-target_compile_features(rgf_esp_draw PUBLIC cxx_std_23)
-target_include_directories(rgf_esp_draw PUBLIC
-  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
 target_link_libraries(rgf_esp_draw PUBLIC rgf::math PRIVATE rgf::imgui)
-if(TARGET project_options)
-  target_link_libraries(rgf_esp_draw PRIVATE project_options)
-endif()
-if(TARGET project_sanitizers)
-  target_link_libraries(rgf_esp_draw PRIVATE project_sanitizers)
-endif()
-if(TARGET project_coverage)
-  target_link_libraries(rgf_esp_draw PRIVATE project_coverage)
-endif()
+rgf_configure_library(rgf_esp_draw)
 
 add_library(rgf_esp STATIC
   palette.cpp
@@ -43,22 +31,6 @@ add_library(rgf_esp STATIC
 )
 add_library(rgf::esp ALIAS rgf_esp)
 
-target_compile_features(rgf_esp PUBLIC cxx_std_23)
-
-target_include_directories(rgf_esp
-  PUBLIC
-    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
-
 target_link_libraries(rgf_esp PUBLIC rgf::config rgf::math)
 target_link_libraries(rgf_esp PRIVATE rgf::render rgf::integrations::fc3 imgui)
-
-if(TARGET project_options)
-  target_link_libraries(rgf_esp PRIVATE project_options)
-endif()
-if(TARGET project_sanitizers)
-  target_link_libraries(rgf_esp PRIVATE project_sanitizers)
-endif()
-if(TARGET project_coverage)
-  target_link_libraries(rgf_esp PRIVATE project_coverage)
-endif()
+rgf_configure_library(rgf_esp)

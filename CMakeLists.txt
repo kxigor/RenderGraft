@@ -86,6 +86,7 @@ if(WIN32)
   add_subdirectory(third_party)  # Dear ImGui submodule + Win32/D3D11 backends
 endif()
 
+include(cmake/ProjectTargets.cmake)
 add_subdirectory(src/rgf)
 
 if(RGF_BUILD_DLL)

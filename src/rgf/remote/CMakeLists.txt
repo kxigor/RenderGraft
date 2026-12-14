@@ -12,24 +12,7 @@ add_library(rgf_remote STATIC
 )
 add_library(rgf::remote ALIAS rgf_remote)
 
-target_compile_features(rgf_remote PUBLIC cxx_std_23)
-
-# Public headers live in the top-level include/ (sibling of src/).
-target_include_directories(rgf_remote
-  PUBLIC
-    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-)
-
 # remote.hpp returns an rgf::win::RemoteMemory from StrDupEx, so rgf::win is
 # part of this library's public interface and has to propagate to consumers.
 target_link_libraries(rgf_remote PUBLIC rgf::win)
-
-if(TARGET project_options)
-  target_link_libraries(rgf_remote PRIVATE project_options)
-endif()
-if(TARGET project_sanitizers)
-  target_link_libraries(rgf_remote PRIVATE project_sanitizers)
-endif()
-if(TARGET project_coverage)
-  target_link_libraries(rgf_remote PRIVATE project_coverage)
-endif()
+rgf_configure_library(rgf_remote)
