@@ -2,9 +2,9 @@
 
 #include <windows.h>
 
-namespace rgf::menu {
+namespace integrations::fc3::menu {
 
 [[nodiscard]] bool HandleMessage(HWND window, UINT message, WPARAM wParam,
                                  LPARAM lParam) noexcept;
 
-}  // namespace rgf::menu
+}  // namespace integrations::fc3::menu

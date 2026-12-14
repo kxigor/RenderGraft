@@ -5,7 +5,7 @@
 #include <integrations/fc3/menu/view.hpp>
 #include <integrations/fc3/settings.hpp>
 
-namespace rgf::menu {
+namespace integrations::fc3::menu {
 
 namespace {
 
@@ -27,9 +27,9 @@ void Slider(const char* label, std::atomic<float>& setting, float lowest,
   }
 }
 
-void ShowTargetChoice(config::Settings& settings);
+void ShowTargetChoice(rgf::config::Settings& settings);
 
-void ShowAimSettings(config::Settings& settings) {
+void ShowAimSettings(rgf::config::Settings& settings) {
   ImGui::SeparatorText("aim");
   Toggle("no recoil", settings.noRecoil);
   Toggle("no sway", settings.noSway);
@@ -52,46 +52,46 @@ void ShowAimSettings(config::Settings& settings) {
   Toggle("trace probe (writes to the log)", settings.traceProbe);
   Toggle("auto fire", settings.autoFire);
   if (settings.autoFire.load()) {
-    Slider("fire cone", settings.autoFireCone, config::kMinAutoFireCone,
-           config::kMaxAutoFireCone, "%.1f deg");
+    Slider("fire cone", settings.autoFireCone, rgf::config::kMinAutoFireCone,
+           rgf::config::kMaxAutoFireCone, "%.1f deg");
   }
 
-  Slider("smoothing", settings.aimSmoothing, config::kMinAimSmoothing,
-         config::kMaxAimSmoothing, "%.2f");
-  Slider("fov", settings.aimConeDegrees, config::kMinAimCone,
-         config::kMaxAimCone, "%.0f deg");
-  Slider("range", settings.aimRange, config::kMinAimRange, config::kMaxAimRange,
-         "%.0f m");
+  Slider("smoothing", settings.aimSmoothing, rgf::config::kMinAimSmoothing,
+         rgf::config::kMaxAimSmoothing, "%.2f");
+  Slider("fov", settings.aimConeDegrees, rgf::config::kMinAimCone,
+         rgf::config::kMaxAimCone, "%.0f deg");
+  Slider("range", settings.aimRange, rgf::config::kMinAimRange,
+         rgf::config::kMaxAimRange, "%.0f m");
 
   ShowTargetChoice(settings);
 }
 
-void ShowTargetChoice(config::Settings& settings) {
+void ShowTargetChoice(rgf::config::Settings& settings) {
   ImGui::SeparatorText("target choice");
-  Slider("weight: aim", settings.aimWeightAim, 0.0F, config::kMaxWeight,
+  Slider("weight: aim", settings.aimWeightAim, 0.0F, rgf::config::kMaxWeight,
          "%.2f");
   Slider("weight: distance", settings.aimWeightDistance, 0.0F,
-         config::kMaxWeight, "%.2f");
+         rgf::config::kMaxWeight, "%.2f");
   Slider("weight: priority", settings.aimWeightPriority, 0.0F,
-         config::kMaxWeight, "%.2f");
+         rgf::config::kMaxWeight, "%.2f");
   Slider("weight: reachable (targeted kinds)", settings.aimWeightReach, 0.0F,
-         config::kMaxWeight, "%.2f");
+         rgf::config::kMaxWeight, "%.2f");
   if (settings.aimWeightPriority.load() > 0.0F) {
     Slider("priority: enemies", settings.aimPriorityEnemies, 0.0F,
-           config::kMaxPriority, "%.2f");
+           rgf::config::kMaxPriority, "%.2f");
     Slider("priority: animals", settings.fc3.aimPriorityAnimals, 0.0F,
-           config::kMaxPriority, "%.2f");
+           rgf::config::kMaxPriority, "%.2f");
     Slider("priority: birds", settings.fc3.aimPriorityBirds, 0.0F,
-           config::kMaxPriority, "%.2f");
+           rgf::config::kMaxPriority, "%.2f");
     Slider("priority: vehicles", settings.fc3.aimPriorityVehicles, 0.0F,
-           config::kMaxPriority, "%.2f");
+           rgf::config::kMaxPriority, "%.2f");
   }
 }
 
 }  // namespace
 
 void Draw() noexcept {
-  config::Settings& settings{config::Current()};
+  rgf::config::Settings& settings{rgf::config::Current()};
 
   ImGui::GetIO().MouseDrawCursor = settings.menuVisible;
   if (!settings.menuVisible) {
@@ -135,4 +135,4 @@ void Draw() noexcept {
   ImGui::End();
 }
 
-}  // namespace rgf::menu
+}  // namespace integrations::fc3::menu

@@ -68,7 +68,7 @@ Replace the removed forwarding headers with the headers that own the declaration
 | --- | --- | --- |
 | `rgf/abi/abi.hpp` | [`rgf/core/calling_convention.hpp`](../include/rgf/core/calling_convention.hpp) | Calling convention macros |
 | `rgf/config/config.hpp` | [`integrations/fc3/settings.hpp`](../include/integrations/fc3/settings.hpp) | `rgf::config` |
-| `rgf/menu/menu.hpp` | [`integrations/fc3/menu.hpp`](../include/integrations/fc3/menu.hpp) | `rgf::menu` |
+| `rgf/menu/menu.hpp` | [`integrations/fc3/menu.hpp`](../include/integrations/fc3/menu.hpp) | `integrations::fc3::menu` |
 | `rgf/app/app.hpp` | [`integrations/fc3/session.hpp`](../include/integrations/fc3/session.hpp) | `rgf::app::Run` |
 | `rgf/aimbot/aimbot.hpp` | [`integrations/fc3/aimbot/aimbot.hpp`](../include/integrations/fc3/aimbot/aimbot.hpp) | `rgf::aimbot` |
 | `rgf/esp/esp.hpp` | [`integrations/fc3/esp/esp.hpp`](../include/integrations/fc3/esp/esp.hpp) | `rgf::esp` |

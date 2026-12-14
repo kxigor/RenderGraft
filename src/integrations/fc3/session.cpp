@@ -68,7 +68,7 @@ LRESULT __stdcall WndProcDetour(HWND window, UINT message, WPARAM wParam,
                                 LPARAM lParam) {
   const DetourGuard kInside{};
 
-  if (menu::HandleMessage(window, message, wParam, lParam)) {
+  if (integrations::fc3::menu::HandleMessage(window, message, wParam, lParam)) {
     return TRUE;
   }
 
@@ -86,7 +86,7 @@ LRESULT __stdcall WndProcDetour(HWND window, UINT message, WPARAM wParam,
 }
 
 void DrawOverlay() noexcept {
-  menu::Draw();
+  integrations::fc3::menu::Draw();
 
   Game* game{CurrentGame().load()};
   if (game != nullptr) {

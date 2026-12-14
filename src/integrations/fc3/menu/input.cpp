@@ -11,7 +11,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd,
                                                              WPARAM wParam,
                                                              LPARAM lParam);
 
-namespace rgf::menu {
+namespace integrations::fc3::menu {
 
 namespace {
 
@@ -52,7 +52,7 @@ constexpr WPARAM kToggleKey{VK_INSERT};
 
 bool HandleMessage(HWND window, UINT message, WPARAM wParam,
                    LPARAM lParam) noexcept {
-  config::Settings& settings{config::Current()};
+  rgf::config::Settings& settings{rgf::config::Current()};
 
   if (message == WM_KEYDOWN && wParam == kToggleKey) {
     settings.menuVisible = !settings.menuVisible;
@@ -65,4 +65,4 @@ bool HandleMessage(HWND window, UINT message, WPARAM wParam,
   return settings.menuVisible && IsInput(message);
 }
 
-}  // namespace rgf::menu
+}  // namespace integrations::fc3::menu
