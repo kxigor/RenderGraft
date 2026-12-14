@@ -1,3 +1,10 @@
+add_gtest(render_imgui_unit
+  SOURCES internal/gui_context_unit.cpp
+  LIBRARIES rgf_render_imgui
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
+)
+
 add_gtest(render_unit
   SOURCES
     probe_unit.cpp

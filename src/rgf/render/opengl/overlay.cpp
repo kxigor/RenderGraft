@@ -3,7 +3,6 @@
 #include <imgui_impl_opengl2.h>
 #include <windows.h>
 
-#include <algorithm>
 #include <chrono>
 #include <exception>
 #include <expected>
@@ -14,6 +13,8 @@
 #include <string>
 #include <system_error>
 #include <utility>
+
+#include "internal/gui_context.hpp"
 
 namespace rgf::render::opengl {
 namespace {
@@ -90,25 +91,6 @@ class CurrentContext {
   bool changed_{};
 };
 
-class GuiBinding {
- public:
-  GuiBinding() noexcept : kPrevious_{ImGui::GetCurrentContext()} {}
-  GuiBinding(const GuiBinding&) = delete;
-  GuiBinding& operator=(const GuiBinding&) = delete;
-  GuiBinding(GuiBinding&&) = delete;
-  GuiBinding& operator=(GuiBinding&&) = delete;
-  ~GuiBinding() { ImGui::SetCurrentContext(kPrevious_); }
-
- private:
-  ImGuiContext* const kPrevious_;
-};
-
-struct GuiDeleter {
-  void operator()(ImGuiContext* context) const noexcept {
-    ImGui::DestroyContext(context);
-  }
-};
-
 }  // namespace
 
 class Overlay::Binding {
@@ -131,17 +113,11 @@ class Overlay::Binding {
     if (!kBound) {
       return kBound;
     }
-    const GuiBinding kGui{};
-    IMGUI_CHECKVERSION();
-    gui_.reset(ImGui::CreateContext());
-    if (!gui_) {
-      return std::unexpected{
-          std::make_error_code(std::errc::not_enough_memory)};
+    const internal::GuiBinding kGui{};
+    const auto kInitialized{internal::InitializeGui(gui_)};
+    if (!kInitialized) {
+      return kInitialized;
     }
-    ImGui::SetCurrentContext(gui_.get());
-    ImGui::GetIO().IniFilename = nullptr;
-    ImGui::GetIO().LogFilename = nullptr;
-    ImGui::StyleColorsDark();
     if (!ImGui_ImplOpenGL2_Init()) {
       return std::unexpected{std::make_error_code(std::errc::not_supported)};
     }
@@ -165,14 +141,12 @@ class Overlay::Binding {
     if (!kBound) {
       return kBound;
     }
-    const GuiBinding kGui{};
-    ImGui::SetCurrentContext(gui_.get());
-    Prepare(client);
+    const internal::GuiBinding kGui{gui_};
+    internal::PrepareGuiFrame(ImVec2{static_cast<float>(client.right),
+                                     static_cast<float>(client.bottom)},
+                              previous_);
     ImGui_ImplOpenGL2_NewFrame();
-    onInput();
-    ImGui::NewFrame();
-    onFrame();
-    ImGui::Render();
+    internal::RenderGuiFrame(onInput, onFrame);
     glDrawBuffer(GL_BACK);
     ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
     glFlush();
@@ -188,8 +162,7 @@ class Overlay::Binding {
       if (!kBound) {
         return kBound;
       }
-      const GuiBinding kGui{};
-      ImGui::SetCurrentContext(gui_.get());
+      const internal::GuiBinding kGui{gui_};
       if (ready_) {
         ImGui_ImplOpenGL2_Shutdown();
         ready_ = false;
@@ -205,22 +178,9 @@ class Overlay::Binding {
   }
 
  private:
-  void Prepare(const RECT& client) noexcept {
-    constexpr float kMinimumDelta{0.001F};
-    constexpr float kMaximumDelta{0.25F};
-    const auto kNow{std::chrono::steady_clock::now()};
-    const float kElapsed{
-        std::chrono::duration<float>{kNow - previous_}.count()};
-    previous_ = kNow;
-    ImGuiIO& inputOutput{ImGui::GetIO()};
-    inputOutput.DisplaySize = ImVec2{static_cast<float>(client.right),
-                                     static_cast<float>(client.bottom)};
-    inputOutput.DeltaTime = std::clamp(kElapsed, kMinimumDelta, kMaximumDelta);
-  }
-
   HDC__* const kDevice_;
   Context context_;
-  std::unique_ptr<ImGuiContext, GuiDeleter> gui_;
+  internal::GuiContext gui_;
   std::chrono::steady_clock::time_point previous_{
       std::chrono::steady_clock::now()};
   bool ready_{};
