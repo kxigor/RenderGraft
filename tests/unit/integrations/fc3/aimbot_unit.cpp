@@ -123,10 +123,11 @@ TEST(AimbotAimPoint, KeepsTheHeadWhenTheSkeletonGaveUpBoth) {
 // suggest while all four sit on the same 0..1 scale. Two of them are put there
 // by Limits::NearError and Limits::NearRange; the other two arrive from the
 // ranker exactly as it wrote them, and nothing checks or repairs that. Far Cry
-// 3 holds the scale by accident of the user interface -- config::kMaxPriority
-// bounds the slider and ReachOf answers 0 or 1 -- which is fine for one title
-// and invisible to the author of the next. This ranker answers on a scale a
-// hundred times wider, the way a binding with its own notion of priority might.
+// 3 holds the scale by accident of the user interface --
+// integrations::fc3::settings::kMaxPriority bounds the slider and ReachOf
+// answers 0 or 1 -- which is fine for one title and invisible to the author of
+// the next. This ranker answers on a scale a hundred times wider, the way a
+// binding with its own notion of priority might.
 constexpr float kOffScalePriority{100.0F};
 
 [[nodiscard]] std::optional<Ranking> OffScaleFavourA(

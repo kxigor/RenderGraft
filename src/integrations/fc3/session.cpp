@@ -108,7 +108,7 @@ HRESULT __stdcall PresentDetour(IDXGISwapChain* swapChain, UINT syncInterval,
     }
   }
 
-  if (config::Current().unloadRequested) {
+  if (integrations::fc3::settings::Current().unloadRequested) {
     SetEvent(
         /*hEvent = */ UnloadEvent());
   }

@@ -27,74 +27,74 @@ void Slider(const char* label, std::atomic<float>& setting, float lowest,
   }
 }
 
-void ShowTargetChoice(rgf::config::Settings& settings);
+void ShowTargetChoice(settings::Settings& options);
 
-void ShowAimSettings(rgf::config::Settings& settings) {
+void ShowAimSettings(settings::Settings& options) {
   ImGui::SeparatorText("aim");
-  Toggle("no recoil", settings.noRecoil);
-  Toggle("no sway", settings.noSway);
-  Toggle("no spread", settings.noSpread);
-  Toggle("infinite magazine", settings.infiniteAmmo);
+  Toggle("no recoil", options.noRecoil);
+  Toggle("no sway", options.noSway);
+  Toggle("no spread", options.noSpread);
+  Toggle("infinite magazine", options.infiniteAmmo);
 
-  bool enabled{settings.aimEnabled.load()};
+  bool enabled{options.aimEnabled.load()};
   if (ImGui::Checkbox("aim assist (hold mouse 4)", &enabled)) {
-    settings.aimEnabled.store(enabled);
+    options.aimEnabled.store(enabled);
   }
   if (!enabled) {
     return;
   }
 
-  Toggle("target enemies", settings.aimEnemies);
-  Toggle("target animals", settings.fc3.aimAnimals);
-  Toggle("target birds", settings.fc3.aimBirds);
-  Toggle("target vehicles", settings.fc3.aimVehicles);
+  Toggle("target enemies", options.aimEnemies);
+  Toggle("target animals", options.fc3.aimAnimals);
+  Toggle("target birds", options.fc3.aimBirds);
+  Toggle("target vehicles", options.fc3.aimVehicles);
 
-  Toggle("trace probe (writes to the log)", settings.traceProbe);
-  Toggle("auto fire", settings.autoFire);
-  if (settings.autoFire.load()) {
-    Slider("fire cone", settings.autoFireCone, rgf::config::kMinAutoFireCone,
-           rgf::config::kMaxAutoFireCone, "%.1f deg");
+  Toggle("trace probe (writes to the log)", options.traceProbe);
+  Toggle("auto fire", options.autoFire);
+  if (options.autoFire.load()) {
+    Slider("fire cone", options.autoFireCone, settings::kMinAutoFireCone,
+           settings::kMaxAutoFireCone, "%.1f deg");
   }
 
-  Slider("smoothing", settings.aimSmoothing, rgf::config::kMinAimSmoothing,
-         rgf::config::kMaxAimSmoothing, "%.2f");
-  Slider("fov", settings.aimConeDegrees, rgf::config::kMinAimCone,
-         rgf::config::kMaxAimCone, "%.0f deg");
-  Slider("range", settings.aimRange, rgf::config::kMinAimRange,
-         rgf::config::kMaxAimRange, "%.0f m");
+  Slider("smoothing", options.aimSmoothing, settings::kMinAimSmoothing,
+         settings::kMaxAimSmoothing, "%.2f");
+  Slider("fov", options.aimConeDegrees, settings::kMinAimCone,
+         settings::kMaxAimCone, "%.0f deg");
+  Slider("range", options.aimRange, settings::kMinAimRange,
+         settings::kMaxAimRange, "%.0f m");
 
-  ShowTargetChoice(settings);
+  ShowTargetChoice(options);
 }
 
-void ShowTargetChoice(rgf::config::Settings& settings) {
+void ShowTargetChoice(settings::Settings& options) {
   ImGui::SeparatorText("target choice");
-  Slider("weight: aim", settings.aimWeightAim, 0.0F, rgf::config::kMaxWeight,
+  Slider("weight: aim", options.aimWeightAim, 0.0F, settings::kMaxWeight,
          "%.2f");
-  Slider("weight: distance", settings.aimWeightDistance, 0.0F,
-         rgf::config::kMaxWeight, "%.2f");
-  Slider("weight: priority", settings.aimWeightPriority, 0.0F,
-         rgf::config::kMaxWeight, "%.2f");
-  Slider("weight: reachable (targeted kinds)", settings.aimWeightReach, 0.0F,
-         rgf::config::kMaxWeight, "%.2f");
-  if (settings.aimWeightPriority.load() > 0.0F) {
-    Slider("priority: enemies", settings.aimPriorityEnemies, 0.0F,
-           rgf::config::kMaxPriority, "%.2f");
-    Slider("priority: animals", settings.fc3.aimPriorityAnimals, 0.0F,
-           rgf::config::kMaxPriority, "%.2f");
-    Slider("priority: birds", settings.fc3.aimPriorityBirds, 0.0F,
-           rgf::config::kMaxPriority, "%.2f");
-    Slider("priority: vehicles", settings.fc3.aimPriorityVehicles, 0.0F,
-           rgf::config::kMaxPriority, "%.2f");
+  Slider("weight: distance", options.aimWeightDistance, 0.0F,
+         settings::kMaxWeight, "%.2f");
+  Slider("weight: priority", options.aimWeightPriority, 0.0F,
+         settings::kMaxWeight, "%.2f");
+  Slider("weight: reachable (targeted kinds)", options.aimWeightReach, 0.0F,
+         settings::kMaxWeight, "%.2f");
+  if (options.aimWeightPriority.load() > 0.0F) {
+    Slider("priority: enemies", options.aimPriorityEnemies, 0.0F,
+           settings::kMaxPriority, "%.2f");
+    Slider("priority: animals", options.fc3.aimPriorityAnimals, 0.0F,
+           settings::kMaxPriority, "%.2f");
+    Slider("priority: birds", options.fc3.aimPriorityBirds, 0.0F,
+           settings::kMaxPriority, "%.2f");
+    Slider("priority: vehicles", options.fc3.aimPriorityVehicles, 0.0F,
+           settings::kMaxPriority, "%.2f");
   }
 }
 
 }  // namespace
 
 void Draw() noexcept {
-  rgf::config::Settings& settings{rgf::config::Current()};
+  settings::Settings& options{settings::Current()};
 
-  ImGui::GetIO().MouseDrawCursor = settings.menuVisible;
-  if (!settings.menuVisible) {
+  ImGui::GetIO().MouseDrawCursor = options.menuVisible;
+  if (!options.menuVisible) {
     return;
   }
 
@@ -102,34 +102,34 @@ void Draw() noexcept {
       /*lpRect = */ nullptr);
 
   ImGui::SetNextWindowSize(ImVec2{kWidth, kHeight}, ImGuiCond_FirstUseEver);
-  ImGui::Begin("RenderGraft", &settings.menuVisible);
+  ImGui::Begin("RenderGraft", &options.menuVisible);
 
   ImGui::Text("%.1f FPS", static_cast<double>(ImGui::GetIO().Framerate));
   ImGui::SeparatorText("features");
-  bool espEnabled{settings.espEnabled.load()};
+  bool espEnabled{options.espEnabled.load()};
   if (ImGui::Checkbox("ESP", &espEnabled)) {
-    settings.espEnabled.store(espEnabled);
+    options.espEnabled.store(espEnabled);
   }
 
   if (espEnabled) {
     ImGui::SeparatorText("show");
-    Toggle("enemies", settings.espEnemies);
-    Toggle("allies", settings.fc3.espAllies);
-    Toggle("civilians", settings.fc3.espCivilians);
-    Toggle("animals", settings.fc3.espAnimals);
-    Toggle("birds", settings.fc3.espBirds);
-    Toggle("vehicles", settings.fc3.espVehicles);
-    Toggle("props", settings.espProps);
-    Toggle("debug panel", settings.espPanel);
-    Toggle("aim boxes (head / spine)", settings.espAimBoxes);
+    Toggle("enemies", options.espEnemies);
+    Toggle("allies", options.fc3.espAllies);
+    Toggle("civilians", options.fc3.espCivilians);
+    Toggle("animals", options.fc3.espAnimals);
+    Toggle("birds", options.fc3.espBirds);
+    Toggle("vehicles", options.fc3.espVehicles);
+    Toggle("props", options.espProps);
+    Toggle("debug panel", options.espPanel);
+    Toggle("aim boxes (head / spine)", options.espAimBoxes);
   }
 
-  ShowAimSettings(settings);
+  ShowAimSettings(options);
 
   ImGui::SeparatorText("session");
   ImGui::TextUnformatted("INSERT shows and hides this window");
   if (ImGui::Button("Unload")) {
-    settings.unloadRequested = true;
+    options.unloadRequested = true;
   }
 
   ImGui::End();

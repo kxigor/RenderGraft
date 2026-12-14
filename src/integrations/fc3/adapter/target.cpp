@@ -34,7 +34,7 @@ namespace {
     integrations::fc3::Kind kind) noexcept {
   using integrations::fc3::Kind;
 
-  const rgf::config::Settings& kSettings{rgf::config::Current()};
+  const settings::Settings& kSettings{settings::Current()};
   switch (kind) {
     case Kind::Enemy:
       return Ranked(kSettings.aimEnemies.load(),
@@ -59,7 +59,7 @@ namespace {
 }
 
 [[nodiscard]] aimbot::Choice ChoiceFromSettings() noexcept {
-  const rgf::config::Settings& kSettings{rgf::config::Current()};
+  const settings::Settings& kSettings{settings::Current()};
 
   return aimbot::Choice{
       aimbot::Limits{/*maxDistance = */ kSettings.aimRange.load(),

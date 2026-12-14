@@ -72,7 +72,7 @@ void HoldFire(bool wanted) noexcept {
       integrations::fc3::ViewAnglesTo(point - camera.position)};
   const rgf::math::ViewAngles kLeft{rgf::math::Difference(*kCurrent, kWanted)};
   const rgf::math::ViewAngles kStep{
-      rgf::math::Share(kLeft, rgf::config::Current().aimSmoothing.load())};
+      rgf::math::Share(kLeft, settings::Current().aimSmoothing.load())};
 
   integrations::fc3::WriteViewAngles(
       state, rgf::math::ViewAngles{
@@ -85,7 +85,7 @@ void HoldFire(bool wanted) noexcept {
 }  // namespace
 
 void RunAssist() noexcept {
-  const rgf::config::Settings& kSettings{rgf::config::Current()};
+  const settings::Settings& kSettings{settings::Current()};
   if (!kSettings.aimEnabled.load() || !IsHeld(kAimKey)) {
     HoldFire(false);
     return;

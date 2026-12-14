@@ -1,10 +1,10 @@
 #include <integrations/fc3/settings.hpp>
 
-namespace rgf::config {
+namespace integrations::fc3::settings {
 
 Settings& Current() noexcept {
   static Settings settings{};
   return settings;
 }
 
-}  // namespace rgf::config
+}  // namespace integrations::fc3::settings

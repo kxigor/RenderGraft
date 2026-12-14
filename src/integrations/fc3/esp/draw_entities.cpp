@@ -48,7 +48,7 @@ void DrawLabel(const EntityInfo& entity, const rgf::math::ScreenRect& rect,
 
 void DrawAimBox(const EntityInfo& entity, const rgf::math::Matrix4& projection,
                 const ImVec2& display, ImU32 colour) {
-  if (!rgf::config::Current().espAimBoxes.load()) {
+  if (!settings::Current().espAimBoxes.load()) {
     return;
   }
 
@@ -58,7 +58,7 @@ void DrawAimBox(const EntityInfo& entity, const rgf::math::Matrix4& projection,
     return;
   }
 
-  const ImU32 kInk{(rgf::config::Current().aimWeightReach.load() > 0.0F &&
+  const ImU32 kInk{(settings::Current().aimWeightReach.load() > 0.0F &&
                     ReachOf(entity.address) <= 0.0F)
                        ? kBlockedColour
                        : colour};

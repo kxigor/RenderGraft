@@ -5,7 +5,7 @@
 namespace integrations::fc3::esp {
 
 bool Shown(Kind kind) noexcept {
-  const rgf::config::Settings& kSettings{rgf::config::Current()};
+  const settings::Settings& kSettings{settings::Current()};
   switch (kind) {
     case Kind::Enemy:
       return kSettings.espEnemies.load();

@@ -28,7 +28,7 @@ constexpr std::uint64_t kStatusInterval{1800};
 void RGF_ENGINE_CALL RunAllGroupDetour(void* scheduler) {
   const rgf::app::DetourGuard kInside{};
 
-  if (rgf::config::Current().espEnabled.load()) {
+  if (settings::Current().espEnabled.load()) {
     integrations::fc3::TakeCensus(std::bit_cast<std::uintptr_t>(scheduler));
   }
   ProbeTrace();

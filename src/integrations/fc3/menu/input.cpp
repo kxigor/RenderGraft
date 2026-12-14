@@ -52,17 +52,17 @@ constexpr WPARAM kToggleKey{VK_INSERT};
 
 bool HandleMessage(HWND window, UINT message, WPARAM wParam,
                    LPARAM lParam) noexcept {
-  rgf::config::Settings& settings{rgf::config::Current()};
+  settings::Settings& options{settings::Current()};
 
   if (message == WM_KEYDOWN && wParam == kToggleKey) {
-    settings.menuVisible = !settings.menuVisible;
+    options.menuVisible = !options.menuVisible;
     return true;
   }
 
   static_cast<void>(
       ImGui_ImplWin32_WndProcHandler(window, message, wParam, lParam));
 
-  return settings.menuVisible && IsInput(message);
+  return options.menuVisible && IsInput(message);
 }
 
 }  // namespace integrations::fc3::menu

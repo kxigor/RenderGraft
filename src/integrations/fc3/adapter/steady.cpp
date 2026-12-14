@@ -15,7 +15,7 @@ void SteadyAim() noexcept {
   static rgf::hook::HeldPatch emptyMagazine{
       &integrations::fc3::IgnoreEmptyMagazine};
 
-  const rgf::config::Settings& kSettings{rgf::config::Current()};
+  const settings::Settings& kSettings{settings::Current()};
   recoil.Follow(kSettings.noRecoil.load());
   spread.Follow(kSettings.noSpread.load());
   sway.Follow(kSettings.noSway.load());

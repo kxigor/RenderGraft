@@ -38,7 +38,7 @@ void ProbeTrace() {
   static std::uint64_t waited{0};
 
   ++frames;
-  if (!rgf::config::Current().traceProbe.load()) {
+  if (!settings::Current().traceProbe.load()) {
     pending.reset();
     return;
   }

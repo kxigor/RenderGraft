@@ -10,7 +10,8 @@ namespace {
 
 TEST(Fc3Menu, TogglesInputCaptureAndHidesTheImGuiCursor) {
   const auto kContext{rgf::test::CreateGuiContext()};
-  const rgf::config::Settings& settings{rgf::config::Current()};
+  const integrations::fc3::settings::Settings& settings{
+      integrations::fc3::settings::Current()};
   ASSERT_TRUE(settings.menuVisible);
   EXPECT_TRUE(
       integrations::fc3::menu::HandleMessage(nullptr, WM_MOUSEMOVE, 0, 0));

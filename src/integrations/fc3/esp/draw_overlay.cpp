@@ -20,7 +20,7 @@ constexpr float kCrosshairThickness{1.5F};
 }  // namespace
 
 void DrawAimCone(const ImVec2& display, float verticalFov) {
-  const rgf::config::Settings& kSettings{rgf::config::Current()};
+  const settings::Settings& kSettings{settings::Current()};
   if (!kSettings.aimEnabled.load()) {
     return;
   }

@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-namespace rgf::config {
+namespace integrations::fc3::settings {
 
 constexpr float kDefaultAimSmoothing{1.0F};
 
@@ -81,4 +81,4 @@ struct Settings {
 
 [[nodiscard]] Settings& Current() noexcept;
 
-}  // namespace rgf::config
+}  // namespace integrations::fc3::settings

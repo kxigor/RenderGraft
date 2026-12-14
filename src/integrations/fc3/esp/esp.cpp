@@ -78,11 +78,11 @@ void ShowNoCamera(const char* reason) {
 }  // namespace
 
 void DrawFrame() noexcept {
-  if (!rgf::config::Current().espEnabled.load()) {
+  if (!settings::Current().espEnabled.load()) {
     return;
   }
 
-  const bool kPanel{rgf::config::Current().espPanel.load()};
+  const bool kPanel{settings::Current().espPanel.load()};
   const ImVec2 kDisplay{ImGui::GetIO().DisplaySize};
   const std::expected<CameraBasis, std::error_code> kCamera{ReadCamera()};
   if (!kCamera) {
