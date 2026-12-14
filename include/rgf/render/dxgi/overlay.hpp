@@ -3,7 +3,7 @@
 #include <dxgi.h>
 
 #include <expected>
-#include <rgf/render/overlay.hpp>
+#include <rgf/render/frame.hpp>
 #include <system_error>
 
 namespace rgf::render::dxgi {

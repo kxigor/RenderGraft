@@ -1,10 +1,6 @@
-# =========================================================
-# rgf::render  (STATIC)
-# =========================================================
-# The overlay's foundation: owns the swap chain's Present hook, the graphics
-# resources and the ImGui context, and offers its users a per-frame drawing
-# callback. rgf::menu and rgf::esp are siblings on top of it, neither depending
-# on the other. Windows-only, so it is added from src/ only under WIN32.
+add_library(rgf_render_frame INTERFACE)
+add_library(rgf::render::frame ALIAS rgf_render_frame)
+rgf_configure_library(rgf_render_frame)
 
 add_library(rgf_render STATIC
   dxgi/probe.cpp
@@ -20,7 +16,7 @@ add_subdirectory(vulkan)
 
 # The hook objects are held by value in render's own headers, so rgf::hook is
 # part of its interface rather than an implementation detail.
-target_link_libraries(rgf_render PUBLIC rgf::hook)
+target_link_libraries(rgf_render PUBLIC rgf::render::frame rgf::hook)
 target_link_libraries(rgf_render PRIVATE rgf::win rgf::core)
 
 # D3D11CreateDeviceAndSwapChain lives in d3d11.dll; the probe is the only user.

@@ -3,7 +3,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
-#include <rgf/render/overlay.hpp>
+#include <rgf/render/frame.hpp>
 #include <rgf/render/vulkan/frames.hpp>
 #include <system_error>
 

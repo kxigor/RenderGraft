@@ -35,6 +35,8 @@ The hook pauses the other threads in its process snapshot during each patch. If 
 
 The [Far Cry 3 settings](../include/rgf/integrations/fc3/settings.hpp) and [their tests](../tests/unit/integrations/fc3/settings_unit.cpp) build independently of the Windows adapter. The C++ namespace remains `rgf::config`. The old include path and CMake alias `rgf::config` refer to the same settings and the same `Current()` instance. The [Far Cry 3 menu](../src/rgf/integrations/fc3/menu.cpp) depends on these settings and the ImGui Win32 backend. The `rgf::menu` alias and its original header remain available.
 
+The [frame callback](../include/rgf/render/frame.hpp) is a header-only contract shared by the Direct3D, OpenGL, and Vulkan renderers. It has no platform or graphics headers. Vulkan uses `rgf::render::frame` directly, so this dependency does not pull in the Direct3D or OpenGL implementation.
+
 The [ImGui targets](../third_party/CMakeLists.txt) separate the core library (`rgf::imgui::core`) from its Win32, Direct3D 11, OpenGL 2, and Vulkan backends. Code that only draws widgets or uses draw lists links the core. The `rgf::imgui` alias still provides the Win32 and Direct3D 11 combination for existing callers.
 
 The Direct3D 11 game session accepts an `rgf::app::Game` implementation and installs the graphics hook itself. Its overlay and aim-assist controls depend on Far Cry 3. Doom 3 owns its camera and game-draw hooks and uses the shared OpenGL backend. Telegram uses the Qt raster path described in the [adapter guide](adapters/telegram.md).

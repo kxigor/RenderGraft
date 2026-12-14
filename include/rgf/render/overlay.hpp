@@ -3,10 +3,9 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <rgf/render/frame.hpp>
 
 namespace rgf::render {
-
-using FrameCallback = void (*)() noexcept;
 
 struct SurfaceSize {
   std::uint32_t width{};
