@@ -20,5 +20,5 @@ add_library(rgf_win STATIC
 )
 add_library(rgf::win ALIAS rgf_win)
 
-target_link_libraries(rgf_win PRIVATE user32)
+target_link_libraries(rgf_win PRIVATE user32 rgf::core)
 rgf_configure_library(rgf_win)

@@ -21,7 +21,7 @@ add_subdirectory(vulkan)
 # The hook objects are held by value in render's own headers, so rgf::hook is
 # part of its interface rather than an implementation detail.
 target_link_libraries(rgf_render PUBLIC rgf::hook)
-target_link_libraries(rgf_render PRIVATE rgf::win)
+target_link_libraries(rgf_render PRIVATE rgf::win rgf::core)
 
 # D3D11CreateDeviceAndSwapChain lives in d3d11.dll; the probe is the only user.
 target_link_libraries(rgf_render PRIVATE d3d11 dxguid opengl32)

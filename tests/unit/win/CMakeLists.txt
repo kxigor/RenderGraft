@@ -18,7 +18,7 @@ add_gtest(win_unit
     module_view_unit.cpp
     window_unit.cpp
     window_dispatch_unit.cpp
-  LIBRARIES rgf::win
+  LIBRARIES rgf::win rgf::core
   INCLUDE_DIRECTORIES "${rgf_unit_dir}"
   COMPILE_DEFINITIONS
     RGF_MODULE_VIEW_PROBE_PATH=L\"$<TARGET_FILE:module_view_probe>\"

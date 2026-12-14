@@ -6,6 +6,7 @@ The working adapters run inside the application whose rendering they customize. 
 
 | Responsibility | Modules | Use in the current examples |
 | --- | --- | --- |
+| Shared C++ utilities | `rgf::core` | Provide pointer conversions and error categories as headers. |
 | Windows resources and process access | `rgf::win`, `rgf::remote`, `rgf::process` | Manage Win32 and COM resources, find the target process, load an adapter, and read module data. |
 | Hook and DLL lifetime | `rgf::hook`, `rgf::module` | Manage hooks and reversible patches, run the session callback on a worker, and unload the DLL. |
 | Direct3D 11 graphics | `rgf::render`, `rgf::app`, `rgf::math` | Manage the game session and per-frame callback, project world coordinates onto the screen, and draw the overlay. |

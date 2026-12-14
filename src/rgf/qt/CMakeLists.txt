@@ -7,5 +7,5 @@ add_library(rgf_qt STATIC
 )
 add_library(rgf::qt ALIAS rgf_qt)
 
-target_link_libraries(rgf_qt PRIVATE rgf::win)
+target_link_libraries(rgf_qt PRIVATE rgf::win rgf::core)
 rgf_configure_library(rgf_qt)

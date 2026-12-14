@@ -11,4 +11,5 @@ add_library(rgf_process STATIC
   error.cpp
 )
 add_library(rgf::process ALIAS rgf_process)
+target_link_libraries(rgf_process PRIVATE rgf::core)
 rgf_configure_library(rgf_process)

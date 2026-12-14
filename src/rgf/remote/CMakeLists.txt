@@ -14,5 +14,8 @@ add_library(rgf::remote ALIAS rgf_remote)
 
 # remote.hpp returns an rgf::win::RemoteMemory from StrDupEx, so rgf::win is
 # part of this library's public interface and has to propagate to consumers.
-target_link_libraries(rgf_remote PUBLIC rgf::win)
+target_link_libraries(rgf_remote
+  PUBLIC rgf::win
+  PRIVATE rgf::core
+)
 rgf_configure_library(rgf_remote)

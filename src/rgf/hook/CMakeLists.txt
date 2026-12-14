@@ -24,5 +24,8 @@ add_library(rgf::hook ALIAS rgf_hook)
 
 # ProtectGuard is an implementation detail of the patching itself, so rgf::win
 # is linked privately.
-target_link_libraries(rgf_hook PRIVATE rgf::win)
+target_link_libraries(rgf_hook
+  PUBLIC rgf::core
+  PRIVATE rgf::win
+)
 rgf_configure_library(rgf_hook)
