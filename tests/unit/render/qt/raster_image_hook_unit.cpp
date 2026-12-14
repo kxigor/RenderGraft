@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/internal/raster_layout.hpp>
 #include <rgf/render/qt/raster_image_hook.hpp>
 #include <span>
 #include <vector>

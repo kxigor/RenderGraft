@@ -6,7 +6,7 @@
 #include <expected>
 #include <memory>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/internal/widget_layout.hpp>
 #include <rgf/render/qt/widget_updater.hpp>
 #include <rgf/win/error.hpp>
 #include <system_error>

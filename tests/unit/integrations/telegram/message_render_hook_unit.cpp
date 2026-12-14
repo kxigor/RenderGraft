@@ -17,7 +17,7 @@
 #include <rgf/hook/error.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/render/qt/internal/abi.hpp>
+#include <rgf/render/qt/internal/raster_layout.hpp>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
 #include <system_error>
