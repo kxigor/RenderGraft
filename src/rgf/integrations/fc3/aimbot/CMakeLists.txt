@@ -8,6 +8,7 @@
 add_library(rgf_aimbot STATIC
   aimbot.cpp
 )
+add_library(rgf::integrations::fc3::aimbot ALIAS rgf_aimbot)
 add_library(rgf::aimbot ALIAS rgf_aimbot)
 
 # The snapshot it scores comes from the game binding, and the geometry from

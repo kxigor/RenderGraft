@@ -52,3 +52,5 @@ target_link_libraries(rgf_integrations_fc3
   PUBLIC rgf::core rgf::process rgf::hook rgf::math
 )
 rgf_configure_library(rgf_integrations_fc3)
+
+add_subdirectory(aimbot)

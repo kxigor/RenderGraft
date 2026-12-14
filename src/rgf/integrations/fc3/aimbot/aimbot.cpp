@@ -1,5 +1,5 @@
 #include <optional>
-#include <rgf/aimbot/aimbot.hpp>
+#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 #include <rgf/integrations/fc3/fc3.hpp>
 #include <rgf/math/direction.hpp>
 #include <rgf/math/ray.hpp>

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <numbers>
 #include <optional>
-#include <rgf/aimbot/aimbot.hpp>
+#include <rgf/integrations/fc3/aimbot/aimbot.hpp>
 
 namespace {
 

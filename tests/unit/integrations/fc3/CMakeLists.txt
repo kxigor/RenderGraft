@@ -8,6 +8,12 @@ if(NOT WIN32)
   return()
 endif()
 
+add_gtest(aimbot_unit
+  SOURCES aimbot_unit.cpp
+  LIBRARIES rgf::integrations::fc3::aimbot
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
+)
+
 add_gtest(fc3_unit
   SOURCES
     census_unit.cpp
