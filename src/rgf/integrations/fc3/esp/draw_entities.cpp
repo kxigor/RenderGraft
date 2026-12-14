@@ -91,9 +91,11 @@ void DrawBox(const integrations::fc3::EntityInfo& entity,
   DrawLabel(entity, *kRect, colour);
 }
 
-void DrawRing(const integrations::fc3::EntityInfo& entity,
-              const math::Matrix4& projection, const ImVec2& display,
-              ImU32 colour) {
+enum class MarkerShape : std::uint8_t { Ring, Triangle };
+
+void DrawMarker(const integrations::fc3::EntityInfo& entity,
+                const math::Matrix4& projection, const ImVec2& display,
+                ImU32 colour, MarkerShape shape) {
   const std::optional<math::ScreenRect> kRect{
       ProjectBox(entity, projection, display.x, display.y)};
   if (!kRect) {
@@ -102,26 +104,16 @@ void DrawRing(const integrations::fc3::EntityInfo& entity,
 
   const ImVec2 kCentre{(kRect->left + kRect->right) * math::kHalf,
                        (kRect->top + kRect->bottom) * math::kHalf};
-  ImGui::GetBackgroundDrawList()->AddCircle(
-      kCentre, (kRect->bottom - kRect->top) * math::kHalf, colour, 0,
-      kBoxThickness);
+  const float kRadius{(kRect->bottom - kRect->top) * math::kHalf};
+  if (shape == MarkerShape::Triangle) {
+    ImGui::GetBackgroundDrawList()->AddNgon(kCentre, kRadius, colour,
+                                            kTriangleSides, kBoxThickness);
+    return;
+  }
+
+  ImGui::GetBackgroundDrawList()->AddCircle(kCentre, kRadius, colour, 0,
+                                            kBoxThickness);
   DrawLabel(entity, *kRect, colour);
-}
-
-void DrawTriangle(const integrations::fc3::EntityInfo& entity,
-                  const math::Matrix4& projection, const ImVec2& display,
-                  ImU32 colour) {
-  const std::optional<math::ScreenRect> kRect{
-      ProjectBox(entity, projection, display.x, display.y)};
-  if (!kRect) {
-    return;
-  }
-
-  const ImVec2 kCentre{(kRect->left + kRect->right) * math::kHalf,
-                       (kRect->top + kRect->bottom) * math::kHalf};
-  ImGui::GetBackgroundDrawList()->AddNgon(
-      kCentre, (kRect->bottom - kRect->top) * math::kHalf, colour,
-      kTriangleSides, kBoxThickness);
 }
 
 void DrawDot(const integrations::fc3::EntityInfo& entity,
@@ -163,10 +155,10 @@ void DrawEntities(const math::Vec3& eye, const math::Matrix4& projection,
     }
 
     if (kKind == integrations::fc3::Kind::Bird) {
-      DrawTriangle(kEntity, projection, display, kColour);
+      DrawMarker(kEntity, projection, display, kColour, MarkerShape::Triangle);
     } else if (kKind == integrations::fc3::Kind::Animal ||
                kKind == integrations::fc3::Kind::Predator) {
-      DrawRing(kEntity, projection, display, kColour);
+      DrawMarker(kEntity, projection, display, kColour, MarkerShape::Ring);
     } else {
       DrawBox(kEntity, projection, display, kColour,
               kKind == integrations::fc3::Kind::Vehicle ? kVehicleThickness
