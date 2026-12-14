@@ -15,6 +15,19 @@ target_link_libraries(rgf_menu PRIVATE
 )
 rgf_configure_library(rgf_menu)
 
+add_library(rgf_app STATIC
+  internal/fault_logger.cpp
+  session.cpp
+)
+add_library(rgf::integrations::fc3::session ALIAS rgf_app)
+add_library(rgf::app ALIAS rgf_app)
+target_link_libraries(rgf_app
+  PUBLIC rgf::app::support rgf::hook
+  PRIVATE rgf::render rgf::win rgf::core
+          rgf::integrations::fc3::menu rgf::integrations::fc3::settings
+)
+rgf_configure_library(rgf_app)
+
 add_library(rgf_integrations_fc3 STATIC
   module.cpp
   camera.cpp

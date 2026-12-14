@@ -1,9 +1,3 @@
 #pragma once
 
-namespace rgf::app {
-
-class Game;
-
-void Run(Game& game) noexcept;
-
-}  // namespace rgf::app
+#include <rgf/integrations/fc3/session.hpp>

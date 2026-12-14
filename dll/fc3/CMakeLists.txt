@@ -30,7 +30,7 @@ set_target_properties(aimbot_fc3 PROPERTIES
 target_link_libraries(aimbot_fc3
   PRIVATE
     rgf::aimbot
-    rgf::app
+    rgf::integrations::fc3::session
     rgf::module
     rgf::integrations::fc3   # pulls in rgf::process transitively
     rgf::esp          # world-to-screen boxes drawn from the frame callback
