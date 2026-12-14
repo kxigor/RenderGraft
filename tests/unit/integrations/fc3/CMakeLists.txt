@@ -8,6 +8,14 @@ if(NOT WIN32)
   return()
 endif()
 
+add_gtest(fc3_menu_unit
+  SOURCES menu_unit.cpp
+  LIBRARIES rgf::integrations::fc3::menu rgf::integrations::fc3::settings
+            rgf::imgui::core
+  INCLUDE_DIRECTORIES "${rgf_unit_dir}"
+  PROPERTIES TIMEOUT ${rgf_unit_timeout}
+)
+
 add_gtest(aimbot_unit
   SOURCES aimbot_unit.cpp
   LIBRARIES rgf::integrations::fc3::aimbot
