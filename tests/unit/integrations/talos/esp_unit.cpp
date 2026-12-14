@@ -1,31 +1,16 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
-#include <memory>
 #include <rgf/integrations/talos/esp.hpp>
 #include <rgf/integrations/talos/projection.hpp>
+#include <support/imgui_context.hpp>
 
 namespace {
 
-constexpr float kFrameSeconds{1.0F / 60.0F};
-
-struct GuiDeleter {
-  void operator()(ImGuiContext* context) const {
-    ImGui::DestroyContext(context);
-  }
-};
-
 TEST(TalosEsp, DrawsVisibleBoundsWhenTheObjectOriginIsBelowTheScreen) {
-  const std::unique_ptr<ImGuiContext, GuiDeleter> kGui{ImGui::CreateContext()};
-  ImGuiIO& inputOutput{ImGui::GetIO()};
+  const auto kGui{rgf::test::CreateGuiContext()};
   constexpr ImVec2 kSize{800.0F, 600.0F};
-  inputOutput.DisplaySize = kSize;
-  inputOutput.DeltaTime = kFrameSeconds;
-  inputOutput.IniFilename = nullptr;
-  unsigned char* pixels{};
-  int width{};
-  int height{};
-  inputOutput.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+  rgf::test::ConfigureGuiDisplay(kSize);
   const rgf::integrations::talos::internal::Camera kCamera{
       .projection = {.cells = {1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 2.0F, 0.0F, 0.0F,
                                0.0F, 0.0F, -1.0F, -0.1F, 0.0F, 0.0F, -1.0F,

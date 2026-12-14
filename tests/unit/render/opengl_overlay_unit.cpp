@@ -11,6 +11,7 @@
 #include <rgf/render/opengl/swap_hook.hpp>
 #include <rgf/win/error.hpp>
 #include <stdexcept>
+#include <support/imgui_context.hpp>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -34,12 +35,6 @@ struct DcDeleter {
 
   void operator()(HDC device) const {
     EXPECT_NE(ReleaseDC(window, device), 0) << rgf::win::LastError().message();
-  }
-};
-
-struct GuiDeleter {
-  void operator()(ImGuiContext* context) const {
-    ImGui::DestroyContext(context);
   }
 };
 
@@ -117,7 +112,7 @@ class OpenGlOverlayUnit : public testing::Test {
 };
 
 TEST_F(OpenGlOverlayUnit, PreservesTheApplicationsContexts) {
-  const std::unique_ptr<ImGuiContext, GuiDeleter> kGui{ImGui::CreateContext()};
+  const auto kGui{rgf::test::CreateGuiContext()};
   rgf::render::opengl::Overlay overlay{Window()};
   const auto kFirst{overlay.Draw(Device(), &NoInput, &DrawFrame)};
   ASSERT_TRUE(kFirst.has_value()) << kFirst.error().message();
@@ -143,7 +138,7 @@ TEST_F(OpenGlOverlayUnit, PreservesGraphicsState) {
 }
 
 TEST_F(OpenGlOverlayUnit, ReleasesGraphicsResourcesOnAWorkerThread) {
-  const std::unique_ptr<ImGuiContext, GuiDeleter> kGui{ImGui::CreateContext()};
+  const auto kGui{rgf::test::CreateGuiContext()};
   rgf::render::opengl::Overlay overlay{Window()};
   const auto kFrame{overlay.Draw(Device(), &NoInput, &DrawFrame)};
   ASSERT_TRUE(kFrame.has_value()) << kFrame.error().message();
