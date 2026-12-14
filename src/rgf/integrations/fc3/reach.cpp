@@ -2,8 +2,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/internal/structs.hpp>
 #include <rgf/integrations/fc3/trace.hpp>
+#include <rgf/math/vec3.hpp>
 
 namespace rgf::integrations::fc3 {
 

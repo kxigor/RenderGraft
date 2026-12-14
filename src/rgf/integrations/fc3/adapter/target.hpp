@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <rgf/integrations/fc3/aimbot/aimbot.hpp>
+#include <rgf/integrations/fc3/camera_basis.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/vec3.hpp>
 

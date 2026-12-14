@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/camera_basis.hpp>
 #include <rgf/integrations/fc3/module.hpp>
 #include <rgf/integrations/fc3/snapshot.hpp>
 #include <rgf/math/angle.hpp>

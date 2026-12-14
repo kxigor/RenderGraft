@@ -3,7 +3,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <rgf/integrations/fc3/internal/structs.hpp>
+#include <rgf/integrations/fc3/entity_info.hpp>
+#include <rgf/integrations/fc3/rejection.hpp>
 #include <span>
 
 namespace rgf::integrations::fc3 {

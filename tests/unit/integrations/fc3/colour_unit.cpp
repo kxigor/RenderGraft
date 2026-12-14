@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <rgf/integrations/fc3/entity_info.hpp>
 #include <rgf/integrations/fc3/internal/kind.hpp>
-#include <rgf/integrations/fc3/internal/structs.hpp>
 
 #include "palette.hpp"
 
