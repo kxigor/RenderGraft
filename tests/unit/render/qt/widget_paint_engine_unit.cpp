@@ -3,10 +3,11 @@
 #include <array>
 #include <cstddef>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
 #include <rgf/render/qt/widget_paint_engine.hpp>
 #include <system_error>
 #include <type_traits>
+
+#include "internal/raster_layout.hpp"
 
 namespace {
 

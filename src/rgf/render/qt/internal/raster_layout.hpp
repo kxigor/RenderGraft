@@ -67,8 +67,6 @@ struct TextItem {
 using RedirectedDeviceFn = PaintDevice* (*)(const PaintDevice* device,
                                             Point* offset);
 using GetDevicePaintEngineFn = PaintEngine* (*)(const PaintDevice* device);
-using DrawTextItemFn = void (*)(PaintEngine* engine, const PointF& position,
-                                const TextItem& item);
 using DrawPixmapRectFn = void (*)(PaintEngine* engine, const RectF& rectangle,
                                   const Pixmap& pixmap, const RectF& source);
 using DrawTiledPixmapFn = void (*)(PaintEngine* engine, const RectF& rectangle,
@@ -82,7 +80,6 @@ using DrawImagePointFn = void (*)(PaintEngine* engine, const PointF& position,
                                   const Image& image);
 using PixmapDevicePixelRatioFn = double (*)(const PlatformPixmap* pixmap);
 
-inline constexpr std::size_t kRasterVirtualCount{56};
 inline constexpr std::size_t kPixmapDevicePixelRatioSlot{19};
 
 inline constexpr std::size_t kImageDataOffset{16};

@@ -17,7 +17,6 @@
 #include <rgf/hook/error.hpp>
 #include <rgf/hook/vmt_hook.hpp>
 #include <rgf/hook/vtable.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
 #include <system_error>
@@ -27,6 +26,7 @@
 
 #include "internal/build.hpp"
 #include "internal/message_layout.hpp"
+#include "internal/raster_layout.hpp"
 
 namespace integrations::telegram::internal {
 

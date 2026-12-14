@@ -4,11 +4,12 @@
 #include <cstdint>
 #include <integrations/telegram/raster_marker.hpp>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
 #include <rgf/render/qt/raster_text_hook.hpp>
 #include <support/qt/painter.hpp>
 #include <support/qt/text_run.hpp>
 #include <vector>
+
+#include "internal/raster_layout.hpp"
 
 namespace {
 

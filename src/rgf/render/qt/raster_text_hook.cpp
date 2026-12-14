@@ -6,6 +6,8 @@
 #include <rgf/render/qt/raster_text_hook.hpp>
 #include <span>
 
+#include "internal/raster_layout.hpp"
+
 namespace rgf::render::qt {
 
 namespace {

@@ -1,7 +1,8 @@
 #include <cstddef>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
 #include <rgf/render/qt/widget_paint_engine.hpp>
+
+#include "internal/raster_layout.hpp"
 
 namespace rgf::render::qt {
 

@@ -2,7 +2,8 @@
 
 #include <array>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
+
+#include "internal/raster_layout.hpp"
 
 namespace rgf::test::telegram {
 

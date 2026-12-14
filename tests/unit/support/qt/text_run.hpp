@@ -1,7 +1,8 @@
 #pragma once
 
 #include <rgf/render/qt/drawing_types.hpp>
-#include <rgf/render/qt/internal/raster_layout.hpp>
+
+#include "internal/raster_layout.hpp"
 
 namespace rgf::test {
 

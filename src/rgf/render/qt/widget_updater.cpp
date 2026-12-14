@@ -3,10 +3,11 @@
 #include <bit>
 #include <cstdint>
 #include <rgf/core/cast.hpp>
-#include <rgf/render/qt/internal/widget_layout.hpp>
 #include <rgf/render/qt/widget_updater.hpp>
 #include <rgf/win/window.hpp>
 #include <span>
+
+#include "internal/widget_layout.hpp"
 
 namespace rgf::render::qt {
 

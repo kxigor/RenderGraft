@@ -2,7 +2,7 @@
 
 #include <array>
 #include <cstdint>
-#include <rgf/render/qt/internal/raster_layout.hpp>
+#include <rgf/render/qt/paint_api.hpp>
 #include <rgf/render/qt/raster_canvas.hpp>
 
 namespace rgf::render::qt {

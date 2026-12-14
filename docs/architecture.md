@@ -111,7 +111,7 @@ The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../in
 
 Each adapter links its own [renderer](../src/rgf/render/CMakeLists.txt). Far Cry 3 uses DXGI, Doom 3 uses OpenGL, and The Talos Principle uses Vulkan. These three overlay backends share [`rgf::render::frame`](../include/rgf/render/frame.hpp), which defines the frame callback without including platform or graphics headers.
 
-Telegram uses the [Qt renderer](../src/rgf/render/qt) for widget and raster painting. Qt works independently of ImGui and the frame callback. The [Qt tests](../tests/unit/render/qt) and [Telegram tests](../tests/unit/integrations/telegram) share [drawing fixtures](../tests/unit/support/qt).
+Telegram uses the [Qt renderer](../src/rgf/render/qt) for widget and raster painting. Qt works independently of ImGui and the frame callback. The [Qt tests](../tests/unit/render/qt) and [Telegram tests](../tests/unit/integrations/telegram) share [drawing fixtures](../tests/unit/support/qt). Only the Qt implementation and these tests need the [raster and widget layouts](../src/rgf/render/qt/internal). Each test includes the layout it exercises.
 
 The [DXGI overlay](../include/rgf/render/dxgi/overlay.hpp) owns `SurfaceSize`, `BackBufferSize`, `OverlayWindow`, and `ShutdownOverlay`.
 
