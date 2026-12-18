@@ -1,30 +1,32 @@
-#include <dlfcn.h>
-#include <unistd.h>
+#include <windows.h>
 
 #include <array>
 #include <atomic>
-#include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
+#include <integrations/talos/esp.hpp>
 #include <integrations/talos/module.hpp>
-#include <integrations/talos/settings.hpp>
+#include <integrations/talos/scene.hpp>
 #include <integrations/talos/talos.hpp>
-#include <integrations/talos/view.hpp>
 #include <memory>
 #include <mutex>
 #include <new>
-#include <optional>
 #include <rgf/app/detour_guard.hpp>
 #include <rgf/app/log.hpp>
-#include <rgf/core/cast.hpp>
+#include <rgf/hook/inline_hook.hpp>
 #include <rgf/hook/vmt_hook.hpp>
+#include <rgf/process/memory.hpp>
 #include <rgf/render/vulkan/overlay.hpp>
+#include <rgf/win/error.hpp>
+#include <rgf/win/scoped_handle.hpp>
+#include <rgf/win/window.hpp>
 #include <string>
-#include <system_error>
-#include <thread>
 #include <utility>
+
+#include "../internal/report.hpp"
+#include "menu.hpp"
+#include "module.hpp"
+#include "scene.hpp"
 
 namespace integrations::talos {
 namespace {
@@ -34,16 +36,22 @@ using DestroySwapchainFn = PFN_vkDestroySwapchainKHR;
 using QueuePresentFn = PFN_vkQueuePresentKHR;
 
 struct Hooks {
-  rgf::hook::VmtHook destroy;
-  rgf::hook::VmtHook present;
-  std::size_t enabled{};
-
   [[nodiscard]] std::array<rgf::hook::VmtHook*, kVmtHookCount>
   Entries() noexcept {
     return {&destroy, &present};
   }
 
   [[nodiscard]] std::expected<void, std::error_code> Enable() noexcept {
+    const auto kInput{input.Enable()};
+    if (!kInput) {
+      return kInput;
+    }
+    inputEnabled = true;
+    const auto kScene{scene.Enable()};
+    if (!kScene) {
+      return kScene;
+    }
+    sceneEnabled = true;
     const auto kEntries{Entries()};
     while (enabled < kEntries.size()) {
       const auto kEnabled{kEntries.at(enabled)->Enable()};
@@ -64,20 +72,50 @@ struct Hooks {
       }
       --enabled;
     }
+    if (sceneEnabled) {
+      const auto kScene{scene.Disable()};
+      if (!kScene) {
+        return kScene;
+      }
+      sceneEnabled = false;
+    }
+    if (inputEnabled) {
+      const auto kInput{input.Disable()};
+      if (!kInput) {
+        return kInput;
+      }
+      inputEnabled = false;
+    }
     return {};
   }
 
   [[nodiscard]] bool PresentEnabled() noexcept {
     return enabled == Entries().size();
   }
+
+  rgf::hook::InlineHook input;
+  rgf::hook::InlineHook scene;
+  rgf::hook::VmtHook destroy;
+  rgf::hook::VmtHook present;
+  std::size_t enabled{};
+  bool inputEnabled{};
+  bool sceneEnabled{};
 };
 
 class Session {
  public:
-  Session(Module module, Hooks hooks, rgf::render::vulkan::Overlay overlay)
+  Session(Module module, Hooks hooks, rgf::render::vulkan::Overlay overlay,
+          HWND window)
       : kModule_{std::move(module)},
+        kWindow_{window},
+        menu_{settings_, window},
+        scene_{kModule_.Base(), windows_profile::GetSceneProfile()},
         hooks_{std::move(hooks)},
         overlay_{std::move(overlay)},
+        kInputOriginal_{
+            hooks_.input.Original<windows_profile::InputMessageFn>()},
+        kSceneOriginal_{
+            hooks_.scene.Original<windows_profile::Set2DProjectionFn>()},
         kDestroyOriginal_{hooks_.destroy.Original<PFN_vkDestroySwapchainKHR>()},
         kPresentOriginal_{hooks_.present.Original<PFN_vkQueuePresentKHR>()} {}
 
@@ -93,6 +131,9 @@ class Session {
   [[nodiscard]] bool UnloadRequested() const noexcept;
   void Report() const;
 
+  static void InputMessage(const MSG* message,
+                           std::int32_t background) noexcept;
+  static void Set2DProjection(windows_profile::Renderer* renderer) noexcept;
   static void VKAPI_CALL
   DestroySwapchain(VkDevice device, VkSwapchainKHR swapchain,
                    const VkAllocationCallbacks* allocator) noexcept;
@@ -103,25 +144,32 @@ class Session {
   [[nodiscard]] std::optional<VkSemaphore> Draw(
       const VkPresentInfoKHR& present) noexcept;
   void Clean() noexcept;
+  void Capture(const windows_profile::Renderer* renderer) noexcept;
   void Fail(const std::error_code& error) noexcept;
   static void OverlayInput() noexcept;
   static void OverlayFrame() noexcept;
 
   const Module kModule_;
+  HWND__* const kWindow_;
   Settings settings_;
+  WindowsMenu menu_;
+  Scene scene_;
   Hooks hooks_;
   rgf::render::vulkan::Overlay overlay_;
+  const windows_profile::InputMessageFn kInputOriginal_;
+  const windows_profile::Set2DProjectionFn kSceneOriginal_;
   const DestroySwapchainFn kDestroyOriginal_;
   const QueuePresentFn kPresentOriginal_;
   std::atomic<bool> stopping_{false};
   std::atomic<bool> cleaned_{false};
-  std::atomic<std::uint64_t> presented_{0};
-  std::atomic<std::uint64_t> rendered_{0};
+  internal::SessionStats sessionStats_{};
   VkSwapchainKHR swapchain_{VK_NULL_HANDLE};
   mutable std::mutex failureMutex_;
   std::error_code failure_;
   std::error_code cleanupFailure_;
   std::mutex graphicsMutex_;
+  std::mutex sceneMutex_;
+  SceneFrame sceneFrame_;
 };
 
 [[nodiscard]] std::atomic<Session*>& CurrentSession() noexcept {
@@ -145,9 +193,9 @@ std::expected<void, std::error_code> Session::Stop() {
     Clean();
   }
   constexpr unsigned kCleanupPolls{100};
-  constexpr std::chrono::milliseconds kCleanupPoll{50};
+  constexpr DWORD kCleanupPollMilliseconds{50};
   for (unsigned poll{}; !cleaned_.load() && poll < kCleanupPolls; ++poll) {
-    std::this_thread::sleep_for(kCleanupPoll);
+    Sleep(/*dwMilliseconds = */ kCleanupPollMilliseconds);
   }
   if (!cleaned_.load()) {
     return std::unexpected{std::make_error_code(std::errc::timed_out)};
@@ -168,12 +216,70 @@ std::expected<void, std::error_code> Session::Stop() {
   return {};
 }
 
+void Session::InputMessage(const MSG* message,
+                           std::int32_t background) noexcept {
+  const rgf::app::DetourGuard kGuard{};
+  Session& session{*CurrentSession().load()};
+  if (!session.stopping_.load() && background == 0) {
+    const auto kMessage{session.menu_.Message(*message)};
+    if (!kMessage) {
+      session.Fail(kMessage.error());
+    }
+    if (session.settings_.menu.load()) {
+      const auto kCleared{windows_profile::ClearInput(session.kModule_)};
+      if (!kCleared) {
+        session.Fail(kCleared.error());
+      }
+      return;
+    }
+  }
+  session.kInputOriginal_(message, background);
+}
+
+void Session::Set2DProjection(windows_profile::Renderer* renderer) noexcept {
+  const rgf::app::DetourGuard kGuard{};
+  Session& session{*CurrentSession().load()};
+  session.sessionStats_.sampled.fetch_add(1, std::memory_order_relaxed);
+  if (!session.stopping_.load()) {
+    session.Capture(renderer);
+  }
+  session.kSceneOriginal_(renderer);
+}
+
+void Session::Capture(const windows_profile::Renderer* renderer) noexcept {
+  if (!settings_.esp.load()) {
+    return;
+  }
+  try {
+    auto frame{kModule_.Extent().and_then([&](VkExtent2D extent) {
+      return scene_.Capture(std::bit_cast<std::uintptr_t>(renderer),
+                            {.width = extent.width, .height = extent.height});
+    })};
+    if (!frame) {
+      Fail(frame.error());
+      return;
+    }
+    if (!*frame) {
+      return;
+    }
+    const SceneFrame& capture{**frame};
+    sessionStats_.world.store(capture.world);
+    sessionStats_.renderer.store(capture.renderer);
+    sessionStats_.objects.store(capture.objects.size());
+    sessionStats_.captured.fetch_add(1, std::memory_order_relaxed);
+    const std::scoped_lock kLock{sceneMutex_};
+    sceneFrame_ = std::move(**frame);
+  } catch (const std::bad_alloc&) {
+    Fail(std::make_error_code(std::errc::not_enough_memory));
+  }
+}
+
 VkResult VKAPI_CALL
 Session::QueuePresent(VkQueue queue, const VkPresentInfoKHR* present) noexcept {
   const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   const std::scoped_lock kLock{session.graphicsMutex_};
-  session.presented_.fetch_add(1, std::memory_order_relaxed);
+  session.sessionStats_.presented.fetch_add(1, std::memory_order_relaxed);
   if (session.stopping_.load()) {
     session.Clean();
   } else if (queue == session.kModule_.Device().queue && present != nullptr) {
@@ -222,7 +328,7 @@ std::optional<VkSemaphore> Session::Draw(
       return std::nullopt;
     }
     if (*kDraw) {
-      rendered_.fetch_add(1, std::memory_order_relaxed);
+      sessionStats_.rendered.fetch_add(1, std::memory_order_relaxed);
     }
     return *kDraw;
   } catch (const std::bad_alloc&) {
@@ -245,12 +351,18 @@ void Session::Clean() noexcept {
   cleaned_.store(true);
 }
 
-void Session::OverlayInput() noexcept {}
+void Session::OverlayInput() noexcept {
+  CurrentSession().load()->menu_.Input();
+}
 
 void Session::OverlayFrame() noexcept {
   Session& session{*CurrentSession().load()};
-  DrawStatus();
-  DrawMenu(session.settings_);
+  {
+    const std::scoped_lock kLock{session.sceneMutex_};
+    session.sessionStats_.markers.store(
+        session.settings_.esp.load() ? DrawEsp(session.sceneFrame_) : 0);
+  }
+  session.menu_.Draw();
 }
 
 void Session::Fail(const std::error_code& error) noexcept {
@@ -270,14 +382,20 @@ bool Session::UnloadRequested() const noexcept {
   return settings_.unload.load();
 }
 
-void Session::Report() const {
-  rgf::app::Logf("[rgf/talos] presented=%llu rendered=%llu\n",
-                 static_cast<unsigned long long>(presented_.load()),
-                 static_cast<unsigned long long>(rendered_.load()));
-}
+void Session::Report() const { internal::LogReport(sessionStats_, settings_); }
 
 [[nodiscard]] std::expected<Hooks, std::error_code> CreateHooks(
     const Module& module) {
+  auto input{rgf::hook::InlineHook::Create(
+      windows_profile::InputMessage(module), &Session::InputMessage)};
+  if (!input) {
+    return std::unexpected{input.error()};
+  }
+  auto scene{rgf::hook::InlineHook::Create(
+      windows_profile::Set2DProjection(module), &Session::Set2DProjection)};
+  if (!scene) {
+    return std::unexpected{scene.error()};
+  }
   auto destroy{rgf::hook::VmtHook::Create(module.DestroySwapchainTable(), 0)};
   if (!destroy) {
     return std::unexpected{destroy.error()};
@@ -294,34 +412,48 @@ void Session::Report() const {
   if (!kPresent) {
     return std::unexpected{kPresent.error()};
   }
-  return Hooks{.destroy = std::move(*destroy), .present = std::move(*present)};
+  return Hooks{.input = std::move(*input),
+               .scene = std::move(*scene),
+               .destroy = std::move(*destroy),
+               .present = std::move(*present)};
 }
 
-[[nodiscard]] std::filesystem::path ResolveStopPath() {
-  Dl_info info{};
-  if (dladdr(rgf::core::PointerCast<const void*>(&Run), &info) != 0 &&
-      info.dli_fname != nullptr && info.dli_fname[0] != '\0') {
-    return std::filesystem::path{std::string{info.dli_fname} + ".stop"};
+[[nodiscard]] std::expected<rgf::win::ScopedHandle, std::error_code>
+CreateStop() {
+  const std::wstring kName{std::wstring{L"Local\\RenderGraft.Talos.Stop."} +
+                           std::to_wstring(GetCurrentProcessId())};
+  rgf::win::ScopedHandle event{CreateEventW(
+      /*lpEventAttributes = */ nullptr, /*bManualReset = */ TRUE,
+      /*bInitialState = */ FALSE, /*lpName = */ kName.c_str())};
+  if (!event) {
+    return std::unexpected{rgf::win::LastError()};
   }
-  return std::filesystem::path{"/tmp/rgf_talos_" + std::to_string(getpid()) +
-                               ".stop"};
+  if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    return std::unexpected{
+        std::error_code{ERROR_ALREADY_EXISTS, std::system_category()}};
+  }
+  return event;
 }
 
 [[nodiscard]] std::expected<void, std::error_code> WaitForStop(
-    const Session& session, const std::filesystem::path& stopPath) {
-  constexpr std::chrono::milliseconds kPoll{50};
-  constexpr unsigned kReportTicks{40};
-  std::error_code error;
-  std::filesystem::remove(stopPath, error);
+    const Session& session, HANDLE event, HWND window) {
+  constexpr DWORD kPollMilliseconds{20};
+  constexpr unsigned kReportTicks{100};
   unsigned tick{};
   for (;;) {
-    std::this_thread::sleep_for(kPoll);
-    if (session.UnloadRequested() || std::filesystem::exists(stopPath, error)) {
-      std::filesystem::remove(stopPath, error);
+    const DWORD kWait{WaitForSingleObject(
+        /*hHandle = */ event, /*dwMilliseconds = */ kPollMilliseconds)};
+    if (kWait == WAIT_FAILED) {
+      return std::unexpected{rgf::win::LastError()};
+    }
+    if (kWait == WAIT_OBJECT_0 || session.UnloadRequested()) {
       return {};
     }
     if (const auto kFailure{session.Failure()}) {
       return std::unexpected{kFailure};
+    }
+    if (GetForegroundWindow() == window && GetAsyncKeyState(VK_END) < 0) {
+      return {};
     }
     if (++tick == kReportTicks) {
       session.Report();
@@ -341,9 +473,17 @@ void Session::Report() const {
 }  // namespace
 
 std::expected<void, std::error_code> Run() {
+  auto stop{CreateStop()};
+  if (!stop) {
+    return std::unexpected{stop.error()};
+  }
   const auto kModule{Module::Locate()};
   if (!kModule) {
     return std::unexpected{kModule.error()};
+  }
+  const auto kWindow{rgf::win::FindVisibleUnownedWindow(GetCurrentProcessId())};
+  if (!kWindow) {
+    return std::unexpected{kWindow.error()};
   }
   auto overlay{rgf::render::vulkan::Overlay::Bind(kModule->Device())};
   if (!overlay) {
@@ -354,13 +494,13 @@ std::expected<void, std::error_code> Run() {
     return std::unexpected{hooks.error()};
   }
   auto session{std::make_unique<Session>(*kModule, std::move(*hooks),
-                                         std::move(*overlay))};
-  const std::filesystem::path kStopPath{ResolveStopPath()};
+                                         std::move(*overlay), *kWindow)};
   auto result{session->Start()};
   if (result) {
-    rgf::app::Logf("[rgf/talos] Vulkan hooked (stop file: %s)\n",
-                   kStopPath.c_str());
-    result = WaitForStop(*session, kStopPath);
+    rgf::app::Log(
+        "[rgf/talos] Vulkan, world rendering and input hooked; Insert menu, "
+        "End unload\n");
+    result = WaitForStop(*session, stop->Get(), *kWindow);
   }
   const auto kStopped{session->Stop()};
   if (!kStopped) {

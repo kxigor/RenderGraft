@@ -7,7 +7,7 @@ profile identifies `Talos.exe` with SHA-256
 `Module::Locate` checks the executable's PE identity and native code before
 installing hooks. Other releases need a verified profile.
 
-For the standalone rendering libraries on Linux, see [Linux graphics](#linux-graphics).
+For native Linux x64 rendering, input, and ESP, see [Linux graphics](#linux-graphics).
 
 ## Running
 
@@ -42,9 +42,14 @@ change window focus.
 ## Application integration
 
 The application profile, native layouts, object classification, and input
-handling belong to `integrations/talos`. The adapter observes the transition to
-2D rendering to copy the preceding perspective camera. It selects a full-size
-viewport whose camera is within 32 world units of the local player's placement;
+handling belong to `integrations/talos`. Platform-specific files use matching
+`windows/` and `linux/` directories. Native offsets and function signatures live
+in `include/integrations/talos/{windows,linux}/layout.hpp`; scene collection,
+classification, projection, and labels are shared.
+
+On Windows the adapter observes the transition to 2D rendering to copy the
+preceding perspective camera. It selects a full-size viewport whose camera is
+within 32 world units of the local player's placement;
 this excludes separate views used by other rendering passes. The profile is
 intended for the player's normal view.
 
@@ -92,22 +97,41 @@ are unavailable, CMake fetches the same pinned v1.4.321 archive as on Windows.
 
 ## Linux graphics
 
-On Linux x64, `RGF_BUILD_LINUX_VULKAN=ON` enables two static libraries.
+On Linux x64, `RGF_BUILD_LINUX_VULKAN=ON` enables the rendering libraries and
+the native runtime adapter.
 `rgf::render::vulkan` draws into a Vulkan frame supplied by the caller.
 `rgf::integrations::talos::view` provides the status display, menu, projection,
-and object labels. The Linux build has no connection to a running game and
-receives no input or scene data on its own.
+and object labels. The Linux runtime supplies presentation frames for the
+native x64 executable with GNU build-id
+`ae65668313bb3f3c4fe60620472595931e464c6c`. It validates the build identity and
+the presentation and input call sites before installing its callbacks.
 
-Use a C++23 compiler, CMake 3.25 or newer, Ninja, LLVM development files,
-and GoogleTest. The renderer loads `libvulkan.so.1` at runtime.
+The Linux menu uses the game's X11 event queue and relative XInput2 motion.
+Press **Insert** to open or close it and **End** or **Stop overlay** to stop
+the session. Losing focus closes the menu and clears pending mouse input.
+Autorepeat does not toggle the menu repeatedly. The menu consumes new key
+and button presses and pointer motion while open. Releases still reach the
+game. Movement keys held before opening remain active until released.
+
+Object ESP reads the current player's world, class metadata, placement, and
+renderable bounds using the Linux profile and System V calling convention.
+The adapter captures the perspective scene during the game's indexed Vulkan
+draw calls, before HUD rendering replaces its camera. It samples once per
+presentation and clears stale snapshots when no eligible scene was drawn.
+Primary viewports may use a lower render resolution with the same proportions
+as the presentation surface. Boxes are projected onto the presentation size.
+The object types and colors match the Windows adapter.
+
+Use a C++23 compiler, CMake 3.25 or newer, Ninja, LLVM, X11 and XInput2
+development files, and GoogleTest. The renderer loads `libvulkan.so.1` at runtime.
 
 ```sh
 git submodule update --init -- third_party/imgui
 cmake -S . -B build/linux-vulkan -G Ninja \
   -DRGF_BUILD_LINUX_VULKAN=ON -DCMAKE_REQUIRE_FIND_PACKAGE_GTest=ON
-cmake --build build/linux-vulkan --target talos_unit ui_unit render_imgui_unit render_vulkan_unit
+cmake --build build/linux-vulkan --target talos_unit talos_input_unit talos_scene_unit ui_unit render_imgui_unit render_vulkan_unit
 ctest --test-dir build/linux-vulkan --output-on-failure --no-tests=error \
-  -R '^(talos|ui|render_imgui|render_vulkan)_unit$'
+  -R '^(talos|talos_input|talos_scene|ui|render_imgui|render_vulkan)_unit$'
 ```
 
 For a display-only frame, bind `rgf::render::vulkan::Overlay` to the caller's

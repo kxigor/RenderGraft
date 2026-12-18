@@ -1,10 +1,11 @@
+#include "menu.hpp"
+
 #include <imgui.h>
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cstring>
-#include <integrations/talos/menu.hpp>
 #include <integrations/talos/view.hpp>
 #include <limits>
 #include <rgf/math/scale.hpp>
@@ -13,10 +14,10 @@
 
 namespace integrations::talos {
 
-Menu::Menu(Settings& settings, HWND window) noexcept
+WindowsMenu::WindowsMenu(Settings& settings, HWND window) noexcept
     : kSettings_{settings}, kWindow_{window} {}
 
-void Menu::Key(USHORT key, bool down) noexcept {
+void WindowsMenu::Key(USHORT key, bool down) noexcept {
   if (key == VK_INSERT) {
     if (down && !insertHeld_) {
       const bool kOpen{!kSettings_.menu.load()};
@@ -30,16 +31,16 @@ void Menu::Key(USHORT key, bool down) noexcept {
   }
 }
 
-void Menu::Mouse(const internal::MouseInput& mouse) noexcept {
+void WindowsMenu::Mouse(const windows_profile::MouseInput& mouse) noexcept {
   if ((mouse.flags & MOUSE_MOVE_ABSOLUTE) == 0) {
     delta_.x += static_cast<float>(mouse.x);
     delta_.y += static_cast<float>(mouse.y);
   }
-  constexpr std::array<USHORT, internal::kMouseButtons> kPress{
+  constexpr std::array<USHORT, windows_profile::kMouseButtons> kPress{
       RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_DOWN,
       RI_MOUSE_MIDDLE_BUTTON_DOWN, RI_MOUSE_BUTTON_4_DOWN,
       RI_MOUSE_BUTTON_5_DOWN};
-  constexpr std::array<USHORT, internal::kMouseButtons> kRelease{
+  constexpr std::array<USHORT, windows_profile::kMouseButtons> kRelease{
       RI_MOUSE_LEFT_BUTTON_UP, RI_MOUSE_RIGHT_BUTTON_UP,
       RI_MOUSE_MIDDLE_BUTTON_UP, RI_MOUSE_BUTTON_4_UP, RI_MOUSE_BUTTON_5_UP};
   for (std::size_t index{}; index < buttons_.size(); ++index) {
@@ -56,13 +57,13 @@ void Menu::Mouse(const internal::MouseInput& mouse) noexcept {
   }
 }
 
-std::expected<void, std::error_code> Menu::Message(const MSG& message) {
+std::expected<void, std::error_code> WindowsMenu::Message(const MSG& message) {
   if (GetForegroundWindow() != kWindow_) {
     return {};
   }
   const std::scoped_lock kLock{mutex_};
   if (message.message == WM_INPUT) {
-    internal::RawInput input{};
+    windows_profile::RawInput input{};
     UINT size{sizeof(input)};
     const UINT kRead{GetRawInputData(
         /*hRawInput = */ std::bit_cast<HRAWINPUT>(message.lParam),
@@ -72,7 +73,7 @@ std::expected<void, std::error_code> Menu::Message(const MSG& message) {
       return std::unexpected{rgf::win::LastError()};
     }
     if (input.header.dwType == RIM_TYPEMOUSE) {
-      internal::MouseInput mouse{};
+      windows_profile::MouseInput mouse{};
       std::memcpy(&mouse, input.payload.data(), sizeof(mouse));
       Mouse(mouse);
     } else if (input.header.dwType == RIM_TYPEKEYBOARD) {
@@ -89,7 +90,7 @@ std::expected<void, std::error_code> Menu::Message(const MSG& message) {
   return {};
 }
 
-void Menu::Input() noexcept {
+void WindowsMenu::Input() noexcept {
   const std::scoped_lock kLock{mutex_};
   const bool kFocused{GetForegroundWindow() == kWindow_};
   if (!kFocused) {
@@ -122,7 +123,7 @@ void Menu::Input() noexcept {
   wheel_ = 0.0F;
 }
 
-void Menu::Draw() noexcept {
+void WindowsMenu::Draw() noexcept {
   constexpr rgf::ui::MenuFooter kFooter{.button = "Unload DLL",
                                         .hint = "Insert: menu   End: unload"};
   DrawMenu(kSettings_, kFooter);

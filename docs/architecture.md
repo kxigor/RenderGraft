@@ -108,7 +108,7 @@ The [private FC3 headers](../src/integrations/fc3/internal) live in the adapter 
 
 For Qt drawing, [`drawing_types.hpp`](../include/rgf/render/qt/drawing_types.hpp) defines `PointF`, `RectF`, and `Color` in `rgf::render::qt`. The [paint API](../include/rgf/render/qt/paint_api.hpp) provides opaque types, callback signatures, and the paint slots used by Telegram. The ABI describes Qt 6.12.0 built with MSVC for Windows x64. The adapter owns application addresses and build checks. Use `rgf::render::qt` for public types previously qualified with `internal` and rebuild clients.
 
-The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../include/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
+The [Doom 3 menu](../include/integrations/doom3/menu.hpp) includes a small header for its own input types. Talos keeps its [Windows menu](../src/integrations/talos/windows/menu.hpp) and [Linux menu](../src/integrations/talos/linux/menu.hpp) in separate platform directories, alongside their module and scene bindings. Its native layouts use matching `windows/layout.hpp` and `linux/layout.hpp` paths. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
 
 ### Graphics dependencies
 

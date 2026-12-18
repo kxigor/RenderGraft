@@ -1,11 +1,13 @@
+#include "module.hpp"
+
 #include <windows.h>
 
 #include <array>
 #include <bit>
 #include <cstdint>
 #include <expected>
-#include <integrations/talos/internal/layout.hpp>
 #include <integrations/talos/module.hpp>
+#include <integrations/talos/windows/layout.hpp>
 #include <rgf/core/cast.hpp>
 #include <rgf/process/memory.hpp>
 #include <rgf/win/error.hpp>
@@ -48,7 +50,7 @@ namespace {
   constexpr std::array<std::uint8_t, 8> kPresent{0x48, 0x89, 0x5c, 0x24,
                                                  0x18, 0x55, 0x56, 0x57};
   const auto kCode{rgf::process::ReadAt<std::array<std::uint8_t, 8>>(
-      base + internal::kPresentCodeRva)};
+      base + windows_profile::kPresentCodeRva)};
   if (!kCode) {
     return std::unexpected{kCode.error()};
   }
@@ -64,12 +66,12 @@ struct VulkanHandles {
 
 [[nodiscard]] std::expected<rgf::render::vulkan::DeviceInfo, std::error_code>
 ReadDevice(std::uintptr_t base) noexcept {
-  const auto kHandles{
-      rgf::process::ReadAt<VulkanHandles>(base + internal::kVulkanHandlesRva)};
+  const auto kHandles{rgf::process::ReadAt<VulkanHandles>(
+      base + windows_profile::kVulkanHandlesRva)};
   const auto kQueue{
-      rgf::process::ReadAt<VkQueue>(base + internal::kPresentQueueRva)};
-  const auto kFamily{
-      rgf::process::ReadAt<std::uint32_t>(base + internal::kPresentFamilyRva)};
+      rgf::process::ReadAt<VkQueue>(base + windows_profile::kPresentQueueRva)};
+  const auto kFamily{rgf::process::ReadAt<std::uint32_t>(
+      base + windows_profile::kPresentFamilyRva)};
   if (!kHandles) {
     return std::unexpected{kHandles.error()};
   }
@@ -119,39 +121,44 @@ const rgf::render::vulkan::DeviceInfo& Module::Device() const noexcept {
 
 rgf::hook::Vtable Module::PresentTable() const noexcept {
   return rgf::hook::Vtable{
-      std::bit_cast<void**>(kBase_ + internal::kPresentSlotRva)};
+      std::bit_cast<void**>(kBase_ + windows_profile::kPresentSlotRva)};
 }
 
 rgf::hook::Vtable Module::DestroySwapchainTable() const noexcept {
-  return rgf::hook::Vtable{
-      std::bit_cast<void**>(kBase_ + internal::kDestroySwapchainSlotRva)};
+  return rgf::hook::Vtable{std::bit_cast<void**>(
+      kBase_ + windows_profile::kDestroySwapchainSlotRva)};
 }
 
-internal::Set2DProjectionFn Module::Set2DProjection() const noexcept {
-  return std::bit_cast<internal::Set2DProjectionFn>(
-      kBase_ + internal::kSet2DProjectionRva);
+windows_profile::Set2DProjectionFn windows_profile::Set2DProjection(
+    const Module& module) noexcept {
+  return std::bit_cast<windows_profile::Set2DProjectionFn>(
+      module.Base() + windows_profile::kSet2DProjectionRva);
 }
 
-internal::InputMessageFn Module::InputMessage() const noexcept {
-  return std::bit_cast<internal::InputMessageFn>(kBase_ +
-                                                 internal::kInputMessageRva);
+windows_profile::InputMessageFn windows_profile::InputMessage(
+    const Module& module) noexcept {
+  return std::bit_cast<windows_profile::InputMessageFn>(
+      module.Base() + windows_profile::kInputMessageRva);
 }
 
 std::expected<VkExtent2D, std::error_code> Module::Extent() const noexcept {
-  return rgf::process::ReadAt<VkExtent2D>(kBase_ + internal::kSurfaceExtentRva);
+  return rgf::process::ReadAt<VkExtent2D>(kBase_ +
+                                          windows_profile::kSurfaceExtentRva);
 }
 
-std::expected<void, std::error_code> Module::ClearInput() const noexcept {
+std::expected<void, std::error_code> windows_profile::ClearInput(
+    const Module& module) noexcept {
   const auto kController{rgf::process::ReadAt<std::uintptr_t>(
-      kBase_ + internal::kInputControllerRva)};
+      module.Base() + windows_profile::kInputControllerRva)};
   if (!kController) {
     return std::unexpected{kController.error()};
   }
   constexpr std::array<std::uintptr_t, 3> kBuffers{0x30, 0x48, 0x60};
-  constexpr std::array<std::uint32_t, internal::kInputKeyCount> kReleased{};
+  constexpr std::array<std::uint32_t, windows_profile::kInputKeyCount>
+      kReleased{};
   for (const auto kOffset : kBuffers) {
-    const auto kKeys{
-        rgf::process::ReadAt<internal::InputKeys>(*kController + kOffset)};
+    const auto kKeys{rgf::process::ReadAt<windows_profile::InputKeys>(
+        *kController + kOffset)};
     if (!kKeys) {
       return std::unexpected{kKeys.error()};
     }
@@ -177,12 +184,12 @@ std::expected<rgf::render::vulkan::PresentFrame, std::error_code> Module::Frame(
       (present.waitSemaphoreCount != 0 && present.pWaitSemaphores == nullptr)) {
     return std::unexpected{Unsupported()};
   }
-  const auto kFormat{
-      rgf::process::ReadAt<VkFormat>(kBase_ + internal::kSurfaceFormatRva)};
-  const auto kExtent{
-      rgf::process::ReadAt<VkExtent2D>(kBase_ + internal::kSurfaceExtentRva)};
+  const auto kFormat{rgf::process::ReadAt<VkFormat>(
+      kBase_ + windows_profile::kSurfaceFormatRva)};
+  const auto kExtent{rgf::process::ReadAt<VkExtent2D>(
+      kBase_ + windows_profile::kSurfaceExtentRva)};
   const auto kMinimum{rgf::process::ReadAt<std::uint32_t>(
-      kBase_ + internal::kMinimumImagesRva)};
+      kBase_ + windows_profile::kMinimumImagesRva)};
   if (!kFormat) {
     return std::unexpected{kFormat.error()};
   }
