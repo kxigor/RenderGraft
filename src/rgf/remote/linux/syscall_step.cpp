@@ -26,19 +26,9 @@ enum class LoopAction : std::uint8_t {
   Break,
 };
 
-void RecordDeferred(std::vector<DeferredSignal>& deferred, int sig,
-                    const siginfo_t& info) {
-  for (const auto& kExisting : deferred) {
-    if (kExisting.sig == sig) {
-      return;
-    }
-  }
-  deferred.push_back(DeferredSignal{.sig = sig, .info = info});
-}
-
 [[nodiscard]] LoopAction HandleEventStop(pid_t tid, int waitStatus,
                                          std::uintptr_t syscallAddr,
-                                         bool canRetry, StepOutcome& outcome) {
+                                         bool canRetry, StopOutcome& outcome) {
   outcome.atSignalDeliveryStop = false;
   const unsigned kEvent{WaitEvent(waitStatus)};
   const int kStopSignal{WSTOPSIG(waitStatus)};
@@ -67,7 +57,7 @@ void RecordDeferred(std::vector<DeferredSignal>& deferred, int sig,
 
 [[nodiscard]] LoopAction HandleSignalStop(pid_t tid, int waitStatus,
                                           std::uintptr_t syscallAddr,
-                                          bool canRetry, StepOutcome& outcome) {
+                                          bool canRetry, StopOutcome& outcome) {
   outcome.atSignalDeliveryStop = true;
   const int kStopSignal{WSTOPSIG(waitStatus)};
   const auto kInfo{ReadSignalInfo(tid)};
@@ -108,9 +98,9 @@ void RecordDeferred(std::vector<DeferredSignal>& deferred, int sig,
 
 }  // namespace
 
-std::expected<StepOutcome, TraceError> RunSyscallStepLoop(
+std::expected<StopOutcome, TraceError> RunSyscallStepLoop(
     pid_t tid, std::uintptr_t syscallAddr, int savedSig) {
-  StepOutcome outcome;
+  StopOutcome outcome;
   outcome.atSignalDeliveryStop = (savedSig != 0);
 
   for (int attempt{0}; attempt <= kMaxSyscallInterrupts; ++attempt) {

@@ -180,16 +180,6 @@ const void* FindDlopenInLibc() {
   return static_cast<const void*>(dlsym(kLibc.get(), "dlopen"));
 }
 
-const void* FindDlopenInLibdl() {
-  const std::unique_ptr<void, int (*)(void*)> kLibdl{
-      dlopen("libdl.so.2", RTLD_LAZY | RTLD_NOLOAD), dlclose};
-  if (!kLibdl) {
-    return nullptr;
-  }
-
-  return static_cast<const void*>(dlsym(kLibdl.get(), "dlopen"));
-}
-
 }  // namespace rgf::remote
 
 #endif

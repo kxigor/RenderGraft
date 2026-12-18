@@ -1,22 +1,26 @@
 #if defined(__linux__) && defined(__x86_64__)
 
+#include "memory.hpp"
+
 #include <sys/mman.h>
 #include <sys/syscall.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <optional>
-#include <ranges>
 #include <rgf/remote/process.hpp>
+#include <span>
 #include <system_error>
 #include <tuple>
 
 #include "procfs.hpp"
 #include "ptrace.hpp"
 #include "syscall_step.hpp"
+#include "thread_state.hpp"
 
 namespace rgf::remote {
 
@@ -38,40 +42,6 @@ struct SyscallArgs {
   std::uint64_t r9{};
 };
 
-struct SavedSyscallState {
-  user_regs_struct regs{};
-  std::uint64_t mask{};
-  int sig{};
-  std::optional<siginfo_t> siginfo;
-};
-
-[[nodiscard]] std::expected<SavedSyscallState, TraceError> CaptureSyscallState(
-    pid_t tid, int sig) {
-  const auto kOldRegs{internal::ReadRegs(tid)};
-  if (!kOldRegs) {
-    return std::unexpected{kOldRegs.error()};
-  }
-
-  const auto kOldMask{internal::ReadSignalMask(tid)};
-  if (!kOldMask) {
-    return std::unexpected{kOldMask.error()};
-  }
-
-  SavedSyscallState state{.regs = *kOldRegs,
-                          .mask = *kOldMask,
-                          .sig = sig,
-                          .siginfo = std::nullopt};
-  if (sig != 0) {
-    const auto kInfo{internal::ReadSignalInfo(tid)};
-    if (!kInfo) {
-      return std::unexpected{kInfo.error()};
-    }
-    state.siginfo = *kInfo;
-  }
-
-  return state;
-}
-
 [[nodiscard]] user_regs_struct BuildSyscallRegs(const user_regs_struct& oldRegs,
                                                 std::uintptr_t syscallAddr,
                                                 const SyscallArgs& args) {
@@ -88,83 +58,17 @@ struct SavedSyscallState {
   return regs;
 }
 
-void RequeueSignal(pid_t pid, pid_t tid, int sig, const siginfo_t& info) {
-  if (info.si_code < 0 && info.si_code != SI_TKILL) {
-    siginfo_t copy{info};
-    if (syscall(SYS_rt_tgsigqueueinfo, pid, tid, sig, &copy) == 0) {
-      return;
-    }
-  }
-  std::ignore = syscall(SYS_tgkill, pid, tid, sig);
-}
-
-[[nodiscard]] std::optional<TraceError> RestoreSignals(
-    pid_t pid, pid_t tid, const SavedSyscallState& saved,
-    const internal::StepOutcome& outcome, int& sigOut) {
-  if (!outcome.atSignalDeliveryStop) {
-    sigOut = 0;
-    if (saved.sig != 0 && saved.siginfo.has_value()) {
-      RequeueSignal(pid, tid, saved.sig, *saved.siginfo);
-    }
-    for (const auto& kDeferred : outcome.deferred) {
-      RequeueSignal(pid, tid, kDeferred.sig, kDeferred.info);
-    }
-    return std::nullopt;
-  }
-
-  std::optional<TraceError> error;
-  if (saved.sig != 0 && saved.siginfo.has_value()) {
-    sigOut = saved.sig;
-    if (outcome.leftOriginalStop) {
-      if (const auto kStatus{internal::WriteSignalInfo(tid, *saved.siginfo)};
-          !kStatus) {
-        error = kStatus.error();
-      }
-    }
-    for (const auto& kDeferred : outcome.deferred) {
-      RequeueSignal(pid, tid, kDeferred.sig, kDeferred.info);
-    }
-    return error;
-  }
-
-  if (!outcome.deferred.empty()) {
-    sigOut = outcome.deferred.front().sig;
-    if (const auto kStatus{
-            internal::WriteSignalInfo(tid, outcome.deferred.front().info)};
-        !kStatus) {
-      error = kStatus.error();
-    }
-    for (const auto& kDeferred : outcome.deferred | std::views::drop(1)) {
-      RequeueSignal(pid, tid, kDeferred.sig, kDeferred.info);
-    }
-    return error;
-  }
-
-  sigOut = 0;
-  return std::nullopt;
-}
-
 [[nodiscard]] std::expected<std::uintptr_t, TraceError> FinalizeSyscall(
-    pid_t pid, pid_t tid, const SavedSyscallState& saved,
-    const internal::StepOutcome& outcome, int& sigOut) {
-  std::optional<TraceError> restoreError;
-  if (const auto kStatus{internal::WriteRegs(tid, saved.regs)}; !kStatus) {
-    restoreError = kStatus.error();
-  }
-  if (const auto kStatus{internal::WriteSignalMask(tid, saved.mask)};
-      !kStatus && !restoreError) {
-    restoreError = kStatus.error();
-  }
-  if (const auto kSigError{RestoreSignals(pid, tid, saved, outcome, sigOut)};
-      kSigError && !restoreError) {
-    restoreError = *kSigError;
-  }
+    pid_t pid, pid_t tid, const internal::SavedThreadState& saved,
+    const internal::StopOutcome& outcome, int& sigOut) {
+  const auto kRestoreError{
+      internal::RestoreThreadState(pid, tid, saved, outcome, sigOut)};
 
   if (outcome.error) {
     return std::unexpected{*outcome.error};
   }
-  if (restoreError) {
-    return std::unexpected{*restoreError};
+  if (kRestoreError) {
+    return std::unexpected{*kRestoreError};
   }
   if (!outcome.afterRegs.has_value()) {
     return internal::MakeError(TraceOperation::Step, std::errc::interrupted);
@@ -185,7 +89,7 @@ void RequeueSignal(pid_t pid, pid_t tid, int sig, const siginfo_t& info) {
                                std::errc::not_supported);
   }
 
-  const auto kSaved{CaptureSyscallState(tid, sig)};
+  const auto kSaved{internal::CaptureThreadState(tid, sig, false)};
   if (!kSaved) {
     return std::unexpected{kSaved.error()};
   }
@@ -233,6 +137,36 @@ void RequeueSignal(pid_t pid, pid_t tid, int sig, const siginfo_t& info) {
 }
 
 }  // namespace
+
+std::expected<void, TraceError> internal::WriteRemoteMemory(
+    pid_t pid, void* remoteAddr, std::span<const std::byte> data) {
+  std::size_t offset{0};
+  while (offset < data.size()) {
+    const std::size_t kRemaining{data.size() - offset};
+    const iovec kLocal{
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+        .iov_base = const_cast<std::byte*>(data.data() + offset),
+        .iov_len = kRemaining,
+    };
+    const iovec kRemote{
+        .iov_base = static_cast<std::byte*>(remoteAddr) + offset,
+        .iov_len = kRemaining,
+    };
+    const ssize_t kTransferred{
+        process_vm_writev(pid, &kLocal, 1, &kRemote, 1, 0)};
+    if (kTransferred == -1) {
+      if (errno == EINTR) {
+        continue;
+      }
+      return SystemError(TraceOperation::WriteMemory);
+    }
+    if (kTransferred == 0) {
+      return MakeError(TraceOperation::WriteMemory, std::errc::bad_address);
+    }
+    offset += static_cast<std::size_t>(kTransferred);
+  }
+  return {};
+}
 
 std::expected<void*, TraceError> TracedThread::Allocate(std::size_t size) {
   if (size == 0) {
@@ -289,6 +223,51 @@ std::expected<void, TraceError> TracedThread::Deallocate(void* ptr,
     return std::unexpected{kChecked.error()};
   }
   return {};
+}
+
+std::expected<void, TraceError> TracedThread::ReadMemory(
+    const void* remoteAddr, std::span<std::byte> buffer) const {
+  if (tid_ == 0) {
+    return internal::MakeError(TraceOperation::ReadMemory,
+                               std::errc::no_such_process);
+  }
+
+  std::size_t offset{0};
+  while (offset < buffer.size()) {
+    const std::size_t kRemaining{buffer.size() - offset};
+    const iovec kLocal{.iov_base = buffer.data() + offset,
+                       .iov_len = kRemaining};
+    const auto* const kRemoteByte{static_cast<const std::byte*>(remoteAddr) +
+                                  offset};
+    const iovec kRemote{
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+        .iov_base = const_cast<std::byte*>(kRemoteByte),
+        .iov_len = kRemaining,
+    };
+    const ssize_t kTransferred{
+        process_vm_readv(pid_, &kLocal, 1, &kRemote, 1, 0)};
+    if (kTransferred == -1) {
+      if (errno == EINTR) {
+        continue;
+      }
+      return internal::SystemError(TraceOperation::ReadMemory);
+    }
+    if (kTransferred == 0) {
+      return internal::MakeError(TraceOperation::ReadMemory,
+                                 std::errc::bad_address);
+    }
+    offset += static_cast<std::size_t>(kTransferred);
+  }
+  return {};
+}
+
+std::expected<void, TraceError> TracedThread::WriteMemory(
+    void* remoteAddr, std::span<const std::byte> data) const {
+  if (tid_ == 0) {
+    return internal::MakeError(TraceOperation::WriteMemory,
+                               std::errc::no_such_process);
+  }
+  return internal::WriteRemoteMemory(pid_, remoteAddr, data);
 }
 
 }  // namespace rgf::remote

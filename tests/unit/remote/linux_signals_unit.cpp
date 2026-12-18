@@ -19,6 +19,7 @@
 #include <rgf/remote/process.hpp>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -30,6 +31,7 @@ using rgf::remote::TraceOperation;
 
 constexpr std::size_t kPageSize{4096};
 constexpr unsigned kChildAlarmSeconds{5};
+constexpr std::string_view kProbePath{RGF_REMOTE_PROBE_PATH};
 
 std::optional<__ptrace_request> gFailNext;
 int gPtraceCalls{0};
@@ -714,4 +716,74 @@ TEST_F(LinuxSignalsUnit, SigkillDuringAllocateReturnsNoSuchProcess) {
 
   int status{};
   waitpid(kChild.pid, &status, 0);
+}
+
+TEST_F(LinuxSignalsUnit, DlopenPreservesPendingSignalAndCustomMask) {
+  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  ASSERT_GT(kChild.pid, 0);
+
+  gSignalOnAttach = SIGUSR1;
+  gSignalOnAttachVal = 777;
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
+  EXPECT_NE(*kHandle, nullptr);
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 777);
+
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
+}
+
+TEST_F(LinuxSignalsUnit, FailedContinueDuringDlopenPreservesSignalAndMask) {
+  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  ASSERT_GT(kChild.pid, 0);
+
+  gSignalOnAttach = SIGUSR1;
+  gSignalOnAttachVal = 778;
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  gFailNext = PTRACE_CONT;
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_FALSE(kHandle.has_value());
+  EXPECT_EQ(kHandle.error().operation, TraceOperation::Continue);
+  EXPECT_EQ(kHandle.error().code, std::make_error_code(std::errc::io_error));
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 778);
+
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
+}
+
+TEST_F(LinuxSignalsUnit, FailedFpReadDuringDlopenPreservesSignalAndMask) {
+  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  ASSERT_GT(kChild.pid, 0);
+
+  gSignalOnAttach = SIGUSR1;
+  gSignalOnAttachVal = 779;
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  gFailNext = PTRACE_GETREGSET;
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_FALSE(kHandle.has_value());
+  EXPECT_EQ(kHandle.error().operation, TraceOperation::ReadFpRegisters);
+  EXPECT_EQ(kHandle.error().code, std::make_error_code(std::errc::io_error));
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 779);
+
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }

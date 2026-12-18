@@ -6,10 +6,12 @@
 #include <sys/user.h>
 
 #include <csignal>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <rgf/remote/process.hpp>
 #include <system_error>
+#include <vector>
 
 namespace rgf::remote::internal {
 
@@ -23,6 +25,15 @@ namespace rgf::remote::internal {
 [[nodiscard]] std::expected<user_regs_struct, TraceError> ReadRegs(pid_t tid);
 [[nodiscard]] std::expected<void, TraceError> WriteRegs(
     pid_t tid, const user_regs_struct& regs);
+
+struct FpState {
+  std::uintptr_t regset{};
+  std::vector<std::byte> data;
+};
+
+[[nodiscard]] std::expected<FpState, TraceError> ReadFpState(pid_t tid);
+[[nodiscard]] std::expected<void, TraceError> WriteFpState(
+    pid_t tid, const FpState& state);
 
 [[nodiscard]] std::expected<std::uint64_t, TraceError> ReadSignalMask(
     pid_t tid);

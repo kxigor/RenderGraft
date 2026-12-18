@@ -12,8 +12,10 @@ selected by CMake.
 | `win/process.cpp` | Reserved for the Windows process implementation. |
 | `win/remote.cpp` | Existing Windows implementation, moved without logic changes. |
 | `linux/process.cpp` | `TracedThread` lifetime, attach, detach, single stepping, and register access. |
-| `linux/ptrace.cpp` | Shared helpers for wait status, registers, signal masks, and signal information. |
-| `linux/memory.cpp` | `Allocate` and `Deallocate`, including saving and restoring thread state. |
+| `linux/ptrace.cpp` | Shared helpers for wait status, registers, FP/XSTATE regsets, signal masks, and signal information. |
+| `linux/thread_state.cpp` | Shared thread state capture and signal/register restoration across injected syscalls and calls. |
+| `linux/memory.cpp` | `Allocate`, `Deallocate`, `ReadMemory`, and `WriteMemory`. |
+| `linux/dlopen.cpp` | Remote `dlopen` invocation in a traced thread. |
 | `linux/syscall_step.cpp` | Stop classification and deferred signals during a system call. |
 | `linux/procfs.cpp` | PID lookup by thread ID and libc mappings from `/proc`. |
 | `linux/symbols.cpp` | Local `dlopen` lookup and syscall instruction discovery with LLVM. |

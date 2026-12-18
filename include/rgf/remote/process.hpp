@@ -2,6 +2,7 @@
 
 #if defined(__linux__) && defined(__x86_64__)
 
+#include <dlfcn.h>
 #include <sys/types.h>
 #include <sys/user.h>
 
@@ -9,6 +10,8 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <span>
+#include <string_view>
 #include <system_error>
 
 namespace rgf::remote {
@@ -16,7 +19,6 @@ namespace rgf::remote {
 [[nodiscard]] const void* FindSyscall(void* lib);
 [[nodiscard]] const void* FindSyscallInLibc();
 [[nodiscard]] const void* FindDlopenInLibc();
-[[nodiscard]] const void* FindDlopenInLibdl();
 [[nodiscard]] const void* FindLibcBaseAddr(pid_t pid);
 [[nodiscard]] std::optional<pid_t> FindPidByTid(pid_t tid);
 
@@ -27,13 +29,20 @@ enum class TraceOperation : std::uint8_t {
   Detach,
   ReadRegisters,
   WriteRegisters,
+  ReadFpRegisters,
+  WriteFpRegisters,
+  ReadMemory,
+  WriteMemory,
   Step,
+  Continue,
   GetSignalInfo,
   SetSignalInfo,
   GetSignalMask,
   SetSignalMask,
   FindSyscall,
   Syscall,
+  FindDlopen,
+  Dlopen,
 };
 
 struct TraceError {
@@ -61,6 +70,14 @@ class TracedThread final {
   [[nodiscard]] std::expected<void*, TraceError> Allocate(std::size_t size);
   [[nodiscard]] std::expected<void, TraceError> Deallocate(void* ptr,
                                                            std::size_t size);
+
+  [[nodiscard]] std::expected<void, TraceError> ReadMemory(
+      const void* remoteAddr, std::span<std::byte> buffer) const;
+  [[nodiscard]] std::expected<void, TraceError> WriteMemory(
+      void* remoteAddr, std::span<const std::byte> data) const;
+
+  [[nodiscard]] std::expected<void*, TraceError> Dlopen(std::string_view path,
+                                                        int flags = RTLD_NOW);
 
   [[nodiscard]] std::expected<void, TraceError> Step();
 

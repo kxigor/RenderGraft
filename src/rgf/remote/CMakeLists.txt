@@ -11,6 +11,7 @@ elseif(LINUX)
   enable_language(C)
   find_package(LLVM CONFIG REQUIRED)
   target_sources(rgf_remote PRIVATE
+    linux/dlopen.cpp
     linux/memory.cpp
     linux/process.cpp
     linux/procfs.cpp
@@ -18,6 +19,7 @@ elseif(LINUX)
     linux/remote.cpp
     linux/symbols.cpp
     linux/syscall_step.cpp
+    linux/thread_state.cpp
   )
   target_include_directories(rgf_remote SYSTEM PRIVATE ${LLVM_INCLUDE_DIRS})
   if(LLVM_LINK_LLVM_DYLIB)

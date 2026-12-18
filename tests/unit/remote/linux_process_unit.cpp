@@ -13,12 +13,16 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <ios>
+#include <rgf/remote/error.hpp>
 #include <rgf/remote/process.hpp>
+#include <span>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -35,10 +39,24 @@ using rgf::remote::TraceOperation;
 
 constexpr std::size_t kPageSize{4096};
 constexpr unsigned kChildAlarmSeconds{5};
+constexpr std::string_view kProbePath{RGF_REMOTE_PROBE_PATH};
 
 volatile sig_atomic_t gFinished{0};
+volatile sig_atomic_t gSegvCount{0};
 
 void StopHandler(int /*sig*/) { gFinished = 1; }
+void CustomSegvHandler(int /*sig*/) { gSegvCount = gSegvCount + 1; }
+
+bool MapsContain(pid_t pid, std::string_view needle) {
+  std::ifstream maps{"/proc/" + std::to_string(pid) + "/maps"};
+  std::string line;
+  while (std::getline(maps, line)) {
+    if (line.find(needle) != std::string::npos) {
+      return true;
+    }
+  }
+  return false;
+}
 
 bool HasMapping(pid_t pid, void* addr, std::size_t size,
                 std::string* permissionsOut = nullptr) {
@@ -292,7 +310,8 @@ TEST(LinuxProcessUnit, AllocateAndDeallocateAcrossDifferentAslrLibcBase) {
   for (int i{0}; i < 100; ++i) {
     std::ifstream comm{"/proc/" + std::to_string(kChild) + "/comm"};
     std::string name;
-    if (std::getline(comm, name) && name == "sleep") {
+    if (std::getline(comm, name) && name == "sleep" &&
+        FindLibcBaseAddr(kChild) != nullptr) {
       execReady = true;
       break;
     }
@@ -525,6 +544,368 @@ TEST(LinuxProcessUnit, AllocateAndDeallocatePreserveCustomSignalMask) {
   ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
   int status{};
   ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
+  EXPECT_TRUE(WIFEXITED(status));
+  EXPECT_EQ(WEXITSTATUS(status), 0);
+}
+
+TEST(LinuxProcessUnit, ReadAndWriteMemoryHandleValidEmptyAndInvalidCases) {
+  const ChildPipe kChild{SpawnSpinChild()};
+  ASSERT_GT(kChild.pid, 0);
+
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kPtr{thread->Allocate(kPageSize)};
+  ASSERT_TRUE(kPtr.has_value()) << kPtr.error().code.message();
+
+  // Empty spans succeed without touching remote memory.
+  EXPECT_TRUE(thread->WriteMemory(*kPtr, {}).has_value());
+  EXPECT_TRUE(thread->ReadMemory(*kPtr, {}).has_value());
+
+  std::array<char, 24> payload{"rgf-read-write-mem-ok!"};
+  std::array<char, payload.size()> readBack{};
+  ASSERT_TRUE(thread->WriteMemory(*kPtr, std::as_bytes(std::span{payload}))
+                  .has_value());
+  ASSERT_TRUE(
+      thread->ReadMemory(*kPtr, std::as_writable_bytes(std::span{readBack}))
+          .has_value());
+  EXPECT_EQ(readBack, payload);
+
+  const auto kBadWrite{
+      thread->WriteMemory(nullptr, std::as_bytes(std::span{payload}))};
+  ASSERT_FALSE(kBadWrite.has_value());
+  EXPECT_EQ(kBadWrite.error().operation, TraceOperation::WriteMemory);
+  EXPECT_EQ(kBadWrite.error().code,
+            std::make_error_code(std::errc::bad_address));
+
+  const auto kBadRead{
+      thread->ReadMemory(nullptr, std::as_writable_bytes(std::span{readBack}))};
+  ASSERT_FALSE(kBadRead.has_value());
+  EXPECT_EQ(kBadRead.error().operation, TraceOperation::ReadMemory);
+  EXPECT_EQ(kBadRead.error().code,
+            std::make_error_code(std::errc::bad_address));
+
+  ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kDetachedWrite{
+      thread->WriteMemory(*kPtr, std::as_bytes(std::span{payload}))};
+  ASSERT_FALSE(kDetachedWrite.has_value());
+  EXPECT_EQ(kDetachedWrite.error().operation, TraceOperation::WriteMemory);
+  EXPECT_EQ(kDetachedWrite.error().code,
+            std::make_error_code(std::errc::no_such_process));
+
+  const auto kDetachedRead{
+      thread->ReadMemory(*kPtr, std::as_writable_bytes(std::span{readBack}))};
+  ASSERT_FALSE(kDetachedRead.has_value());
+  EXPECT_EQ(kDetachedRead.error().operation, TraceOperation::ReadMemory);
+  EXPECT_EQ(kDetachedRead.error().code,
+            std::make_error_code(std::errc::no_such_process));
+
+  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
+  int status{};
+  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
+  EXPECT_TRUE(WIFEXITED(status));
+  EXPECT_EQ(WEXITSTATUS(status), 0);
+}
+
+TEST(LinuxProcessUnit, DlopenLoadsSharedLibraryAndRunsConstructor) {
+  std::array<int, 2> readyPipe{};
+  std::array<int, 2> probePipe{};
+  ASSERT_EQ(pipe(readyPipe.data()), 0);
+  ASSERT_EQ(pipe(probePipe.data()), 0);
+
+  const pid_t kChild{fork()};
+  ASSERT_GE(kChild, 0);
+  if (kChild == 0) {
+    close(readyPipe[0]);
+    close(probePipe[0]);
+    const std::string kFdStr{std::to_string(probePipe[1])};
+    if (setenv("RGF_PROBE_FD", kFdStr.c_str(), 1) != 0) {
+      _exit(30);
+    }
+    RunSpinChild(readyPipe[1], /*blockWinch=*/false);
+  }
+  close(readyPipe[1]);
+  close(probePipe[1]);
+
+  char ready{};
+  ASSERT_EQ(read(readyPipe[0], &ready, sizeof(ready)),
+            static_cast<ssize_t>(sizeof(ready)));
+  close(readyPipe[0]);
+
+  ASSERT_FALSE(MapsContain(kChild, "remote_linux_probe"));
+
+  auto thread{TracedThread::Attach(kChild, kChild)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kRegsBefore{thread->ReadRegisters()};
+  ASSERT_TRUE(kRegsBefore.has_value());
+
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
+  EXPECT_NE(*kHandle, nullptr);
+
+  const auto kRegsAfter{thread->ReadRegisters()};
+  ASSERT_TRUE(kRegsAfter.has_value());
+  EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfter));
+  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+
+  std::array<char, 2> marker{};
+  ASSERT_EQ(read(probePipe[0], marker.data(), marker.size()),
+            static_cast<ssize_t>(marker.size()));
+  close(probePipe[0]);
+  EXPECT_EQ(marker[0], 'o');
+  EXPECT_EQ(marker[1], 'k');
+
+  ASSERT_TRUE(thread->Detach().has_value());
+  ASSERT_EQ(kill(kChild, SIGUSR2), 0);
+  int status{};
+  ASSERT_EQ(waitpid(kChild, &status, 0), kChild);
+  EXPECT_TRUE(WIFEXITED(status));
+  EXPECT_EQ(WEXITSTATUS(status), 0);
+}
+
+TEST(LinuxProcessUnit, DlopenAcrossDifferentAslrLibcBase) {
+  const pid_t kChild{fork()};
+  ASSERT_GE(kChild, 0);
+  if (kChild == 0) {
+    prctl(PR_SET_PDEATHSIG, SIGKILL);
+    execl("/usr/bin/sleep", "sleep", "5", nullptr);
+    _exit(127);
+  }
+
+  bool execReady{false};
+  for (int i{0}; i < 100; ++i) {
+    std::ifstream comm{"/proc/" + std::to_string(kChild) + "/comm"};
+    std::string name;
+    if (std::getline(comm, name) && name == "sleep" &&
+        FindLibcBaseAddr(kChild) != nullptr) {
+      execReady = true;
+      break;
+    }
+    usleep(10000);
+  }
+  ASSERT_TRUE(execReady);
+  ASSERT_FALSE(MapsContain(kChild, "remote_linux_probe"));
+
+  auto thread{TracedThread::Attach(kChild, kChild)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kRegsBefore{thread->ReadRegisters()};
+  ASSERT_TRUE(kRegsBefore.has_value());
+
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
+  EXPECT_NE(*kHandle, nullptr);
+  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+
+  const auto kRegsAfter{thread->ReadRegisters()};
+  ASSERT_TRUE(kRegsAfter.has_value());
+  EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfter));
+
+  ASSERT_TRUE(thread->Detach().has_value());
+  kill(kChild, SIGTERM);
+  int status{};
+  ASSERT_EQ(waitpid(kChild, &status, 0), kChild);
+}
+
+TEST(LinuxProcessUnit, DlopenRejectsInvalidArgumentsAndMissingLibrary) {
+  const ChildPipe kChild{SpawnSpinChild()};
+  ASSERT_GT(kChild.pid, 0);
+
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kRegsBefore{thread->ReadRegisters()};
+  ASSERT_TRUE(kRegsBefore.has_value());
+
+  const auto kEmpty{thread->Dlopen("")};
+  ASSERT_FALSE(kEmpty.has_value());
+  EXPECT_EQ(kEmpty.error().operation, TraceOperation::Dlopen);
+  EXPECT_EQ(kEmpty.error().code,
+            std::make_error_code(std::errc::invalid_argument));
+
+  const std::string_view kEmbeddedNul{"/tmp/bad\0.so", 12};
+  const auto kNulResult{thread->Dlopen(kEmbeddedNul)};
+  ASSERT_FALSE(kNulResult.has_value());
+  EXPECT_EQ(kNulResult.error().operation, TraceOperation::Dlopen);
+  EXPECT_EQ(kNulResult.error().code,
+            std::make_error_code(std::errc::invalid_argument));
+
+  const auto kMissing{thread->Dlopen("/rgf-no-such-library-9f3c1d.so")};
+  ASSERT_FALSE(kMissing.has_value());
+  EXPECT_EQ(kMissing.error().operation, TraceOperation::Dlopen);
+  EXPECT_EQ(kMissing.error().code, rgf::remote::make_error_code(
+                                       rgf::remote::Error::LoadLibraryFailed));
+
+  const auto kRegsAfter{thread->ReadRegisters()};
+  ASSERT_TRUE(kRegsAfter.has_value());
+  EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfter));
+
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kDetached{thread->Dlopen(kProbePath)};
+  ASSERT_FALSE(kDetached.has_value());
+  EXPECT_EQ(kDetached.error().operation, TraceOperation::Dlopen);
+  EXPECT_EQ(kDetached.error().code,
+            std::make_error_code(std::errc::no_such_process));
+
+  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
+  int status{};
+  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
+  EXPECT_TRUE(WIFEXITED(status));
+  EXPECT_EQ(WEXITSTATUS(status), 0);
+}
+
+TEST(LinuxProcessUnit, DlopenPreservesSimdRegistersAndCustomSigsegvHandler) {
+  std::array<int, 2> readyPipe{};
+  ASSERT_EQ(pipe(readyPipe.data()), 0);
+
+  const pid_t kChild{fork()};
+  ASSERT_GE(kChild, 0);
+  if (kChild == 0) {
+    close(readyPipe[0]);
+    if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0) {
+      _exit(40);
+    }
+    alarm(kChildAlarmSeconds);
+
+    struct sigaction stopAction{};
+    stopAction.sa_handler = StopHandler;
+    sigemptyset(&stopAction.sa_mask);
+    if (sigaction(SIGUSR2, &stopAction, nullptr) != 0) {
+      _exit(41);
+    }
+
+    struct sigaction segvAction{};
+    segvAction.sa_handler = CustomSegvHandler;
+    sigemptyset(&segvAction.sa_mask);
+    if (sigaction(SIGSEGV, &segvAction, nullptr) != 0) {
+      _exit(42);
+    }
+
+    const std::array<std::uint64_t, 2> kExpected{0x1122334455667788ULL,
+                                                 0x99AABBCCDDEEFF00ULL};
+    std::array<std::uint64_t, 2> observed{};
+
+    const char kReady{1};
+    if (write(readyPipe[1], &kReady, sizeof(kReady)) != sizeof(kReady)) {
+      _exit(43);
+    }
+    close(readyPipe[1]);
+
+    // Hold a known bit pattern in xmm0 across the spin loop; the probe
+    // library constructor explicitly clobbers xmm0/xmm1.
+    asm volatile(
+        "movdqu %[expected], %%xmm0\n\t"
+        "1:\n\t"
+        "cmpl $0, %[finished]\n\t"
+        "je 1b\n\t"
+        "movdqu %%xmm0, %[observed]\n\t"
+        : [observed] "=m"(observed)
+        : [expected] "m"(kExpected), [finished] "m"(gFinished)
+        : "xmm0", "cc");
+
+    if (observed != kExpected) {
+      _exit(44);
+    }
+    struct sigaction currentSegv{};
+    if (sigaction(SIGSEGV, nullptr, &currentSegv) != 0 ||
+        currentSegv.sa_handler != CustomSegvHandler || gSegvCount != 0) {
+      _exit(45);
+    }
+    _exit(0);
+  }
+  close(readyPipe[1]);
+
+  char ready{};
+  ASSERT_EQ(read(readyPipe[0], &ready, sizeof(ready)),
+            static_cast<ssize_t>(sizeof(ready)));
+  close(readyPipe[0]);
+
+  // Give the child a moment to enter the inline-asm spin loop after write().
+  usleep(10000);
+
+  auto thread{TracedThread::Attach(kChild, kChild)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
+  EXPECT_NE(*kHandle, nullptr);
+  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+
+  ASSERT_TRUE(thread->Detach().has_value());
+  ASSERT_EQ(kill(kChild, SIGUSR2), 0);
+
+  int status{};
+  ASSERT_EQ(waitpid(kChild, &status, 0), kChild);
+  EXPECT_TRUE(WIFEXITED(status));
+  EXPECT_EQ(WEXITSTATUS(status), 0);
+}
+
+TEST(LinuxProcessUnit, DlopenPreservesNanosleepRestartAndCustomSignalMask) {
+  std::array<int, 2> fds{};
+  ASSERT_EQ(pipe(fds.data()), 0);
+
+  const pid_t kChild{fork()};
+  ASSERT_GE(kChild, 0);
+  if (kChild == 0) {
+    close(fds[0]);
+    prctl(PR_SET_PDEATHSIG, SIGKILL);
+    alarm(kChildAlarmSeconds);
+
+    sigset_t mask{};
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGWINCH);
+    if (sigprocmask(SIG_SETMASK, &mask, nullptr) != 0) {
+      _exit(50);
+    }
+
+    const char kReady{1};
+    if (write(fds[1], &kReady, sizeof(kReady)) != sizeof(kReady)) {
+      _exit(51);
+    }
+    constexpr timespec kDuration{.tv_sec = 0, .tv_nsec = 150'000'000};
+    const int kRc{nanosleep(&kDuration, nullptr)};
+    const std::array<int, 2> kResult{kRc, errno};
+    if (write(fds[1], kResult.data(), sizeof(kResult)) != sizeof(kResult)) {
+      _exit(52);
+    }
+
+    sigset_t current{};
+    if (sigprocmask(SIG_SETMASK, nullptr, &current) != 0 ||
+        sigismember(&current, SIGWINCH) != 1 ||
+        sigismember(&current, SIGUSR1) != 0) {
+      _exit(53);
+    }
+    _exit(0);
+  }
+  close(fds[1]);
+
+  char ready{};
+  ASSERT_EQ(read(fds[0], &ready, sizeof(ready)),
+            static_cast<ssize_t>(sizeof(ready)));
+  ASSERT_TRUE(WaitUntilInSyscall(kChild, SYS_clock_nanosleep, SYS_nanosleep));
+
+  auto thread{TracedThread::Attach(kChild, kChild)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  const auto kHandle{thread->Dlopen(kProbePath)};
+  ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
+  EXPECT_NE(*kHandle, nullptr);
+  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  std::array<int, 2> result{};
+  ASSERT_EQ(read(fds[0], result.data(), sizeof(result)),
+            static_cast<ssize_t>(sizeof(result)));
+  close(fds[0]);
+  EXPECT_EQ(result[0], 0);
+
+  int status{};
+  ASSERT_EQ(waitpid(kChild, &status, 0), kChild);
   EXPECT_TRUE(WIFEXITED(status));
   EXPECT_EQ(WEXITSTATUS(status), 0);
 }
