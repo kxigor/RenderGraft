@@ -1,5 +1,7 @@
 #pragma once
 
+#ifdef _WIN32
+
 #include <windows.h>
 
 #include <expected>
@@ -20,3 +22,25 @@ inline constexpr DWORD kDefaultTimeoutMs{10000};
     HANDLE proc, PCWSTR dllPath, DWORD timeoutMs = kDefaultTimeoutMs);
 
 }  // namespace rgf::remote
+
+#elif defined(__linux__) && defined(__x86_64__)
+
+#include <sys/types.h>
+
+#include <expected>
+#include <filesystem>
+#include <rgf/remote/process.hpp>
+#include <string_view>
+#include <system_error>
+
+namespace rgf::remote {
+
+[[nodiscard]] std::expected<pid_t, std::error_code> FindProcessByImageName(
+    std::string_view imageName);
+
+[[nodiscard]] std::expected<void*, TraceError> InjectLibrary(
+    pid_t pid, const std::filesystem::path& libraryPath);
+
+}  // namespace rgf::remote
+
+#endif

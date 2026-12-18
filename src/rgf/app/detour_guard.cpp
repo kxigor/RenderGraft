@@ -1,15 +1,15 @@
-#include <windows.h>
-
 #include <atomic>
+#include <chrono>
 #include <rgf/app/detour_guard.hpp>
+#include <thread>
 
 namespace rgf::app {
 
 namespace {
 
-constexpr DWORD kDrainPollMilliseconds{10};
+constexpr std::chrono::milliseconds kDrainPoll{10};
 constexpr int kDrainTicks{200};
-constexpr DWORD kSettleMilliseconds{100};
+constexpr std::chrono::milliseconds kSettle{100};
 
 [[nodiscard]] std::atomic<int>& DetourDepth() noexcept {
   static std::atomic<int> depth{0};
@@ -27,12 +27,10 @@ void WaitForDetours() noexcept {
     if (DetourDepth().load() == 0) {
       break;
     }
-    Sleep(
-        /*dwMilliseconds = */ kDrainPollMilliseconds);
+    std::this_thread::sleep_for(kDrainPoll);
   }
 
-  Sleep(
-      /*dwMilliseconds = */ kSettleMilliseconds);
+  std::this_thread::sleep_for(kSettle);
 }
 
 }  // namespace rgf::app

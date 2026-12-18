@@ -12,6 +12,7 @@
 #include <fstream>
 #include <rgf/remote/error.hpp>
 #include <rgf/remote/process.hpp>
+#include <rgf/remote/remote.hpp>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -344,4 +345,30 @@ TEST(LinuxDlopenUnit, DlopenPreservesNanosleepRestartAndCustomSignalMask) {
   EXPECT_EQ(result[0], 0);
 
   child.WaitForCleanExit();
+}
+
+TEST(LinuxDlopenUnit, HighLevelInjectLibraryAndProcessLookup) {
+  const auto kEmpty{rgf::remote::FindProcessByImageName("")};
+  ASSERT_FALSE(kEmpty.has_value());
+  EXPECT_EQ(kEmpty.error(), std::make_error_code(std::errc::invalid_argument));
+
+  const auto kMissing{
+      rgf::remote::FindProcessByImageName("rgf-no-such-proc-9f3c1d")};
+  ASSERT_FALSE(kMissing.has_value());
+  EXPECT_EQ(kMissing.error(), std::make_error_code(std::errc::no_such_process));
+
+  ChildPipe child{SpawnSleepChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
+  ASSERT_FALSE(MapsContain(child.Pid(), "remote_linux_probe"));
+
+  const auto kFound{rgf::remote::FindProcessByImageName("sleep")};
+  ASSERT_TRUE(kFound.has_value()) << kFound.error().message();
+  EXPECT_GT(*kFound, 0);
+
+  const auto kHandle{rgf::remote::InjectLibrary(child.Pid(), kProbePath)};
+  ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
+  EXPECT_NE(*kHandle, nullptr);
+  EXPECT_TRUE(MapsContain(child.Pid(), "remote_linux_probe"));
+
+  child.TerminateAndWait();
 }

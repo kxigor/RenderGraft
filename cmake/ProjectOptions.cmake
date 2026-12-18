@@ -29,7 +29,10 @@ set(GCC_BASE_COMPILE
 # Position-independent code only makes sense on ELF targets. On Windows PIC is
 # implicit for DLLs and -fPIE actively conflicts with shared-library codegen.
 if(NOT WIN32)
-  list(APPEND GCC_BASE_COMPILE -fPIE)
+  list(APPEND GCC_BASE_COMPILE
+    $<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-fPIE>
+    $<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>>:-fPIC>
+  )
 endif()
 
 # Aggressive flags: maximal strictness for Debug/CI builds.
@@ -77,9 +80,9 @@ if(WIN32)
     list(APPEND GCC_BASE_LINK -Wl,--high-entropy-va)
   endif()
 else()
-  # ELF hardening: PIE + full RELRO (lazy binding disabled).
+  # ELF hardening: PIE for executables + full RELRO (lazy binding disabled).
   set(GCC_BASE_LINK
-    -pie
+    $<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-pie>
     -Wl,-z,relro
     -Wl,-z,now
   )
