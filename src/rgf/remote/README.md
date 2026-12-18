@@ -11,7 +11,12 @@ selected by CMake.
 | `include/rgf/remote/error.hpp` | Shared error declarations. |
 | `win/process.cpp` | Reserved for the Windows process implementation. |
 | `win/remote.cpp` | Existing Windows implementation, moved without logic changes. |
-| `linux/process.cpp` | Linux `ptrace`-based thread tracing, syscall injection (`Allocate`/`Deallocate`), and `libc`/`/proc` lookup helpers. |
+| `linux/process.cpp` | `TracedThread` lifetime, attach, detach, single stepping, and register access. |
+| `linux/ptrace.cpp` | Shared helpers for wait status, registers, signal masks, and signal information. |
+| `linux/memory.cpp` | `Allocate` and `Deallocate`, including saving and restoring thread state. |
+| `linux/syscall_step.cpp` | Stop classification and deferred signals during a system call. |
+| `linux/procfs.cpp` | PID lookup by thread ID and libc mappings from `/proc`. |
+| `linux/symbols.cpp` | Local `dlopen` lookup and syscall instruction discovery with LLVM. |
 | `linux/remote.cpp` | Reserved for the Linux high-level library injection operations. |
 
 The current public `remote.hpp` and injector runner still expose Windows
