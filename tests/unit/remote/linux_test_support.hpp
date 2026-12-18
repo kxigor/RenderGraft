@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <array>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -16,7 +17,7 @@
 #include <rgf/remote/process.hpp>
 #include <sstream>
 #include <string>
-#include <string_view>
+#include <utility>
 
 namespace rgf::remote::test {
 
@@ -27,27 +28,99 @@ inline volatile sig_atomic_t gSpinFinished{0};
 
 inline void SpinStopHandler(int /*sig*/) { gSpinFinished = 1; }
 
-struct ChildPipe {
-  pid_t pid{};
-  int readFd{-1};
+class ChildPipe final {
+ public:
+  ChildPipe() = default;
+  explicit ChildPipe(pid_t pid, int readFd = -1) noexcept
+      : pid_{pid}, readFd_{readFd} {}
 
-  ~ChildPipe() {
-    if (readFd >= 0) {
-      close(readFd);
+  ChildPipe(const ChildPipe&) = delete;
+  ChildPipe& operator=(const ChildPipe&) = delete;
+
+  ChildPipe(ChildPipe&& other) noexcept
+      : pid_{std::exchange(other.pid_, 0)},
+        readFd_{std::exchange(other.readFd_, -1)} {}
+
+  ChildPipe& operator=(ChildPipe&& other) noexcept {
+    if (this != &other) {
+      Reset();
+      pid_ = std::exchange(other.pid_, 0);
+      readFd_ = std::exchange(other.readFd_, -1);
+    }
+    return *this;
+  }
+
+  ~ChildPipe() { Reset(); }
+
+  [[nodiscard]] pid_t Pid() const noexcept { return pid_; }
+  [[nodiscard]] int ReadFd() const noexcept { return readFd_; }
+  [[nodiscard]] explicit operator bool() const noexcept { return pid_ > 0; }
+
+  void StopAndExpectCleanExit() {
+    ASSERT_GT(pid_, 0);
+    ASSERT_EQ(kill(pid_, SIGUSR2), 0);
+    WaitForCleanExit();
+  }
+
+  void WaitForCleanExit() {
+    ASSERT_GT(pid_, 0);
+    int status{};
+    ASSERT_EQ(WaitPid(pid_, &status), pid_);
+    pid_ = 0;
+    EXPECT_TRUE(WIFEXITED(status));
+    EXPECT_EQ(WEXITSTATUS(status), 0);
+  }
+
+  void WaitForAnyExit() {
+    ASSERT_GT(pid_, 0);
+    int status{};
+    ASSERT_EQ(WaitPid(pid_, &status), pid_);
+    pid_ = 0;
+  }
+
+  void TerminateAndWait() {
+    ASSERT_GT(pid_, 0);
+    kill(pid_, SIGTERM);
+    WaitForAnyExit();
+  }
+
+  void KillAndWait() {
+    ASSERT_GT(pid_, 0);
+    kill(pid_, SIGKILL);
+    WaitForAnyExit();
+  }
+
+  void ReapIfAlive() noexcept {
+    if (pid_ > 0) {
+      WaitPid(pid_, nullptr);
+      pid_ = 0;
     }
   }
+
+ private:
+  static pid_t WaitPid(pid_t pid, int* status) noexcept {
+    pid_t result{};
+    do {
+      result = waitpid(pid, status, 0);
+    } while (result == -1 && errno == EINTR);
+    return result;
+  }
+
+  void Reset() noexcept {
+    if (readFd_ >= 0) {
+      close(readFd_);
+      readFd_ = -1;
+    }
+    if (pid_ > 0) {
+      kill(pid_, SIGKILL);
+      WaitPid(pid_, nullptr);
+      pid_ = 0;
+    }
+  }
+
+  pid_t pid_{};
+  int readFd_{-1};
 };
-
-inline bool MapsContain(pid_t pid, std::string_view needle) {
-  std::ifstream maps{"/proc/" + std::to_string(pid) + "/maps"};
-  std::string line;
-  while (std::getline(maps, line)) {
-    if (line.find(needle) != std::string::npos) {
-      return true;
-    }
-  }
-  return false;
-}
 
 inline bool HasMapping(pid_t pid, void* addr, std::size_t size,
                        std::string* permissionsOut = nullptr) {
@@ -148,20 +221,18 @@ inline ChildPipe SpawnSpinChild(bool blockWinch = false) {
   }
   close(fds[1]);
 
+  ChildPipe child{kChild, fds[0]};
   char ready{};
-  if (read(fds[0], &ready, sizeof(ready)) != sizeof(ready)) {
-    close(fds[0]);
-    kill(kChild, SIGKILL);
-    waitpid(kChild, nullptr, 0);
+  if (read(child.ReadFd(), &ready, sizeof(ready)) != sizeof(ready)) {
     return {};
   }
-  return ChildPipe{.pid = kChild, .readFd = fds[0]};
+  return child;
 }
 
-inline pid_t SpawnSleepChild() {
+inline ChildPipe SpawnSleepChild() {
   const pid_t kChild{fork()};
   if (kChild < 0) {
-    return -1;
+    return {};
   }
   if (kChild == 0) {
     prctl(PR_SET_PDEATHSIG, SIGKILL);
@@ -169,33 +240,18 @@ inline pid_t SpawnSleepChild() {
     _exit(127);
   }
 
+  ChildPipe child{kChild};
   for (int i{0}; i < 100; ++i) {
     std::ifstream comm{"/proc/" + std::to_string(kChild) + "/comm"};
     std::string name;
     if (std::getline(comm, name) && name == "sleep" &&
         FindLibcBaseAddr(kChild) != nullptr) {
-      return kChild;
+      return child;
     }
     usleep(10000);
   }
 
-  kill(kChild, SIGKILL);
-  waitpid(kChild, nullptr, 0);
-  return -1;
-}
-
-inline void StopSpinChild(pid_t pid) {
-  ASSERT_EQ(kill(pid, SIGUSR2), 0);
-  int status{};
-  ASSERT_EQ(waitpid(pid, &status, 0), pid);
-  EXPECT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
-}
-
-inline void TerminateAndWait(pid_t pid) {
-  kill(pid, SIGTERM);
-  int status{};
-  ASSERT_EQ(waitpid(pid, &status, 0), pid);
+  return {};
 }
 
 }  // namespace rgf::remote::test

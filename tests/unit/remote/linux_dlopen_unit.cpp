@@ -2,7 +2,6 @@
 #include <signal.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -10,6 +9,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <rgf/remote/error.hpp>
 #include <rgf/remote/process.hpp>
 #include <string>
@@ -25,14 +25,11 @@ using rgf::remote::TraceOperation;
 using rgf::remote::test::ChildPipe;
 using rgf::remote::test::gSpinFinished;
 using rgf::remote::test::kChildAlarmSeconds;
-using rgf::remote::test::MapsContain;
 using rgf::remote::test::RegsEqual;
 using rgf::remote::test::RunSpinChild;
 using rgf::remote::test::SpawnSleepChild;
 using rgf::remote::test::SpawnSpinChild;
 using rgf::remote::test::SpinStopHandler;
-using rgf::remote::test::StopSpinChild;
-using rgf::remote::test::TerminateAndWait;
 using rgf::remote::test::WaitUntilInSyscall;
 
 constexpr std::string_view kProbePath{RGF_REMOTE_PROBE_PATH};
@@ -41,17 +38,38 @@ volatile sig_atomic_t gSegvCount{0};
 
 void CustomSegvHandler(int /*sig*/) { gSegvCount = gSegvCount + 1; }
 
+bool MapsContain(pid_t pid, std::string_view needle) {
+  std::ifstream maps{"/proc/" + std::to_string(pid) + "/maps"};
+  std::string line;
+  while (std::getline(maps, line)) {
+    if (line.find(needle) != std::string::npos) {
+      return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 TEST(LinuxDlopenUnit, DlopenLoadsSharedLibraryAndRunsConstructor) {
   std::array<int, 2> readyPipe{};
   std::array<int, 2> probePipe{};
   ASSERT_EQ(pipe(readyPipe.data()), 0);
-  ASSERT_EQ(pipe(probePipe.data()), 0);
+  if (pipe(probePipe.data()) != 0) {
+    close(readyPipe[0]);
+    close(readyPipe[1]);
+    FAIL() << "pipe(probePipe) failed";
+  }
 
-  const pid_t kChild{fork()};
-  ASSERT_GE(kChild, 0);
-  if (kChild == 0) {
+  const pid_t kPid{fork()};
+  if (kPid < 0) {
+    close(readyPipe[0]);
+    close(readyPipe[1]);
+    close(probePipe[0]);
+    close(probePipe[1]);
+  }
+  ASSERT_GE(kPid, 0);
+  if (kPid == 0) {
     close(readyPipe[0]);
     close(probePipe[0]);
     const std::string kFdStr{std::to_string(probePipe[1])};
@@ -62,15 +80,16 @@ TEST(LinuxDlopenUnit, DlopenLoadsSharedLibraryAndRunsConstructor) {
   }
   close(readyPipe[1]);
   close(probePipe[1]);
+  ChildPipe child{kPid, probePipe[0]};
 
   char ready{};
-  ASSERT_EQ(read(readyPipe[0], &ready, sizeof(ready)),
-            static_cast<ssize_t>(sizeof(ready)));
+  const ssize_t kReadyBytes{read(readyPipe[0], &ready, sizeof(ready))};
   close(readyPipe[0]);
+  ASSERT_EQ(kReadyBytes, static_cast<ssize_t>(sizeof(ready)));
 
-  ASSERT_FALSE(MapsContain(kChild, "remote_linux_probe"));
+  ASSERT_FALSE(MapsContain(child.Pid(), "remote_linux_probe"));
 
-  auto thread{TracedThread::Attach(kChild, kChild)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kRegsBefore{thread->ReadRegisters()};
@@ -83,25 +102,24 @@ TEST(LinuxDlopenUnit, DlopenLoadsSharedLibraryAndRunsConstructor) {
   const auto kRegsAfter{thread->ReadRegisters()};
   ASSERT_TRUE(kRegsAfter.has_value());
   EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfter));
-  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+  EXPECT_TRUE(MapsContain(child.Pid(), "remote_linux_probe"));
 
   std::array<char, 2> marker{};
-  ASSERT_EQ(read(probePipe[0], marker.data(), marker.size()),
+  ASSERT_EQ(read(child.ReadFd(), marker.data(), marker.size()),
             static_cast<ssize_t>(marker.size()));
-  close(probePipe[0]);
   EXPECT_EQ(marker[0], 'o');
   EXPECT_EQ(marker[1], 'k');
 
   ASSERT_TRUE(thread->Detach().has_value());
-  StopSpinChild(kChild);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxDlopenUnit, DlopenAcrossDifferentAslrLibcBase) {
-  const pid_t kChild{SpawnSleepChild()};
-  ASSERT_GT(kChild, 0);
-  ASSERT_FALSE(MapsContain(kChild, "remote_linux_probe"));
+  ChildPipe child{SpawnSleepChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
+  ASSERT_FALSE(MapsContain(child.Pid(), "remote_linux_probe"));
 
-  auto thread{TracedThread::Attach(kChild, kChild)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kRegsBefore{thread->ReadRegisters()};
@@ -110,21 +128,21 @@ TEST(LinuxDlopenUnit, DlopenAcrossDifferentAslrLibcBase) {
   const auto kHandle{thread->Dlopen(kProbePath)};
   ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
   EXPECT_NE(*kHandle, nullptr);
-  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+  EXPECT_TRUE(MapsContain(child.Pid(), "remote_linux_probe"));
 
   const auto kRegsAfter{thread->ReadRegisters()};
   ASSERT_TRUE(kRegsAfter.has_value());
   EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfter));
 
   ASSERT_TRUE(thread->Detach().has_value());
-  TerminateAndWait(kChild);
+  child.TerminateAndWait();
 }
 
 TEST(LinuxDlopenUnit, DlopenRejectsInvalidArgumentsAndDetachedThread) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kEmpty{thread->Dlopen("")};
@@ -148,14 +166,14 @@ TEST(LinuxDlopenUnit, DlopenRejectsInvalidArgumentsAndDetachedThread) {
   EXPECT_EQ(kDetached.error().code,
             std::make_error_code(std::errc::no_such_process));
 
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxDlopenUnit, DlopenReportsFailureForMissingLibrary) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kRegsBefore{thread->ReadRegisters()};
@@ -172,16 +190,20 @@ TEST(LinuxDlopenUnit, DlopenReportsFailureForMissingLibrary) {
   EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfter));
 
   ASSERT_TRUE(thread->Detach().has_value());
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxDlopenUnit, DlopenPreservesSimdRegistersAndCustomSigsegvHandler) {
   std::array<int, 2> readyPipe{};
   ASSERT_EQ(pipe(readyPipe.data()), 0);
 
-  const pid_t kChild{fork()};
-  ASSERT_GE(kChild, 0);
-  if (kChild == 0) {
+  const pid_t kPid{fork()};
+  if (kPid < 0) {
+    close(readyPipe[0]);
+    close(readyPipe[1]);
+  }
+  ASSERT_GE(kPid, 0);
+  if (kPid == 0) {
     close(readyPipe[0]);
     if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0) {
       _exit(40);
@@ -235,34 +257,38 @@ TEST(LinuxDlopenUnit, DlopenPreservesSimdRegistersAndCustomSigsegvHandler) {
     _exit(0);
   }
   close(readyPipe[1]);
+  ChildPipe child{kPid, readyPipe[0]};
 
   char ready{};
-  ASSERT_EQ(read(readyPipe[0], &ready, sizeof(ready)),
+  ASSERT_EQ(read(child.ReadFd(), &ready, sizeof(ready)),
             static_cast<ssize_t>(sizeof(ready)));
-  close(readyPipe[0]);
 
   // Give the child a moment to enter the inline-asm spin loop after write().
   usleep(10000);
 
-  auto thread{TracedThread::Attach(kChild, kChild)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kHandle{thread->Dlopen(kProbePath)};
   ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
   EXPECT_NE(*kHandle, nullptr);
-  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+  EXPECT_TRUE(MapsContain(child.Pid(), "remote_linux_probe"));
 
   ASSERT_TRUE(thread->Detach().has_value());
-  StopSpinChild(kChild);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxDlopenUnit, DlopenPreservesNanosleepRestartAndCustomSignalMask) {
   std::array<int, 2> fds{};
   ASSERT_EQ(pipe(fds.data()), 0);
 
-  const pid_t kChild{fork()};
-  ASSERT_GE(kChild, 0);
-  if (kChild == 0) {
+  const pid_t kPid{fork()};
+  if (kPid < 0) {
+    close(fds[0]);
+    close(fds[1]);
+  }
+  ASSERT_GE(kPid, 0);
+  if (kPid == 0) {
     close(fds[0]);
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     alarm(kChildAlarmSeconds);
@@ -294,30 +320,28 @@ TEST(LinuxDlopenUnit, DlopenPreservesNanosleepRestartAndCustomSignalMask) {
     _exit(0);
   }
   close(fds[1]);
+  ChildPipe child{kPid, fds[0]};
 
   char ready{};
-  ASSERT_EQ(read(fds[0], &ready, sizeof(ready)),
+  ASSERT_EQ(read(child.ReadFd(), &ready, sizeof(ready)),
             static_cast<ssize_t>(sizeof(ready)));
-  ASSERT_TRUE(WaitUntilInSyscall(kChild, SYS_clock_nanosleep, SYS_nanosleep));
+  ASSERT_TRUE(
+      WaitUntilInSyscall(child.Pid(), SYS_clock_nanosleep, SYS_nanosleep));
 
-  auto thread{TracedThread::Attach(kChild, kChild)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kHandle{thread->Dlopen(kProbePath)};
   ASSERT_TRUE(kHandle.has_value()) << kHandle.error().code.message();
   EXPECT_NE(*kHandle, nullptr);
-  EXPECT_TRUE(MapsContain(kChild, "remote_linux_probe"));
+  EXPECT_TRUE(MapsContain(child.Pid(), "remote_linux_probe"));
 
   ASSERT_TRUE(thread->Detach().has_value());
 
   std::array<int, 2> result{};
-  ASSERT_EQ(read(fds[0], result.data(), sizeof(result)),
+  ASSERT_EQ(read(child.ReadFd(), result.data(), sizeof(result)),
             static_cast<ssize_t>(sizeof(result)));
-  close(fds[0]);
   EXPECT_EQ(result[0], 0);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild, &status, 0), kChild);
-  EXPECT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  child.WaitForCleanExit();
 }

@@ -24,7 +24,6 @@ using rgf::remote::TraceOperation;
 using rgf::remote::test::ChildPipe;
 using rgf::remote::test::kPageSize;
 using rgf::remote::test::SpawnSpinChild;
-using rgf::remote::test::StopSpinChild;
 
 }  // namespace
 
@@ -97,34 +96,34 @@ TEST(LinuxProcessUnit, AttachRejectsInvalidThread) {
 }
 
 TEST(LinuxProcessUnit, TracedThreadMoveAssignmentAndRaiiDetach) {
-  const ChildPipe kChildA{SpawnSpinChild()};
-  const ChildPipe kChildB{SpawnSpinChild()};
-  ASSERT_GT(kChildA.pid, 0);
-  ASSERT_GT(kChildB.pid, 0);
+  ChildPipe childA{SpawnSpinChild()};
+  ChildPipe childB{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(childA));
+  ASSERT_TRUE(static_cast<bool>(childB));
 
   {
-    auto threadA{TracedThread::Attach(kChildA.pid, kChildA.pid)};
+    auto threadA{TracedThread::Attach(childA.Pid(), childA.Pid())};
     ASSERT_TRUE(threadA.has_value()) << threadA.error().code.message();
     EXPECT_TRUE(static_cast<bool>(*threadA));
-    EXPECT_EQ(threadA->Pid(), kChildA.pid);
-    EXPECT_EQ(threadA->Tid(), kChildA.pid);
+    EXPECT_EQ(threadA->Pid(), childA.Pid());
+    EXPECT_EQ(threadA->Tid(), childA.Pid());
 
-    auto threadB{TracedThread::Attach(kChildB.pid, kChildB.pid)};
+    auto threadB{TracedThread::Attach(childB.Pid(), childB.Pid())};
     ASSERT_TRUE(threadB.has_value()) << threadB.error().code.message();
 
-    // Move-assigning over an active TracedThread must detach kChildA first.
+    // Move-assigning over an active TracedThread must detach childA first.
     *threadA = std::move(*threadB);
     EXPECT_FALSE(static_cast<bool>(*threadB));
     EXPECT_EQ(threadB->Tid(), 0);
-    EXPECT_EQ(threadA->Tid(), kChildB.pid);
+    EXPECT_EQ(threadA->Tid(), childB.Pid());
 
     const auto kDetachedStep{threadB->Step()};
     ASSERT_FALSE(kDetachedStep.has_value());
     EXPECT_EQ(kDetachedStep.error().code,
               std::make_error_code(std::errc::no_such_process));
 
-    // kChildA is already detached and can exit cleanly right now.
-    StopSpinChild(kChildA.pid);
+    // childA is already detached and can exit cleanly right now.
+    childA.StopAndExpectCleanExit();
 
     const auto kRegs{threadA->ReadRegisters()};
     ASSERT_TRUE(kRegs.has_value()) << kRegs.error().code.message();
@@ -132,22 +131,22 @@ TEST(LinuxProcessUnit, TracedThreadMoveAssignmentAndRaiiDetach) {
     EXPECT_NE(kRegs->rsp, 0U);
     ASSERT_TRUE(threadA->WriteRegisters(*kRegs).has_value());
     ASSERT_TRUE(threadA->Step().has_value());
-    // Intentionally omit Detach(): ~TracedThread() must release kChildB.
+    // Intentionally omit Detach(): ~TracedThread() must release childB.
   }
 
-  StopSpinChild(kChildB.pid);
+  childB.StopAndExpectCleanExit();
 }
 
 TEST(LinuxProcessUnit, TracedThreadDetachIsIdempotent) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   ASSERT_TRUE(thread->Detach().has_value());
   EXPECT_FALSE(static_cast<bool>(*thread));
   EXPECT_TRUE(thread->Detach().has_value());
 
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }

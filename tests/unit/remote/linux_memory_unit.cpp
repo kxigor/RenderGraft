@@ -3,7 +3,6 @@
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 #include <sys/uio.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -32,17 +31,15 @@ using rgf::remote::test::RegsEqual;
 using rgf::remote::test::SpawnSleepChild;
 using rgf::remote::test::SpawnSpinChild;
 using rgf::remote::test::SpinStopHandler;
-using rgf::remote::test::StopSpinChild;
-using rgf::remote::test::TerminateAndWait;
 using rgf::remote::test::WaitUntilInSyscall;
 
 }  // namespace
 
 TEST(LinuxMemoryUnit, AllocateAndDeallocateAcrossDifferentAslrLibcBase) {
-  const pid_t kChild{SpawnSleepChild()};
-  ASSERT_GT(kChild, 0);
+  ChildPipe child{SpawnSleepChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild, kChild)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kRegsBefore{thread->ReadRegisters()};
@@ -57,38 +54,38 @@ TEST(LinuxMemoryUnit, AllocateAndDeallocateAcrossDifferentAslrLibcBase) {
   EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfterAlloc));
 
   std::string perms;
-  ASSERT_TRUE(HasMapping(kChild, *kAllocated, kPageSize, &perms));
+  ASSERT_TRUE(HasMapping(child.Pid(), *kAllocated, kPageSize, &perms));
   EXPECT_EQ(perms, "rw-p");
 
   std::array<char, 20> payload{"rgf-remote-mmap-ok!"};
   std::array<char, payload.size()> readBack{};
   iovec localWrite{payload.data(), payload.size()};
   iovec remoteWrite{*kAllocated, payload.size()};
-  ASSERT_EQ(process_vm_writev(kChild, &localWrite, 1, &remoteWrite, 1, 0),
+  ASSERT_EQ(process_vm_writev(child.Pid(), &localWrite, 1, &remoteWrite, 1, 0),
             static_cast<ssize_t>(payload.size()));
 
   iovec localRead{readBack.data(), readBack.size()};
   iovec remoteRead{*kAllocated, readBack.size()};
-  ASSERT_EQ(process_vm_readv(kChild, &localRead, 1, &remoteRead, 1, 0),
+  ASSERT_EQ(process_vm_readv(child.Pid(), &localRead, 1, &remoteRead, 1, 0),
             static_cast<ssize_t>(readBack.size()));
   EXPECT_EQ(readBack, payload);
 
   ASSERT_TRUE(thread->Deallocate(*kAllocated, kPageSize).has_value());
-  EXPECT_FALSE(HasMapping(kChild, *kAllocated, kPageSize));
+  EXPECT_FALSE(HasMapping(child.Pid(), *kAllocated, kPageSize));
 
   const auto kRegsAfterDealloc{thread->ReadRegisters()};
   ASSERT_TRUE(kRegsAfterDealloc.has_value());
   EXPECT_TRUE(RegsEqual(*kRegsBefore, *kRegsAfterDealloc));
 
   ASSERT_TRUE(thread->Detach().has_value());
-  TerminateAndWait(kChild);
+  child.TerminateAndWait();
 }
 
 TEST(LinuxMemoryUnit, AllocateAndDeallocateRejectInvalidArguments) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kZeroAlloc{thread->Allocate(0)};
@@ -122,16 +119,20 @@ TEST(LinuxMemoryUnit, AllocateAndDeallocateRejectInvalidArguments) {
 
   ASSERT_TRUE(thread->Deallocate(*kAllocated, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxMemoryUnit, AllocateAndDeallocateOnSecondaryWorkerThread) {
   std::array<int, 2> fds{};
   ASSERT_EQ(pipe(fds.data()), 0);
 
-  const pid_t kChild{fork()};
-  ASSERT_GE(kChild, 0);
-  if (kChild == 0) {
+  const pid_t kPid{fork()};
+  if (kPid < 0) {
+    close(fds[0]);
+    close(fds[1]);
+  }
+  ASSERT_GE(kPid, 0);
+  if (kPid == 0) {
     close(fds[0]);
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     alarm(kChildAlarmSeconds);
@@ -159,50 +160,54 @@ TEST(LinuxMemoryUnit, AllocateAndDeallocateOnSecondaryWorkerThread) {
     _exit(0);
   }
   close(fds[1]);
+  ChildPipe child{kPid, fds[0]};
 
   pid_t workerTid{};
-  ASSERT_EQ(read(fds[0], &workerTid, sizeof(workerTid)),
+  ASSERT_EQ(read(child.ReadFd(), &workerTid, sizeof(workerTid)),
             static_cast<ssize_t>(sizeof(workerTid)));
-  close(fds[0]);
 
-  ASSERT_NE(workerTid, kChild);
-  EXPECT_EQ(FindPidByTid(workerTid), kChild);
+  ASSERT_NE(workerTid, child.Pid());
+  EXPECT_EQ(FindPidByTid(workerTid), child.Pid());
 
-  auto thread{TracedThread::Attach(kChild, workerTid)};
+  auto thread{TracedThread::Attach(child.Pid(), workerTid)};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
-  EXPECT_EQ(thread->Pid(), kChild);
+  EXPECT_EQ(thread->Pid(), child.Pid());
   EXPECT_EQ(thread->Tid(), workerTid);
 
   const auto kPtr{thread->Allocate(kPageSize)};
   ASSERT_TRUE(kPtr.has_value()) << kPtr.error().code.message();
-  ASSERT_TRUE(HasMapping(kChild, *kPtr, kPageSize));
+  ASSERT_TRUE(HasMapping(child.Pid(), *kPtr, kPageSize));
 
   std::array<char, 16> payload{"worker-tid-test"};
   std::array<char, payload.size()> readBack{};
   iovec localWrite{payload.data(), payload.size()};
   iovec remoteWrite{*kPtr, payload.size()};
-  ASSERT_EQ(process_vm_writev(kChild, &localWrite, 1, &remoteWrite, 1, 0),
+  ASSERT_EQ(process_vm_writev(child.Pid(), &localWrite, 1, &remoteWrite, 1, 0),
             static_cast<ssize_t>(payload.size()));
   iovec localRead{readBack.data(), readBack.size()};
   iovec remoteRead{*kPtr, readBack.size()};
-  ASSERT_EQ(process_vm_readv(kChild, &localRead, 1, &remoteRead, 1, 0),
+  ASSERT_EQ(process_vm_readv(child.Pid(), &localRead, 1, &remoteRead, 1, 0),
             static_cast<ssize_t>(readBack.size()));
   EXPECT_EQ(readBack, payload);
 
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
-  EXPECT_FALSE(HasMapping(kChild, *kPtr, kPageSize));
+  EXPECT_FALSE(HasMapping(child.Pid(), *kPtr, kPageSize));
   ASSERT_TRUE(thread->Detach().has_value());
 
-  StopSpinChild(kChild);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxMemoryUnit, AllocateAndDeallocatePreserveNanosleepRestart) {
   std::array<int, 2> fds{};
   ASSERT_EQ(pipe(fds.data()), 0);
 
-  const pid_t kChild{fork()};
-  ASSERT_GE(kChild, 0);
-  if (kChild == 0) {
+  const pid_t kPid{fork()};
+  if (kPid < 0) {
+    close(fds[0]);
+    close(fds[1]);
+  }
+  ASSERT_GE(kPid, 0);
+  if (kPid == 0) {
     close(fds[0]);
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     alarm(kChildAlarmSeconds);
@@ -219,13 +224,15 @@ TEST(LinuxMemoryUnit, AllocateAndDeallocatePreserveNanosleepRestart) {
     _exit(0);
   }
   close(fds[1]);
+  ChildPipe child{kPid, fds[0]};
 
   char ready{};
-  ASSERT_EQ(read(fds[0], &ready, sizeof(ready)),
+  ASSERT_EQ(read(child.ReadFd(), &ready, sizeof(ready)),
             static_cast<ssize_t>(sizeof(ready)));
-  ASSERT_TRUE(WaitUntilInSyscall(kChild, SYS_clock_nanosleep, SYS_nanosleep));
+  ASSERT_TRUE(
+      WaitUntilInSyscall(child.Pid(), SYS_clock_nanosleep, SYS_nanosleep));
 
-  auto thread{TracedThread::Attach(kChild, kChild)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kRegsBefore{thread->ReadRegisters()};
@@ -245,22 +252,18 @@ TEST(LinuxMemoryUnit, AllocateAndDeallocatePreserveNanosleepRestart) {
   ASSERT_TRUE(thread->Detach().has_value());
 
   std::array<int, 2> result{};
-  ASSERT_EQ(read(fds[0], result.data(), sizeof(result)),
+  ASSERT_EQ(read(child.ReadFd(), result.data(), sizeof(result)),
             static_cast<ssize_t>(sizeof(result)));
-  close(fds[0]);
   EXPECT_EQ(result[0], 0);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild, &status, 0), kChild);
-  EXPECT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  child.WaitForCleanExit();
 }
 
 TEST(LinuxMemoryUnit, AllocateAndDeallocatePreserveCustomSignalMask) {
-  const ChildPipe kChild{SpawnSpinChild(/*blockWinch=*/true)};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild(/*blockWinch=*/true)};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kPtr{thread->Allocate(kPageSize)};
@@ -268,14 +271,14 @@ TEST(LinuxMemoryUnit, AllocateAndDeallocatePreserveCustomSignalMask) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxMemoryUnit, ReadAndWriteMemoryRoundTripAndEmptySpans) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   const auto kPtr{thread->Allocate(kPageSize)};
@@ -295,14 +298,14 @@ TEST(LinuxMemoryUnit, ReadAndWriteMemoryRoundTripAndEmptySpans) {
 
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxMemoryUnit, ReadAndWriteMemoryRejectInvalidAddress) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
   std::array<char, 16> payload{"invalid-address"};
@@ -323,14 +326,14 @@ TEST(LinuxMemoryUnit, ReadAndWriteMemoryRejectInvalidAddress) {
             std::make_error_code(std::errc::bad_address));
 
   ASSERT_TRUE(thread->Detach().has_value());
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
 
 TEST(LinuxMemoryUnit, ReadAndWriteMemoryRejectDetachedThread) {
-  const ChildPipe kChild{SpawnSpinChild()};
-  ASSERT_GT(kChild.pid, 0);
+  ChildPipe child{SpawnSpinChild()};
+  ASSERT_TRUE(static_cast<bool>(child));
 
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  auto thread{TracedThread::Attach(child.Pid(), child.Pid())};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
   ASSERT_TRUE(thread->Detach().has_value());
 
@@ -352,5 +355,5 @@ TEST(LinuxMemoryUnit, ReadAndWriteMemoryRejectDetachedThread) {
   EXPECT_EQ(kDetachedRead.error().code,
             std::make_error_code(std::errc::no_such_process));
 
-  StopSpinChild(kChild.pid);
+  child.StopAndExpectCleanExit();
 }
