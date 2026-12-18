@@ -142,7 +142,7 @@ std::vector<SignalEvent> ReadEvents(int fd, std::size_t count) {
 }
 
 void FinishChildAndExpectEof(ChildPipe& child) {
-  child.StopAndExpectCleanExit();
+  ASSERT_NO_FATAL_FAILURE(child.StopAndExpectCleanExit());
   EXPECT_FALSE(ReadEvent(child.ReadFd()).has_value());
 }
 
@@ -578,7 +578,7 @@ TEST_F(LinuxSignalsUnit, AllocateHandlesConcurrentSigstopAlongsidePendingSig) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  child.WaitForStop(SIGSTOP);
+  ASSERT_NO_FATAL_FAILURE(child.WaitForStop(SIGSTOP));
   ASSERT_EQ(kill(child.Pid(), SIGCONT), 0);
 
   const auto kEvent{ReadEvent(child.ReadFd())};
