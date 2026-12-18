@@ -108,7 +108,8 @@ void ReceiveSignal(int signal, siginfo_t* info, void* /*ctx*/) {
   if (blockWinch) {
     sigset_t current{};
     if (sigprocmask(SIG_SETMASK, nullptr, &current) != 0 ||
-        sigismember(&current, SIGWINCH) != 1) {
+        sigismember(&current, SIGWINCH) != 1 ||
+        sigismember(&current, SIGUSR1) != 0) {
       _exit(14);
     }
   }
@@ -133,14 +134,35 @@ bool HasMapping(pid_t pid, void* addr, std::size_t size) {
   return false;
 }
 
-std::vector<SignalEvent> DrainEvents(int fd) {
-  std::vector<SignalEvent> events;
+std::optional<SignalEvent> ReadEvent(int fd) {
   SignalEvent event{};
-  while (read(fd, &event, sizeof(event)) ==
-         static_cast<ssize_t>(sizeof(event))) {
-    events.push_back(event);
+  const ssize_t kBytes{read(fd, &event, sizeof(event))};
+  if (kBytes != static_cast<ssize_t>(sizeof(event))) {
+    return std::nullopt;
+  }
+  return event;
+}
+
+std::vector<SignalEvent> ReadEvents(int fd, std::size_t count) {
+  std::vector<SignalEvent> events;
+  events.reserve(count);
+  for (std::size_t i{0}; i < count; ++i) {
+    const auto kEvent{ReadEvent(fd)};
+    if (!kEvent) {
+      break;
+    }
+    events.push_back(*kEvent);
   }
   return events;
+}
+
+void FinishChildAndExpectEof(pid_t child, int readFd) {
+  ASSERT_EQ(kill(child, SIGUSR2), 0);
+  int status{};
+  ASSERT_EQ(waitpid(child, &status, 0), child);
+  ASSERT_TRUE(WIFEXITED(status));
+  EXPECT_EQ(WEXITSTATUS(status), 0);
+  EXPECT_FALSE(ReadEvent(readFd).has_value());
 }
 
 void ExpectError(const std::expected<void, TraceError>& result, std::errc code,
@@ -198,10 +220,8 @@ ChildHarness SpawnChild(bool blockWinch = false) {
   }
   close(fds[1]);
 
-  SignalEvent ready{};
-  if (read(fds[0], &ready, sizeof(ready)) !=
-          static_cast<ssize_t>(sizeof(ready)) ||
-      ready.sig != 0) {
+  const auto kReady{ReadEvent(fds[0])};
+  if (!kReady || kReady->sig != 0) {
     close(fds[0]);
     kill(kChild, SIGKILL);
     waitpid(kChild, nullptr, 0);
@@ -223,19 +243,16 @@ void RunStepScenario(std::initializer_list<int> expectedSignals, auto test) {
   EXPECT_EQ(gSignalOnAttach, 0);
   EXPECT_EQ(gInjectSignalBeforeStep, 0);
 
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
-
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
+  const std::vector<SignalEvent> kEvents{
+      ReadEvents(kChild.readFd, expectedSignals.size())};
   ASSERT_EQ(kEvents.size(), expectedSignals.size());
   std::size_t index{0};
   for (const int kExpected : expectedSignals) {
     EXPECT_EQ(kEvents[index].sig, kExpected);
     ++index;
   }
+
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 class LinuxSignalsUnit : public ::testing::Test {
@@ -248,22 +265,23 @@ class LinuxSignalsUnit : public ::testing::Test {
 
 extern "C" long __real_ptrace(__ptrace_request request, ...);
 
-extern "C" long __wrap_ptrace(__ptrace_request request, ...) {
+extern "C" long __wrap_ptrace(int rawRequest, ...) {
+  const auto kRequest{static_cast<__ptrace_request>(rawRequest)};
   ++gPtraceCalls;
-  if (request == gFailNext) {
+  if (kRequest == gFailNext) {
     gFailNext.reset();
     errno = EIO;
     return -1;
   }
 
   va_list args;
-  va_start(args, request);
+  va_start(args, rawRequest);
   const auto kTid{va_arg(args, pid_t)};
   auto* address{va_arg(args, void*)};
   auto* data{va_arg(args, void*)};
   va_end(args);
 
-  if (request == PTRACE_INTERRUPT && gSignalOnAttach != 0) {
+  if (kRequest == PTRACE_INTERRUPT && gSignalOnAttach != 0) {
     if (gSignalOnAttachVal != 0) {
       sigval value{};
       value.sival_int = gSignalOnAttachVal;
@@ -284,7 +302,7 @@ extern "C" long __wrap_ptrace(__ptrace_request request, ...) {
     gSignalOnAttachVal = 0;
   }
 
-  if (request == PTRACE_SINGLESTEP && gInjectSignalBeforeStep != 0) {
+  if (kRequest == PTRACE_SINGLESTEP && gInjectSignalBeforeStep != 0) {
     const int kSignal{gInjectSignalBeforeStep};
     gInjectSignalBeforeStep = 0;
     if (kill(kTid, kSignal) != 0) {
@@ -292,10 +310,10 @@ extern "C" long __wrap_ptrace(__ptrace_request request, ...) {
     }
   }
 
-  if (request == PTRACE_SINGLESTEP || request == PTRACE_DETACH) {
+  if (kRequest == PTRACE_SINGLESTEP || kRequest == PTRACE_DETACH) {
     gResumeSignal = static_cast<int>(reinterpret_cast<std::intptr_t>(data));
   }
-  return __real_ptrace(request, kTid, address, data);
+  return __real_ptrace(kRequest, kTid, address, data);
 }
 
 TEST_F(LinuxSignalsUnit, OrdinaryStepsDeliverNoSignal) {
@@ -401,6 +419,21 @@ TEST_F(LinuxSignalsUnit, StepAfterClassificationFailure) {
   });
 }
 
+TEST_F(LinuxSignalsUnit, AttachFailureAtInterruptReportsInterruptError) {
+  const ChildHarness kChild{SpawnChild()};
+  ASSERT_GT(kChild.pid, 0);
+
+  gFailNext = PTRACE_INTERRUPT;
+  const auto kThread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_FALSE(kThread.has_value());
+  EXPECT_EQ(kThread.error().operation, TraceOperation::Interrupt);
+  EXPECT_EQ(kThread.error().code, std::make_error_code(std::errc::io_error));
+
+  kill(kChild.pid, SIGKILL);
+  int status{};
+  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
+}
+
 TEST_F(LinuxSignalsUnit,
        AllocateAndDeallocatePreservePendingSiginfoAndSignalMask) {
   const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
@@ -418,25 +451,22 @@ TEST_F(LinuxSignalsUnit,
   EXPECT_FALSE(HasMapping(kChild.pid, *kPtr, kPageSize));
   ASSERT_TRUE(thread->Detach().has_value());
 
+  const auto kFirst{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kFirst.has_value());
+  EXPECT_EQ(kFirst->sig, SIGUSR1);
+  EXPECT_EQ(kFirst->sival, 777);
+
   // Send a second SIGUSR1 to verify SIGUSR1 did not remain blocked in the mask.
-  usleep(20000);
   sigval secondValue{};
   secondValue.sival_int = 888;
   ASSERT_EQ(sigqueue(kChild.pid, SIGUSR1, secondValue), 0);
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
 
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
-  ASSERT_EQ(kEvents.size(), 2U);
-  EXPECT_EQ(kEvents[0].sig, SIGUSR1);
-  EXPECT_EQ(kEvents[0].sival, 777);
-  EXPECT_EQ(kEvents[1].sig, SIGUSR1);
-  EXPECT_EQ(kEvents[1].sival, 888);
+  const auto kSecond{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kSecond.has_value());
+  EXPECT_EQ(kSecond->sig, SIGUSR1);
+  EXPECT_EQ(kSecond->sival, 888);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, AllocateBlocksConcurrentAsyncSignalWithoutLoss) {
@@ -455,9 +485,7 @@ TEST_F(LinuxSignalsUnit, AllocateBlocksConcurrentAsyncSignalWithoutLoss) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
+  const std::vector<SignalEvent> kEvents{ReadEvents(kChild.readFd, 2)};
   ASSERT_EQ(kEvents.size(), 2U);
   EXPECT_TRUE(std::ranges::any_of(kEvents, [](const SignalEvent& event) {
     return event.sig == SIGUSR1 && event.sival == 111;
@@ -465,10 +493,7 @@ TEST_F(LinuxSignalsUnit, AllocateBlocksConcurrentAsyncSignalWithoutLoss) {
   EXPECT_TRUE(std::ranges::any_of(
       kEvents, [](const SignalEvent& event) { return event.sig == SIGALRM; }));
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, AllocateHandlesExternalSigtrapAlongsidePendingSignal) {
@@ -487,9 +512,7 @@ TEST_F(LinuxSignalsUnit, AllocateHandlesExternalSigtrapAlongsidePendingSignal) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
+  const std::vector<SignalEvent> kEvents{ReadEvents(kChild.readFd, 2)};
   ASSERT_EQ(kEvents.size(), 2U);
   EXPECT_TRUE(std::ranges::any_of(kEvents, [](const SignalEvent& event) {
     return event.sig == SIGUSR1 && event.sival == 222;
@@ -497,10 +520,7 @@ TEST_F(LinuxSignalsUnit, AllocateHandlesExternalSigtrapAlongsidePendingSignal) {
   EXPECT_TRUE(std::ranges::any_of(
       kEvents, [](const SignalEvent& event) { return event.sig == SIGTRAP; }));
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, AllocatePreservesExternalSigtrapWithoutPriorSignal) {
@@ -516,16 +536,11 @@ TEST_F(LinuxSignalsUnit, AllocatePreservesExternalSigtrapWithoutPriorSignal) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
-  ASSERT_EQ(kEvents.size(), 1U);
-  EXPECT_EQ(kEvents[0].sig, SIGTRAP);
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGTRAP);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, AllocatePreservesPendingSigtrapFromAttach) {
@@ -541,16 +556,11 @@ TEST_F(LinuxSignalsUnit, AllocatePreservesPendingSigtrapFromAttach) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
-  ASSERT_EQ(kEvents.size(), 1U);
-  EXPECT_EQ(kEvents[0].sig, SIGTRAP);
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGTRAP);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, AllocateWithPendingSignalThenStepIntoHandler) {
@@ -570,17 +580,12 @@ TEST_F(LinuxSignalsUnit, AllocateWithPendingSignalThenStepIntoHandler) {
   ASSERT_TRUE(thread->Step().has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
-  ASSERT_EQ(kEvents.size(), 1U);
-  EXPECT_EQ(kEvents[0].sig, SIGUSR1);
-  EXPECT_EQ(kEvents[0].sival, 333);
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 333);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, AllocateHandlesConcurrentSigstopAlongsidePendingSig) {
@@ -604,16 +609,12 @@ TEST_F(LinuxSignalsUnit, AllocateHandlesConcurrentSigstopAlongsidePendingSig) {
   EXPECT_EQ(WSTOPSIG(status), SIGSTOP);
   ASSERT_EQ(kill(kChild.pid, SIGCONT), 0);
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
-  ASSERT_EQ(kEvents.size(), 1U);
-  EXPECT_EQ(kEvents[0].sig, SIGUSR1);
-  EXPECT_EQ(kEvents[0].sival, 555);
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 555);
 
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, FailedSinglestepDuringAllocatePreservesSignalAndMask) {
@@ -632,17 +633,68 @@ TEST_F(LinuxSignalsUnit, FailedSinglestepDuringAllocatePreservesSignalAndMask) {
   EXPECT_EQ(kPtr.error().code, std::make_error_code(std::errc::io_error));
   ASSERT_TRUE(thread->Detach().has_value());
 
-  usleep(20000);
-  ASSERT_EQ(kill(kChild.pid, SIGUSR2), 0);
-  const std::vector<SignalEvent> kEvents{DrainEvents(kChild.readFd)};
-  ASSERT_EQ(kEvents.size(), 1U);
-  EXPECT_EQ(kEvents[0].sig, SIGUSR1);
-  EXPECT_EQ(kEvents[0].sival, 444);
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 444);
 
-  int status{};
-  ASSERT_EQ(waitpid(kChild.pid, &status, 0), kChild.pid);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
+}
+
+TEST_F(LinuxSignalsUnit, FailedWriteRegsDuringAllocateRestoresMaskAndSignal) {
+  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  ASSERT_GT(kChild.pid, 0);
+
+  gSignalOnAttach = SIGUSR1;
+  gSignalOnAttachVal = 666;
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  gFailNext = PTRACE_SETREGS;
+  const auto kPtr{thread->Allocate(kPageSize)};
+  ASSERT_FALSE(kPtr.has_value());
+  EXPECT_EQ(kPtr.error().operation, TraceOperation::WriteRegisters);
+  EXPECT_EQ(kPtr.error().code, std::make_error_code(std::errc::io_error));
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kFirst{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kFirst.has_value());
+  EXPECT_EQ(kFirst->sig, SIGUSR1);
+  EXPECT_EQ(kFirst->sival, 666);
+
+  sigval followUp{};
+  followUp.sival_int = 667;
+  ASSERT_EQ(sigqueue(kChild.pid, SIGUSR1, followUp), 0);
+  const auto kSecond{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kSecond.has_value());
+  EXPECT_EQ(kSecond->sig, SIGUSR1);
+  EXPECT_EQ(kSecond->sival, 667);
+
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
+}
+
+TEST_F(LinuxSignalsUnit, FailedGetSignalMaskDuringAllocatePreservesSignal) {
+  const ChildHarness kChild{SpawnChild()};
+  ASSERT_GT(kChild.pid, 0);
+
+  gSignalOnAttach = SIGUSR1;
+  gSignalOnAttachVal = 611;
+  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
+  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
+
+  gFailNext = PTRACE_GETSIGMASK;
+  const auto kPtr{thread->Allocate(kPageSize)};
+  ASSERT_FALSE(kPtr.has_value());
+  EXPECT_EQ(kPtr.error().operation, TraceOperation::GetSignalMask);
+  EXPECT_EQ(kPtr.error().code, std::make_error_code(std::errc::io_error));
+  ASSERT_TRUE(thread->Detach().has_value());
+
+  const auto kEvent{ReadEvent(kChild.readFd)};
+  ASSERT_TRUE(kEvent.has_value());
+  EXPECT_EQ(kEvent->sig, SIGUSR1);
+  EXPECT_EQ(kEvent->sival, 611);
+
+  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
 TEST_F(LinuxSignalsUnit, SigkillDuringAllocateReturnsNoSuchProcess) {

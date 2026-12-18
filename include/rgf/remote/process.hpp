@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef __linux__
+#if defined(__linux__) && defined(__x86_64__)
 
 #include <sys/types.h>
 #include <sys/user.h>
@@ -32,6 +32,8 @@ enum class TraceOperation : std::uint8_t {
   SetSignalInfo,
   GetSignalMask,
   SetSignalMask,
+  FindSyscall,
+  Syscall,
 };
 
 struct TraceError {

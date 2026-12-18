@@ -1,6 +1,6 @@
 #include <rgf/remote/process.hpp>
 
-#ifdef __linux__
+#if defined(__linux__) && defined(__x86_64__)
 
 // clang-format off
 #include <llvm-c/Disassembler.h>
@@ -27,6 +27,7 @@
 #include <fstream>
 #include <ios>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <ranges>
 #include <sstream>
@@ -53,6 +54,12 @@ constexpr std::uint64_t kBlockedMaskExceptTrap{
 struct FunctionRange {
   std::uint8_t* entry{nullptr};
   std::size_t size{};
+};
+
+struct LibcMapping {
+  std::uintptr_t base{};
+  std::string device;
+  std::uint64_t inode{};
 };
 
 struct SyscallArgs {
@@ -296,22 +303,87 @@ void RequeueSignal(pid_t pid, pid_t tid, int sig, const siginfo_t& info) {
   std::ignore = syscall(SYS_tgkill, pid, tid, sig);
 }
 
-[[nodiscard]] std::optional<std::uintptr_t> RemoteLibcAddr(
-    pid_t pid, const void* localAddr) {
-  // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast)
-  const auto kRemoteBase{
-      reinterpret_cast<std::uintptr_t>(FindLibcBaseAddr(pid))};
-  const auto kLocalBase{
-      reinterpret_cast<std::uintptr_t>(FindLibcBaseAddr(getpid()))};
-  const auto kLocal{reinterpret_cast<std::uintptr_t>(localAddr)};
-  // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+[[nodiscard]] bool IsLibcPath(std::string_view path) {
+  constexpr std::string_view kDeletedSuffix{" (deleted)"};
+  if (path.ends_with(kDeletedSuffix)) {
+    path.remove_suffix(kDeletedSuffix.size());
+  }
+  const auto kSlash{path.rfind('/')};
+  if (kSlash == std::string_view::npos) {
+    return false;
+  }
+  const std::string_view kName{path.substr(kSlash + 1)};
+  return kName == "libc.so.6" ||
+         (kName.starts_with("libc-") && kName.ends_with(".so"));
+}
 
-  if (kRemoteBase == 0 || kLocalBase == 0 || kLocal == 0 ||
-      kLocal < kLocalBase) {
+[[nodiscard]] std::optional<LibcMapping> FindLibcMapping(pid_t pid) {
+  if (pid <= 0) {
     return std::nullopt;
   }
 
-  return kRemoteBase + (kLocal - kLocalBase);
+  std::ifstream maps{"/proc/" + std::to_string(pid) + "/maps"};
+  if (!maps.is_open()) {
+    return std::nullopt;
+  }
+
+  std::string line;
+  while (std::getline(maps, line)) {
+    if (const auto kLastNonSpace{line.find_last_not_of(" \t\r\n")};
+        kLastNonSpace != std::string::npos) {
+      line.erase(kLastNonSpace + 1);
+    }
+
+    std::istringstream fields{line};
+    std::uintptr_t start{};
+    std::uintptr_t end{};
+    std::uintptr_t offset{};
+    std::uint64_t inode{};
+    std::string permissions;
+    std::string device;
+    char dash{};
+
+    if (!(fields >> std::hex >> start >> dash >> end >> permissions >> offset >>
+          device >> std::dec >> inode) ||
+        dash != '-' || offset != 0) {
+      continue;
+    }
+
+    std::string path;
+    if (!std::getline(fields >> std::ws, path) || !IsLibcPath(path)) {
+      continue;
+    }
+
+    return LibcMapping{
+        .base = start, .device = std::move(device), .inode = inode};
+  }
+
+  return std::nullopt;
+}
+
+[[nodiscard]] std::optional<std::uintptr_t> RemoteLibcAddr(
+    pid_t pid, const void* localAddr) {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  const auto kLocal{reinterpret_cast<std::uintptr_t>(localAddr)};
+  if (kLocal == 0) {
+    return std::nullopt;
+  }
+
+  const auto kRemoteMapping{FindLibcMapping(pid)};
+  const auto kLocalMapping{FindLibcMapping(getpid())};
+  if (!kRemoteMapping || !kLocalMapping || kLocal < kLocalMapping->base) {
+    return std::nullopt;
+  }
+
+  // Ensure both processes map the exact same libc binary on disk (guards
+  // against 32-bit/64-bit mismatches or foreign container libc images).
+  if (kLocalMapping->inode != 0 &&
+      (kRemoteMapping->device != kLocalMapping->device ||
+       kRemoteMapping->inode != kLocalMapping->inode)) {
+    return std::nullopt;
+  }
+
+  return kRemoteMapping->base + (kLocal - kLocalMapping->base);
 }
 
 [[nodiscard]] std::expected<SavedSyscallState, TraceError> CaptureSyscallState(
@@ -326,7 +398,10 @@ void RequeueSignal(pid_t pid, pid_t tid, int sig, const siginfo_t& info) {
     return std::unexpected{kOldMask.error()};
   }
 
-  SavedSyscallState state{.regs = *kOldRegs, .mask = *kOldMask, .sig = sig};
+  SavedSyscallState state{.regs = *kOldRegs,
+                          .mask = *kOldMask,
+                          .sig = sig,
+                          .siginfo = std::nullopt};
   if (sig != 0) {
     const auto kInfo{ReadSignalInfo(tid)};
     if (!kInfo) {
@@ -411,7 +486,8 @@ void RecordDeferred(std::vector<DeferredSignal>& deferred, int sig,
   }
 
   if (kStopSignal == SIGTRAP &&
-      (kInfo->si_code == TRAP_TRACE || kInfo->si_code == TRAP_BRKPT)) {
+      (kInfo->si_code == TRAP_TRACE || kInfo->si_code == TRAP_BRKPT) &&
+      kRegs->rip == syscallAddr + kSyscallBytes.size()) {
     outcome.afterRegs = *kRegs;
     return LoopAction::Break;
   }
@@ -550,13 +626,12 @@ void RecordDeferred(std::vector<DeferredSignal>& deferred, int sig,
 [[nodiscard]] std::expected<std::uintptr_t, TraceError> InvokeSyscall(
     pid_t& pid, pid_t& tid, int& sig, const SyscallArgs& args) {
   if (tid == 0) {
-    return MakeError(TraceOperation::WriteRegisters,
-                     std::errc::no_such_process);
+    return MakeError(TraceOperation::Syscall, std::errc::no_such_process);
   }
 
   const auto kSyscallAddr{RemoteLibcAddr(pid, FindSyscallInLibc())};
   if (!kSyscallAddr) {
-    return MakeError(TraceOperation::WriteRegisters, std::errc::not_supported);
+    return MakeError(TraceOperation::FindSyscall, std::errc::not_supported);
   }
 
   const auto kSaved{CaptureSyscallState(tid, sig)};
@@ -631,7 +706,7 @@ void RecordDeferred(std::vector<DeferredSignal>& deferred, int sig,
   const auto kRaxVal{static_cast<std::intptr_t>(rawResult)};
   if (kRaxVal < 0 && kRaxVal >= kMinKernelErrno) {
     return std::unexpected{TraceError{
-        .operation = TraceOperation::WriteRegisters,
+        .operation = TraceOperation::Syscall,
         .code = {static_cast<int>(-kRaxVal), std::generic_category()}}};
   }
   return rawResult;
@@ -643,9 +718,12 @@ const void* FindSyscall(void* lib) {
   if (lib == nullptr) {
     return nullptr;
   }
-  LLVMInitializeX86TargetInfo();
-  LLVMInitializeX86TargetMC();
-  LLVMInitializeX86Disassembler();
+  static std::once_flag initFlag;
+  std::call_once(initFlag, [] {
+    LLVMInitializeX86TargetInfo();
+    LLVMInitializeX86TargetMC();
+    LLVMInitializeX86Disassembler();
+  });
   const std::unique_ptr<void, decltype(&LLVMDisasmDispose)> kContext{
       LLVMCreateDisasm("x86_64-pc-linux-gnu", nullptr, 0, nullptr, nullptr),
       LLVMDisasmDispose};
@@ -657,13 +735,15 @@ const void* FindSyscall(void* lib) {
 }
 
 const void* FindSyscallInLibc() {
-  const std::unique_ptr<void, int (*)(void*)> kLibc{
-      dlopen("libc.so.6", RTLD_LAZY | RTLD_NOLOAD), dlclose};
-  if (!kLibc) {
-    return nullptr;
-  }
-
-  return FindSyscall(kLibc.get());
+  static const void* const kCached{[]() -> const void* {
+    const std::unique_ptr<void, int (*)(void*)> kLibc{
+        dlopen("libc.so.6", RTLD_LAZY | RTLD_NOLOAD), dlclose};
+    if (!kLibc) {
+      return nullptr;
+    }
+    return FindSyscall(kLibc.get());
+  }()};
+  return kCached;
 }
 
 const void* FindDlopenInLibc() {
@@ -687,41 +767,18 @@ const void* FindDlopenInLibdl() {
 }
 
 const void* FindLibcBaseAddr(pid_t pid) {
-  std::ifstream maps{"/proc/" + std::to_string(pid) + "/maps"};
-  if (!maps.is_open()) {
+  const auto kMapping{FindLibcMapping(pid)};
+  if (!kMapping) {
     return nullptr;
   }
-
-  std::string line;
-  while (std::getline(maps, line)) {
-    if (const auto kLastNonSpace{line.find_last_not_of(" \t\r\n")};
-        kLastNonSpace != std::string::npos) {
-      line.erase(kLastNonSpace + 1);
-    }
-
-    if (!line.ends_with("/libc.so.6") &&
-        !line.ends_with("/libc.so.6 (deleted)")) {
-      continue;
-    }
-
-    std::istringstream fields{line};
-    std::uintptr_t start{};
-    std::uintptr_t end{};
-    std::uintptr_t offset{};
-    std::string permissions;
-    char dash{};
-
-    if ((fields >> std::hex >> start >> dash >> end >> permissions >> offset) &&
-        dash == '-' && offset == 0) {
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
-      return reinterpret_cast<const void*>(start);
-    }
-  }
-
-  return nullptr;
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
+  return reinterpret_cast<const void*>(kMapping->base);
 }
 
 std::optional<pid_t> FindPidByTid(pid_t tid) {
+  if (tid <= 0) {
+    return std::nullopt;
+  }
   constexpr std::string_view kPrefix{"Tgid:"};
   std::ifstream status{"/proc/" + std::to_string(tid) + "/status"};
 
@@ -798,8 +855,7 @@ std::expected<TracedThread, TraceError> TracedThread::Attach(pid_t pid,
 
 std::expected<void*, TraceError> TracedThread::Allocate(std::size_t size) {
   if (size == 0) {
-    return MakeError(TraceOperation::WriteRegisters,
-                     std::errc::invalid_argument);
+    return MakeError(TraceOperation::Syscall, std::errc::invalid_argument);
   }
 
   const SyscallArgs kArgs{
@@ -828,8 +884,7 @@ std::expected<void*, TraceError> TracedThread::Allocate(std::size_t size) {
 std::expected<void, TraceError> TracedThread::Deallocate(void* ptr,
                                                          std::size_t size) {
   if (ptr == nullptr || size == 0) {
-    return MakeError(TraceOperation::WriteRegisters,
-                     std::errc::invalid_argument);
+    return MakeError(TraceOperation::Syscall, std::errc::invalid_argument);
   }
 
   const SyscallArgs kArgs{
@@ -837,6 +892,10 @@ std::expected<void, TraceError> TracedThread::Deallocate(void* ptr,
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       .rdi = reinterpret_cast<std::uintptr_t>(ptr),
       .rsi = size,
+      .rdx = 0,
+      .r10 = 0,
+      .r8 = 0,
+      .r9 = 0,
   };
   const auto kRaw{InvokeSyscall(pid_, tid_, sig_, kArgs)};
   if (!kRaw) {
