@@ -3,8 +3,13 @@
 #include <vulkan/vulkan.h>
 
 #include <expected>
-#include <rgf/win/library.hpp>
 #include <system_error>
+
+#ifdef _WIN32
+#include <rgf/win/library.hpp>
+#else
+#include <memory>
+#endif
 
 namespace rgf::render::vulkan {
 
@@ -23,9 +28,15 @@ class Loader {
   [[nodiscard]] PFN_vkGetInstanceProcAddr Get() const noexcept;
 
  private:
-  Loader(win::Library library, PFN_vkGetInstanceProcAddr resolve) noexcept;
+#ifdef _WIN32
+  using Library = win::Library;
+#else
+  using Library = std::unique_ptr<void, int (*)(void*)>;
+#endif
 
-  win::Library library_;
+  Loader(Library library, PFN_vkGetInstanceProcAddr resolve) noexcept;
+
+  Library library_;
   const GetInstanceProcAddrFn kResolve_;
 };
 

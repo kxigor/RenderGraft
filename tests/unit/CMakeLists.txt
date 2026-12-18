@@ -10,9 +10,12 @@ if(WIN32)
   add_subdirectory(module)
   add_subdirectory(hook)
   add_subdirectory(process)
+  add_subdirectory(app)
+endif()
+
+if(TARGET rgf::render::vulkan)
   add_subdirectory(ui)
   add_subdirectory(render)
-  add_subdirectory(app)
 endif()
 
 if(WIN32 OR LINUX)

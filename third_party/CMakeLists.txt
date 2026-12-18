@@ -31,23 +31,35 @@ function(rgf_add_imgui_backend name)
   target_link_libraries(${target} PUBLIC rgf::imgui::core ${ARGN})
 endfunction()
 
-rgf_add_imgui_backend(win32 dwmapi)
-target_compile_definitions(rgf_imgui_win32 PUBLIC IMGUI_IMPL_WIN32_DISABLE_GAMEPAD)
-rgf_add_imgui_backend(dx11 d3d11 d3dcompiler)
-rgf_add_imgui_backend(opengl2 opengl32)
+if(WIN32)
+  rgf_add_imgui_backend(win32 dwmapi)
+  target_compile_definitions(rgf_imgui_win32 PUBLIC IMGUI_IMPL_WIN32_DISABLE_GAMEPAD)
+  rgf_add_imgui_backend(dx11 d3d11 d3dcompiler)
+  rgf_add_imgui_backend(opengl2 opengl32)
 
-add_library(imgui INTERFACE)
-add_library(rgf::imgui ALIAS imgui)
-target_link_libraries(imgui INTERFACE rgf::imgui::win32 rgf::imgui::dx11)
+  add_library(imgui INTERFACE)
+  add_library(rgf::imgui ALIAS imgui)
+  target_link_libraries(imgui INTERFACE rgf::imgui::win32 rgf::imgui::dx11)
+elseif(LINUX AND NOT TARGET Vulkan::Headers)
+  find_package(VulkanHeaders 1.4.321 QUIET CONFIG GLOBAL)
+endif()
 
-include(FetchContent)
-FetchContent_Declare(rgf_vulkan_headers
-  URL https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/v1.4.321
-  URL_HASH SHA256=7c1874f9186d9e7d5245e279cdccaa77a66ed8f52871b428630aeb771dc7623c
-  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-  SYSTEM
-)
-FetchContent_MakeAvailable(rgf_vulkan_headers)
+if(NOT TARGET Vulkan::Headers)
+  include(FetchContent)
+  FetchContent_Declare(rgf_vulkan_headers
+    URL https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/v1.4.321
+    URL_HASH SHA256=7c1874f9186d9e7d5245e279cdccaa77a66ed8f52871b428630aeb771dc7623c
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SYSTEM
+  )
+  FetchContent_MakeAvailable(rgf_vulkan_headers)
+endif()
 
 rgf_add_imgui_backend(vulkan Vulkan::Headers)
 target_compile_definitions(rgf_imgui_vulkan PUBLIC IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
+
+if(LINUX)
+  set_target_properties(rgf_imgui_core rgf_imgui_vulkan PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+  )
+endif()

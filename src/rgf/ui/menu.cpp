@@ -14,8 +14,12 @@ void SetNextMenuLayout() noexcept {
 
 bool DrawMenuFooter() noexcept {
   ImGui::Separator();
+#ifdef _WIN32
   ImGui::TextDisabled("Insert: menu   End: unload");
   return ImGui::Button("Unload DLL");
+#else
+  return ImGui::Button("Stop overlay");
+#endif
 }
 
 }  // namespace rgf::ui

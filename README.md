@@ -52,6 +52,10 @@ The [Doom 3 guide](docs/adapters/doom3.md#input-and-controls) covers the menu, c
 
 GitHub Actions builds and tests both architectures. The UCRT64 job also runs clang-format and clang-tidy with the LLVM version pinned in the [Windows CI workflow](.github/workflows/ci.yml).
 
+### Linux x64
+
+The [Talos graphics guide](docs/adapters/talos.md#linux-graphics) covers building and testing the Vulkan renderer and Talos UI with caller-supplied frames.
+
 ## Documentation
 
 - [Framework architecture](docs/architecture.md) explains how the adapters share rendering code and UI components while keeping application data separate.

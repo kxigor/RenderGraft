@@ -7,6 +7,8 @@ profile identifies `Talos.exe` with SHA-256
 `Module::Locate` checks the executable's PE identity and native code before
 installing hooks. Other releases need a verified profile.
 
+For the standalone rendering libraries on Linux, see [Linux graphics](#linux-graphics).
+
 ## Running
 
 Build in an MSYS2 UCRT64 shell with `dev-debug`. Start `Bin/x64/Talos.exe`, select
@@ -83,8 +85,40 @@ removing hooks. Swapchain destruction releases the overlay resources before
 forwarding the game's destruction call. The DLL worker waits for cleanup and
 outstanding callbacks, then returns to the bootstrap for unloading.
 
-The backend loads Vulkan entry points dynamically. CMake fetches the pinned
-official Vulkan-Headers v1.4.321 archive into the build directory. Dear ImGui's
-Vulkan renderer comes from the existing submodule. Their target declarations
-belong to `third_party/CMakeLists.txt`; adapter code remains outside vendor
-directories.
+The backend loads Vulkan entry points dynamically. Dear ImGui's Vulkan
+renderer comes from the existing submodule. On Linux, CMake looks for an
+installed VulkanHeaders package compatible with 1.4.321. If the headers
+are unavailable, CMake fetches the same pinned v1.4.321 archive as on Windows.
+
+## Linux graphics
+
+On Linux x64, `RGF_BUILD_LINUX_VULKAN=ON` enables two static libraries.
+`rgf::render::vulkan` draws into a Vulkan frame supplied by the caller.
+`rgf::integrations::talos::view` provides the status display, menu, projection,
+and object labels. The Linux build has no connection to a running game and
+receives no input or scene data on its own.
+
+Use a C++23 compiler, CMake 3.25 or newer, Ninja, LLVM development files,
+and GoogleTest. The renderer loads `libvulkan.so.1` at runtime.
+
+```sh
+git submodule update --init -- third_party/imgui
+cmake -S . -B build/linux-vulkan -G Ninja \
+  -DRGF_BUILD_LINUX_VULKAN=ON -DCMAKE_REQUIRE_FIND_PACKAGE_GTest=ON
+cmake --build build/linux-vulkan --target talos_unit ui_unit render_imgui_unit render_vulkan_unit
+ctest --test-dir build/linux-vulkan --output-on-failure --no-tests=error \
+  -R '^(talos|ui|render_imgui|render_vulkan)_unit$'
+```
+
+For a display-only frame, bind `rgf::render::vulkan::Overlay` to the caller's
+`DeviceInfo`. Given the bound overlay and a `PresentFrame`, pass
+[`DrawStatus`](../../include/integrations/talos/view.hpp) as the frame callback.
+
+```cpp
+auto result = overlay.Draw(frame, []() noexcept {}, &integrations::talos::DrawStatus);
+```
+
+The badge shows the ImGui frame rate and leaves keyboard and mouse input
+alone. Check `result` for errors before presenting. When it contains a
+semaphore, wait on that semaphore. An empty optional preserves the original
+waits. Serialize queue access and call `Reset()` before destroying the swapchain.

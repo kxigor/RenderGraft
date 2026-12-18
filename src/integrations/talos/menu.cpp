@@ -5,9 +5,9 @@
 #include <bit>
 #include <cstring>
 #include <integrations/talos/menu.hpp>
+#include <integrations/talos/view.hpp>
 #include <limits>
 #include <rgf/math/scale.hpp>
-#include <rgf/ui/menu.hpp>
 #include <rgf/win/error.hpp>
 
 namespace integrations::talos {
@@ -121,24 +121,6 @@ void Menu::Input() noexcept {
   wheel_ = 0.0F;
 }
 
-void Menu::Draw() noexcept {
-  bool open{kSettings_.menu.load()};
-  if (!open) {
-    return;
-  }
-  rgf::ui::SetNextMenuLayout();
-  if (ImGui::Begin("RenderGraft | The Talos Principle", &open,
-                   ImGuiWindowFlags_AlwaysAutoResize)) {
-    bool esp{kSettings_.esp.load()};
-    if (ImGui::Checkbox("Object ESP", &esp)) {
-      kSettings_.esp.store(esp);
-    }
-    if (rgf::ui::DrawMenuFooter()) {
-      kSettings_.unload.store(true);
-    }
-  }
-  ImGui::End();
-  kSettings_.menu.store(open);
-}
+void Menu::Draw() noexcept { DrawMenu(kSettings_); }
 
 }  // namespace integrations::talos

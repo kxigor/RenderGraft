@@ -6,8 +6,14 @@ if(WIN32)
   add_subdirectory(module)
   add_subdirectory(hook)
   add_subdirectory(process)
+endif()
+
+if(TARGET rgf::imgui::vulkan)
   add_subdirectory(ui)
   add_subdirectory(render)
+endif()
+
+if(WIN32)
   add_subdirectory(app)
 endif()
 
