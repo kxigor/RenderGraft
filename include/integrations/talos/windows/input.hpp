@@ -5,7 +5,7 @@
 #include <array>
 #include <cstddef>
 
-namespace integrations::talos::internal {
+namespace integrations::talos::windows_profile {
 
 inline constexpr std::size_t kMouseButtons{5};
 
@@ -31,4 +31,4 @@ static_assert(offsetof(MouseInput, buttonFlags) ==
 static_assert(offsetof(MouseInput, x) == offsetof(RAWMOUSE, lLastX));
 static_assert(sizeof(RawInput) == sizeof(RAWINPUT));
 
-}  // namespace integrations::talos::internal
+}  // namespace integrations::talos::windows_profile

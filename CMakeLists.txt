@@ -31,6 +31,7 @@ option(RGF_BUILD_TESTS        "Build the GTest test suite"           ${RGF_DEV_D
 option(RGF_ENABLE_FORMAT_CHECK "Register clang-format as CTest"      ${RGF_DEV_DEFAULT})
 option(RGF_ENABLE_TIDY_CHECK   "Register clang-tidy as CTest"        ${RGF_DEV_DEFAULT})
 option(RGF_ENABLE_COVERAGE     "Enable gcov coverage targets"        OFF)
+option(RGF_BUILD_LINUX_VULKAN  "Build the Vulkan renderer and Talos UI on Linux" OFF)
 
 # Format/tidy/coverage only make sense alongside tests.
 if(NOT RGF_BUILD_TESTS)
@@ -50,6 +51,9 @@ if(PROJECT_IS_TOP_LEVEL)
   set(CMAKE_CXX_STANDARD_REQUIRED ON)
   set(CMAKE_CXX_EXTENSIONS OFF)
   set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+  if(LINUX)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+  endif()
 endif()
 
 # A preset that targets one architecture states its pointer size here, so that
@@ -82,7 +86,7 @@ endif()
 # =========================================================
 # 4. SUBDIRECTORIES
 # =========================================================
-if(WIN32)
+if(WIN32 OR (LINUX AND RGF_BUILD_LINUX_VULKAN))
   add_subdirectory(third_party)
 endif()
 

@@ -5,13 +5,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <integrations/talos/internal/camera.hpp>
-#include <integrations/talos/internal/input.hpp>
 #include <rgf/math/aabb.hpp>
 #include <rgf/math/matrix4.hpp>
 #include <rgf/math/vec3.hpp>
 
-namespace integrations::talos::internal {
+namespace integrations::talos::windows_profile {
 
 struct Entity;
 struct Renderer;
@@ -19,7 +17,6 @@ struct Renderable;
 
 using Set2DProjectionFn = void (*)(Renderer*);
 using InputMessageFn = void (*)(const MSG*, std::int32_t);
-using GetClassFn = std::uintptr_t (*)(const Entity*);
 
 struct Placement {
   std::array<float, rgf::math::kOrder> rotation{};
@@ -67,30 +64,4 @@ inline constexpr std::uintptr_t kRendererCameraOffset{0x3668};
 inline constexpr std::uintptr_t kRendererRegionOffset{0x46b0};
 inline constexpr std::uintptr_t kRegionRectanglesOffset{0x10};
 
-struct PointerArray {
-  std::uintptr_t data{};
-  std::int32_t count{};
-  std::int32_t capacity{};
-};
-
-struct RegistryEntry {
-  std::uint16_t generation{};
-  std::uint16_t flags{};
-  std::uint32_t reserved{};
-  std::uintptr_t object{};
-  std::int32_t next{};
-  std::uint32_t padding{};
-};
-
-struct Rectangle {
-  std::int32_t left{};
-  std::int32_t top{};
-  std::int32_t right{};
-  std::int32_t bottom{};
-};
-
-inline constexpr std::size_t kRegistryEntrySize{0x18};
-
-static_assert(sizeof(RegistryEntry) == kRegistryEntrySize);
-
-}  // namespace integrations::talos::internal
+}  // namespace integrations::talos::windows_profile

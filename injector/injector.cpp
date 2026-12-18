@@ -4,14 +4,20 @@
 #include <expected>
 #include <filesystem>
 #include <rgf/remote/remote.hpp>
+#include <system_error>
+
+#ifdef _WIN32
 #include <rgf/win/error.hpp>
 #include <rgf/win/module_view.hpp>
 #include <rgf/win/scoped_handle.hpp>
-#include <system_error>
+#else
+#include <print>
+#endif
 
 namespace rgf::injector {
 namespace {
 
+#ifdef _WIN32
 [[nodiscard]] std::expected<std::filesystem::path, std::error_code>
 ResolveDllPath(PCWSTR dllName) {
   const auto kExecutable{win::ModuleView::Executable()};
@@ -25,9 +31,7 @@ ResolveDllPath(PCWSTR dllName) {
   return kPath->parent_path() / dllName;
 }
 
-}  // namespace
-
-int Run(const Target& target) {
+int RunPlatform(const Target& target) {
   const std::expected<DWORD, std::error_code> kPid{
       remote::FindProcessByImageName(target.processImage)};
   if (!kPid) {
@@ -69,5 +73,49 @@ int Run(const Target& target) {
                kDllPath->c_str(), target.processImage, *kPid);
   return 0;
 }
+#else
+[[nodiscard]] std::expected<std::filesystem::path, std::error_code>
+ResolveLibraryPath(const char* libraryName) {
+  std::error_code error;
+  const auto kExe{std::filesystem::read_symlink("/proc/self/exe", error)};
+  if (error) {
+    return std::unexpected{error};
+  }
+  return kExe.parent_path() / libraryName;
+}
+
+int RunPlatform(const Target& target) {
+  const auto kPid{remote::FindProcessByImageName(target.processImage)};
+  if (!kPid) {
+    std::println(stderr, "[injector] target process not found: {} ({})",
+                 target.processImage, kPid.error().message());
+    return 1;
+  }
+
+  const auto kLibraryPath{ResolveLibraryPath(target.libraryName)};
+  if (!kLibraryPath) {
+    std::println(stderr, "[injector] could not resolve library path: {}",
+                 kLibraryPath.error().message());
+    return 1;
+  }
+
+  const auto kInjected{remote::InjectLibrary(*kPid, *kLibraryPath)};
+  if (!kInjected) {
+    std::println(stderr, "[injector] injection failed (op={}): {}",
+                 static_cast<unsigned>(kInjected.error().operation),
+                 kInjected.error().code.message());
+    return 1;
+  }
+
+  std::println("[injector] injected \"{}\" into {} (pid {}, handle={})",
+               kLibraryPath->string(), target.processImage,
+               static_cast<int>(*kPid), *kInjected);
+  return 0;
+}
+#endif
+
+}  // namespace
+
+int Run(const Target& target) { return RunPlatform(target); }
 
 }  // namespace rgf::injector

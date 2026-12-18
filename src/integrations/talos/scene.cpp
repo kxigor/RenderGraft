@@ -4,8 +4,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <integrations/talos/internal/layout.hpp>
-#include <integrations/talos/module.hpp>
 #include <integrations/talos/projection.hpp>
 #include <integrations/talos/scene.hpp>
 #include <rgf/process/memory.hpp>
@@ -19,33 +17,83 @@ constexpr std::int32_t kMaximumEntities{65536};
 constexpr std::int32_t kMaximumHandles{0x1000000};
 constexpr std::size_t kClassNameBytes{96};
 constexpr float kMaximumCameraDistance{32.0F};
+constexpr std::size_t kRegistryEntrySize{0x18};
 constexpr float kMaximumObjectSpan{256.0F};
 
+struct PointerArray {
+  std::uintptr_t data{};
+  std::int32_t count{};
+  std::int32_t capacity{};
+};
+
+struct RegistryEntry {
+  std::uint16_t generation{};
+  std::uint16_t flags{};
+  std::uint32_t reserved{};
+  std::uintptr_t object{};
+  std::int32_t next{};
+  std::uint32_t padding{};
+};
+
+struct Rectangle {
+  std::int32_t left{};
+  std::int32_t top{};
+  std::int32_t right{};
+  std::int32_t bottom{};
+};
+
+using GetClassFn = std::uintptr_t (*)(const void* entity);
+static_assert(sizeof(RegistryEntry) == kRegistryEntrySize);
+
+[[nodiscard]] bool FarPlane(const internal::Camera& camera,
+                            float minimum) noexcept {
+  constexpr std::size_t kDepth{2};
+  constexpr std::size_t kHomogeneous{rgf::math::kOrder - 1};
+  const auto& projection{camera.projection};
+  const float kDifference{std::fabs(projection.Cell(kDepth, kDepth) -
+                                    projection.Cell(kHomogeneous, kDepth))};
+  // Keep the infinite-far limit valid without dividing by zero.
+  return std::fabs(projection.Cell(kDepth, kHomogeneous)) >=
+         minimum * kDifference;
+}
+
 [[nodiscard]] std::expected<bool, std::error_code> PrimaryRegion(
-    const Module& module, std::uintptr_t renderer) noexcept {
+    rgf::render::SurfaceSize extent, std::uintptr_t renderer,
+    const SceneProfile& profile) noexcept {
   const auto kRegion{rgf::process::ReadAt<std::uintptr_t>(
-      renderer + internal::kRendererRegionOffset)};
+      renderer + profile.rendererRegionOffset)};
   if (!kRegion) {
     return std::unexpected{kRegion.error()};
   }
   if (*kRegion == 0) {
     return false;
   }
-  const auto kRectangle{rgf::process::ReadAt<internal::Rectangle>(
-      *kRegion + internal::kRegionRectanglesOffset)};
+  const auto kRectangle{rgf::process::ReadAt<Rectangle>(
+      *kRegion + profile.regionRectanglesOffset)};
   if (!kRectangle) {
     return std::unexpected{kRectangle.error()};
   }
-  const auto kExtent{module.Extent()};
-  if (!kExtent) {
-    return std::unexpected{kExtent.error()};
+  const std::int32_t kWidth{kRectangle->right - kRectangle->left};
+  const std::int32_t kHeight{kRectangle->bottom - kRectangle->top};
+  if (std::cmp_equal(kWidth, extent.width) &&
+      std::cmp_equal(kHeight, extent.height)) {
+    return true;
   }
-  return std::cmp_equal(kRectangle->right - kRectangle->left, kExtent->width) &&
-         std::cmp_equal(kRectangle->bottom - kRectangle->top, kExtent->height);
+  if (!profile.scaledRegions || kWidth <= 0 || kHeight <= 0 ||
+      extent.width == 0 || extent.height == 0 ||
+      std::cmp_greater(kWidth, extent.width) ||
+      std::cmp_greater(kHeight, extent.height)) {
+    return false;
+  }
+  constexpr double kScaleTolerance{0.02};
+  const double kScaleX{static_cast<double>(kWidth) / extent.width};
+  const double kScaleY{static_cast<double>(kHeight) / extent.height};
+  return std::fabs((kScaleX / kScaleY) - 1.0) <= kScaleTolerance;
 }
 
 [[nodiscard]] std::expected<std::optional<PlayerWorld>, std::error_code>
-FindPlayerWorld(std::uintptr_t player, std::uintptr_t expectedTable) noexcept {
+FindPlayerWorld(std::uintptr_t player, std::uintptr_t expectedTable,
+                const SceneProfile& profile) noexcept {
   const auto kTable{rgf::process::ReadAt<std::uintptr_t>(player)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
@@ -53,8 +101,8 @@ FindPlayerWorld(std::uintptr_t player, std::uintptr_t expectedTable) noexcept {
   if (*kTable != expectedTable) {
     return std::nullopt;
   }
-  const auto kWorld{rgf::process::ReadAt<std::uintptr_t>(
-      player + internal::kEntityWorldOffset)};
+  const auto kWorld{
+      rgf::process::ReadAt<std::uintptr_t>(player + profile.entityWorldOffset)};
   if (!kWorld) {
     return std::unexpected{kWorld.error()};
   }
@@ -62,7 +110,7 @@ FindPlayerWorld(std::uintptr_t player, std::uintptr_t expectedTable) noexcept {
     return std::nullopt;
   }
   const auto kNetwork{rgf::process::ReadAt<std::uintptr_t>(
-      *kWorld + internal::kWorldNetworkOffset)};
+      *kWorld + profile.worldNetworkOffset)};
   if (!kNetwork) {
     return std::unexpected{kNetwork.error()};
   }
@@ -72,68 +120,20 @@ FindPlayerWorld(std::uintptr_t player, std::uintptr_t expectedTable) noexcept {
 }
 
 [[nodiscard]] std::expected<std::optional<PlayerWorld>, std::error_code>
-EntryWorld(const internal::PointerArray& registry, std::uint32_t index,
-           std::uintptr_t expectedTable) noexcept {
+EntryWorld(const PointerArray& registry, std::uint32_t index,
+           std::uintptr_t expectedTable, const SceneProfile& profile) noexcept {
   if (std::cmp_greater_equal(index, registry.count)) {
     return std::nullopt;
   }
-  const auto kEntry{rgf::process::ReadAt<internal::RegistryEntry>(
-      registry.data + (index * sizeof(internal::RegistryEntry)))};
+  const auto kEntry{rgf::process::ReadAt<RegistryEntry>(
+      registry.data + (index * sizeof(RegistryEntry)))};
   if (!kEntry) {
     return std::unexpected{kEntry.error()};
   }
   return kEntry->object != 0
-             ? FindPlayerWorld(kEntry->object, expectedTable)
+             ? FindPlayerWorld(kEntry->object, expectedTable, profile)
              : std::expected<std::optional<PlayerWorld>, std::error_code>{
                    std::nullopt};
-}
-
-[[nodiscard]] std::expected<internal::Placement, std::error_code> Placement(
-    std::uintptr_t entity) noexcept {
-  const auto kTable{rgf::process::ReadAt<std::uintptr_t>(entity)};
-  if (!kTable) {
-    return std::unexpected{kTable.error()};
-  }
-  const auto kPlacement{rgf::process::ReadAt<internal::GetPlacementFn>(
-      *kTable + (internal::kPlacementSlot * sizeof(std::uintptr_t)))};
-  if (!kPlacement) {
-    return std::unexpected{kPlacement.error()};
-  }
-  internal::Placement placement{};
-  (*kPlacement)(std::bit_cast<const internal::Entity*>(entity), &placement);
-  return placement;
-}
-
-[[nodiscard]] std::expected<std::optional<rgf::math::Aabb>, std::error_code>
-Bounds(std::uintptr_t entity) noexcept {
-  const auto kTable{rgf::process::ReadAt<std::uintptr_t>(entity)};
-  if (!kTable) {
-    return std::unexpected{kTable.error()};
-  }
-  const auto kGetRenderable{rgf::process::ReadAt<internal::GetRenderableFn>(
-      *kTable + (internal::kRenderableSlot * sizeof(std::uintptr_t)))};
-  if (!kGetRenderable) {
-    return std::unexpected{kGetRenderable.error()};
-  }
-  const auto* const kRenderable{
-      (*kGetRenderable)(std::bit_cast<const internal::Entity*>(entity))};
-  if (kRenderable == nullptr) {
-    return std::nullopt;
-  }
-  const auto kRenderTable{rgf::process::ReadAt<std::uintptr_t>(
-      std::bit_cast<std::uintptr_t>(kRenderable))};
-  if (!kRenderTable) {
-    return std::unexpected{kRenderTable.error()};
-  }
-  const auto kBounds{rgf::process::ReadAt<internal::GetWorldBoundsFn>(
-      *kRenderTable + (internal::kWorldBoundsSlot * sizeof(std::uintptr_t)))};
-  if (!kBounds) {
-    return std::unexpected{kBounds.error()};
-  }
-  rgf::math::Aabb bounds{};
-  (*kBounds)(kRenderable, &bounds);
-  return bounds.IsValid(kMaximumObjectSpan) ? std::optional{bounds}
-                                            : std::nullopt;
 }
 
 [[nodiscard]] ObjectKind Kind(std::string_view name) noexcept {
@@ -174,19 +174,18 @@ Bounds(std::uintptr_t entity) noexcept {
 }
 
 [[nodiscard]] std::expected<ObjectKind, std::error_code> ObjectType(
-    std::uintptr_t object) {
+    std::uintptr_t object, const SceneProfile& profile) {
   const auto kTable{rgf::process::ReadAt<std::uintptr_t>(object)};
   if (!kTable) {
     return std::unexpected{kTable.error()};
   }
-  const auto kGetClass{rgf::process::ReadAt<internal::GetClassFn>(*kTable)};
+  const auto kGetClass{rgf::process::ReadAt<GetClassFn>(*kTable)};
   if (!kGetClass) {
     return std::unexpected{kGetClass.error()};
   }
-  const auto kClass{
-      (*kGetClass)(std::bit_cast<const internal::Entity*>(object))};
-  const auto kNamePointer{rgf::process::ReadAt<std::uintptr_t>(
-      kClass + internal::kClassNameOffset)};
+  const auto kClass{(*kGetClass)(std::bit_cast<const void*>(object))};
+  const auto kNamePointer{
+      rgf::process::ReadAt<std::uintptr_t>(kClass + profile.classNameOffset)};
   if (!kNamePointer) {
     return std::unexpected{kNamePointer.error()};
   }
@@ -201,9 +200,9 @@ Bounds(std::uintptr_t entity) noexcept {
 }
 
 [[nodiscard]] std::expected<std::vector<SceneObject>, std::error_code> Objects(
-    std::uintptr_t world) {
-  const auto kEntities{rgf::process::ReadAt<internal::PointerArray>(
-      world + internal::kWorldEntitiesOffset)};
+    std::uintptr_t world, const SceneProfile& profile) {
+  const auto kEntities{
+      rgf::process::ReadAt<PointerArray>(world + profile.worldEntitiesOffset)};
   if (!kEntities) {
     return std::unexpected{kEntities.error()};
   }
@@ -219,18 +218,21 @@ Bounds(std::uintptr_t entity) noexcept {
     if (!kObject) {
       return std::unexpected{kObject.error()};
     }
-    const auto kKind{ObjectType(*kObject)};
+    if (*kObject == 0) {
+      continue;
+    }
+    const auto kKind{ObjectType(*kObject, profile)};
     if (!kKind) {
       return std::unexpected{kKind.error()};
     }
     if (*kKind == ObjectKind::Unknown) {
       continue;
     }
-    const auto kBounds{Bounds(*kObject)};
+    const auto kBounds{profile.bounds(*kObject)};
     if (!kBounds) {
       return std::unexpected{kBounds.error()};
     }
-    if (*kBounds) {
+    if (*kBounds && (**kBounds).IsValid(kMaximumObjectSpan)) {
       objects.push_back(SceneObject{.bounds = **kBounds, .kind = *kKind});
     }
   }
@@ -239,11 +241,12 @@ Bounds(std::uintptr_t entity) noexcept {
 
 }  // namespace
 
-Scene::Scene(const Module& module) noexcept : kModule_{module} {}
+Scene::Scene(std::uintptr_t base, const SceneProfile& profile) noexcept
+    : kBase_{base}, kProfile_{profile} {}
 
 std::expected<std::optional<PlayerWorld>, std::error_code> Scene::World() {
-  const auto kRegistry{rgf::process::ReadAt<internal::PointerArray>(
-      kModule_.Base() + internal::kHandleRegistryRva)};
+  const auto kRegistry{
+      rgf::process::ReadAt<PointerArray>(kBase_ + kProfile_.handleRegistryRva)};
   if (!kRegistry) {
     return std::unexpected{kRegistry.error()};
   }
@@ -251,9 +254,10 @@ std::expected<std::optional<PlayerWorld>, std::error_code> Scene::World() {
       kRegistry->capacity < kRegistry->count) {
     return std::unexpected{std::make_error_code(std::errc::value_too_large)};
   }
-  const auto kPlayerTable{kModule_.Base() + internal::kPlayerTableRva};
+  const auto kPlayerTable{kBase_ + kProfile_.playerTableRva};
   if (playerIndex_) {
-    const auto kWorld{EntryWorld(*kRegistry, *playerIndex_, kPlayerTable)};
+    const auto kWorld{
+        EntryWorld(*kRegistry, *playerIndex_, kPlayerTable, kProfile_)};
     if (!kWorld) {
       return std::unexpected{kWorld.error()};
     }
@@ -264,7 +268,7 @@ std::expected<std::optional<PlayerWorld>, std::error_code> Scene::World() {
   }
   for (std::int32_t index{}; index < kRegistry->count; ++index) {
     const auto kWorld{EntryWorld(*kRegistry, static_cast<std::uint32_t>(index),
-                                 kPlayerTable)};
+                                 kPlayerTable, kProfile_)};
     if (!kWorld) {
       return std::unexpected{kWorld.error()};
     }
@@ -277,9 +281,12 @@ std::expected<std::optional<PlayerWorld>, std::error_code> Scene::World() {
 }
 
 std::expected<std::optional<SceneFrame>, std::error_code> Scene::Capture(
-    const internal::Renderer* renderer) {
-  const auto kAddress{std::bit_cast<std::uintptr_t>(renderer)};
-  const auto kPrimary{PrimaryRegion(kModule_, kAddress)};
+    std::uintptr_t renderer, rgf::render::SurfaceSize surface) {
+  if (kProfile_.position == nullptr || kProfile_.bounds == nullptr) {
+    return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
+  }
+  const auto kAddress{renderer};
+  const auto kPrimary{PrimaryRegion(surface, kAddress, kProfile_)};
   if (!kPrimary) {
     return std::unexpected{kPrimary.error()};
   }
@@ -287,12 +294,12 @@ std::expected<std::optional<SceneFrame>, std::error_code> Scene::Capture(
     return std::nullopt;
   }
   const auto kCamera{rgf::process::ReadAt<internal::Camera>(
-      kAddress + internal::kRendererCameraOffset)};
+      kAddress + kProfile_.rendererCameraOffset)};
   if (!kCamera) {
     return std::unexpected{kCamera.error()};
   }
   const auto kProjection{ViewProjection(*kCamera)};
-  if (!kProjection) {
+  if (!kProjection || !FarPlane(*kCamera, kProfile_.minimumFarPlane)) {
     return std::nullopt;
   }
   const auto kWorld{World()};
@@ -302,16 +309,16 @@ std::expected<std::optional<SceneFrame>, std::error_code> Scene::Capture(
   if (!*kWorld) {
     return std::optional{SceneFrame{}};
   }
-  const auto kPlayerPlacement{Placement((*kWorld)->player)};
+  const auto kPlayerPlacement{kProfile_.position((*kWorld)->player)};
   if (!kPlayerPlacement) {
     return std::unexpected{kPlayerPlacement.error()};
   }
-  const auto kCameraDelta{CameraOrigin(*kCamera) - kPlayerPlacement->position};
+  const auto kCameraDelta{CameraOrigin(*kCamera) - *kPlayerPlacement};
   if (kCameraDelta.Dot(kCameraDelta) >
       kMaximumCameraDistance * kMaximumCameraDistance) {
     return std::nullopt;
   }
-  auto objects{Objects((*kWorld)->world)};
+  auto objects{Objects((*kWorld)->world, kProfile_)};
   if (!objects) {
     return std::unexpected{objects.error()};
   }

@@ -108,7 +108,7 @@ The [private FC3 headers](../src/integrations/fc3/internal) live in the adapter 
 
 For Qt drawing, [`drawing_types.hpp`](../include/rgf/render/qt/drawing_types.hpp) defines `PointF`, `RectF`, and `Color` in `rgf::render::qt`. The [paint API](../include/rgf/render/qt/paint_api.hpp) provides opaque types, callback signatures, and the paint slots used by Telegram. The ABI describes Qt 6.12.0 built with MSVC for Windows x64. The adapter owns application addresses and build checks. Use `rgf::render::qt` for public types previously qualified with `internal` and rebuild clients.
 
-The [Doom 3 menu](../include/integrations/doom3/menu.hpp) and [Talos menu](../include/integrations/talos/menu.hpp) each include a small header for their own input types. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
+The [Doom 3 menu](../include/integrations/doom3/menu.hpp) includes a small header for its own input types. Talos keeps its [Windows menu](../src/integrations/talos/windows/menu.hpp) and [Linux menu](../src/integrations/talos/linux/menu.hpp) in separate platform directories, alongside their module and scene bindings. Its native layouts use matching `windows/layout.hpp` and `linux/layout.hpp` paths. Projection uses the [Doom 3 render view](../include/integrations/doom3/internal/render_view.hpp) or the [Talos camera](../include/integrations/talos/internal/camera.hpp). Neither menu nor projection needs the full application layout.
 
 ### Graphics dependencies
 
@@ -130,7 +130,7 @@ The [OpenGL API](../include/rgf/render/opengl) exposes the overlay and swap call
 
 The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. Far Cry 3 owns its [frame drawing and diagnostic panels](../src/integrations/fc3/esp). The former `esp/internal` headers are private to this implementation.
 
-Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). `DrawMenuFooter` replaces `DrawUnloadButton` and draws the separator, keyboard hint, and unload button. Each adapter owns the title, controls, input handling, and response to the unload button.
+Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). Each adapter supplies a button label and an optional keyboard hint through `MenuFooter`. `DrawMenuFooter` draws a separator, the hint when present, and the button. The adapter handles the click.
 
 Doom 3's native camera layout, AI classification, physics access, input state, and settings remain in `integrations/doom3`. Its game-draw hook captures a scene snapshot, and its OpenGL callback projects that snapshot and calls the shared drawing primitive. The addresses identifying the Steam game-draw entry belong to this adapter. The common `SwapBuffers` hook belongs to the graphics backend. See the [Doom 3 adapter](adapters/doom3.md).
 

@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <expected>
 #include <integrations/talos/esp.hpp>
-#include <integrations/talos/menu.hpp>
 #include <integrations/talos/module.hpp>
 #include <integrations/talos/scene.hpp>
 #include <integrations/talos/talos.hpp>
@@ -24,7 +23,10 @@
 #include <string>
 #include <utility>
 
-#include "internal/report.hpp"
+#include "../internal/report.hpp"
+#include "menu.hpp"
+#include "module.hpp"
+#include "scene.hpp"
 
 namespace integrations::talos {
 namespace {
@@ -34,14 +36,6 @@ using DestroySwapchainFn = PFN_vkDestroySwapchainKHR;
 using QueuePresentFn = PFN_vkQueuePresentKHR;
 
 struct Hooks {
-  rgf::hook::InlineHook input;
-  rgf::hook::InlineHook scene;
-  rgf::hook::VmtHook destroy;
-  rgf::hook::VmtHook present;
-  std::size_t enabled{};
-  bool inputEnabled{};
-  bool sceneEnabled{};
-
   [[nodiscard]] std::array<rgf::hook::VmtHook*, kVmtHookCount>
   Entries() noexcept {
     return {&destroy, &present};
@@ -98,6 +92,14 @@ struct Hooks {
   [[nodiscard]] bool PresentEnabled() noexcept {
     return enabled == Entries().size();
   }
+
+  rgf::hook::InlineHook input;
+  rgf::hook::InlineHook scene;
+  rgf::hook::VmtHook destroy;
+  rgf::hook::VmtHook present;
+  std::size_t enabled{};
+  bool inputEnabled{};
+  bool sceneEnabled{};
 };
 
 class Session {
@@ -107,11 +109,13 @@ class Session {
       : kModule_{std::move(module)},
         kWindow_{window},
         menu_{settings_, window},
-        scene_{kModule_},
+        scene_{kModule_.Base(), windows_profile::GetSceneProfile()},
         hooks_{std::move(hooks)},
         overlay_{std::move(overlay)},
-        kInputOriginal_{hooks_.input.Original<internal::InputMessageFn>()},
-        kSceneOriginal_{hooks_.scene.Original<internal::Set2DProjectionFn>()},
+        kInputOriginal_{
+            hooks_.input.Original<windows_profile::InputMessageFn>()},
+        kSceneOriginal_{
+            hooks_.scene.Original<windows_profile::Set2DProjectionFn>()},
         kDestroyOriginal_{hooks_.destroy.Original<PFN_vkDestroySwapchainKHR>()},
         kPresentOriginal_{hooks_.present.Original<PFN_vkQueuePresentKHR>()} {}
 
@@ -129,7 +133,7 @@ class Session {
 
   static void InputMessage(const MSG* message,
                            std::int32_t background) noexcept;
-  static void Set2DProjection(internal::Renderer* renderer) noexcept;
+  static void Set2DProjection(windows_profile::Renderer* renderer) noexcept;
   static void VKAPI_CALL
   DestroySwapchain(VkDevice device, VkSwapchainKHR swapchain,
                    const VkAllocationCallbacks* allocator) noexcept;
@@ -140,7 +144,7 @@ class Session {
   [[nodiscard]] std::optional<VkSemaphore> Draw(
       const VkPresentInfoKHR& present) noexcept;
   void Clean() noexcept;
-  void Capture(const internal::Renderer* renderer) noexcept;
+  void Capture(const windows_profile::Renderer* renderer) noexcept;
   void Fail(const std::error_code& error) noexcept;
   static void OverlayInput() noexcept;
   static void OverlayFrame() noexcept;
@@ -148,12 +152,12 @@ class Session {
   const Module kModule_;
   HWND__* const kWindow_;
   Settings settings_;
-  Menu menu_;
+  WindowsMenu menu_;
   Scene scene_;
   Hooks hooks_;
   rgf::render::vulkan::Overlay overlay_;
-  const internal::InputMessageFn kInputOriginal_;
-  const internal::Set2DProjectionFn kSceneOriginal_;
+  const windows_profile::InputMessageFn kInputOriginal_;
+  const windows_profile::Set2DProjectionFn kSceneOriginal_;
   const DestroySwapchainFn kDestroyOriginal_;
   const QueuePresentFn kPresentOriginal_;
   std::atomic<bool> stopping_{false};
@@ -222,7 +226,7 @@ void Session::InputMessage(const MSG* message,
       session.Fail(kMessage.error());
     }
     if (session.settings_.menu.load()) {
-      const auto kCleared{session.kModule_.ClearInput()};
+      const auto kCleared{windows_profile::ClearInput(session.kModule_)};
       if (!kCleared) {
         session.Fail(kCleared.error());
       }
@@ -232,7 +236,7 @@ void Session::InputMessage(const MSG* message,
   session.kInputOriginal_(message, background);
 }
 
-void Session::Set2DProjection(internal::Renderer* renderer) noexcept {
+void Session::Set2DProjection(windows_profile::Renderer* renderer) noexcept {
   const rgf::app::DetourGuard kGuard{};
   Session& session{*CurrentSession().load()};
   session.sessionStats_.sampled.fetch_add(1, std::memory_order_relaxed);
@@ -242,12 +246,15 @@ void Session::Set2DProjection(internal::Renderer* renderer) noexcept {
   session.kSceneOriginal_(renderer);
 }
 
-void Session::Capture(const internal::Renderer* renderer) noexcept {
+void Session::Capture(const windows_profile::Renderer* renderer) noexcept {
   if (!settings_.esp.load()) {
     return;
   }
   try {
-    auto frame{scene_.Capture(renderer)};
+    auto frame{kModule_.Extent().and_then([&](VkExtent2D extent) {
+      return scene_.Capture(std::bit_cast<std::uintptr_t>(renderer),
+                            {.width = extent.width, .height = extent.height});
+    })};
     if (!frame) {
       Fail(frame.error());
       return;
@@ -379,13 +386,13 @@ void Session::Report() const { internal::LogReport(sessionStats_, settings_); }
 
 [[nodiscard]] std::expected<Hooks, std::error_code> CreateHooks(
     const Module& module) {
-  auto input{rgf::hook::InlineHook::Create(module.InputMessage(),
-                                           &Session::InputMessage)};
+  auto input{rgf::hook::InlineHook::Create(
+      windows_profile::InputMessage(module), &Session::InputMessage)};
   if (!input) {
     return std::unexpected{input.error()};
   }
-  auto scene{rgf::hook::InlineHook::Create(module.Set2DProjection(),
-                                           &Session::Set2DProjection)};
+  auto scene{rgf::hook::InlineHook::Create(
+      windows_profile::Set2DProjection(module), &Session::Set2DProjection)};
   if (!scene) {
     return std::unexpected{scene.error()};
   }
