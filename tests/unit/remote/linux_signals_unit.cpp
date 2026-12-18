@@ -12,25 +12,27 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <fstream>
 #include <initializer_list>
-#include <ios>
 #include <optional>
 #include <rgf/remote/process.hpp>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <vector>
+
+#include "linux_test_support.hpp"
 
 namespace {
 
 using rgf::remote::TracedThread;
 using rgf::remote::TraceError;
 using rgf::remote::TraceOperation;
+using rgf::remote::test::ChildPipe;
+using rgf::remote::test::HasMapping;
+using rgf::remote::test::kChildAlarmSeconds;
+using rgf::remote::test::kPageSize;
+using rgf::remote::test::StopSpinChild;
 
-constexpr std::size_t kPageSize{4096};
-constexpr unsigned kChildAlarmSeconds{5};
 constexpr std::string_view kProbePath{RGF_REMOTE_PROBE_PATH};
 
 std::optional<__ptrace_request> gFailNext;
@@ -118,24 +120,6 @@ void ReceiveSignal(int signal, siginfo_t* info, void* /*ctx*/) {
   _exit(0);
 }
 
-bool HasMapping(pid_t pid, void* addr, std::size_t size) {
-  std::ifstream maps{"/proc/" + std::to_string(pid) + "/maps"};
-  std::string line;
-  const auto kTarget{reinterpret_cast<std::uintptr_t>(addr)};
-  while (std::getline(maps, line)) {
-    std::istringstream fields{line};
-    std::uintptr_t start{};
-    std::uintptr_t end{};
-    char dash{};
-    if ((fields >> std::hex >> start >> dash >> end) && dash == '-') {
-      if (start <= kTarget && kTarget + size <= end) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 std::optional<SignalEvent> ReadEvent(int fd) {
   SignalEvent event{};
   const ssize_t kBytes{read(fd, &event, sizeof(event))};
@@ -159,11 +143,7 @@ std::vector<SignalEvent> ReadEvents(int fd, std::size_t count) {
 }
 
 void FinishChildAndExpectEof(pid_t child, int readFd) {
-  ASSERT_EQ(kill(child, SIGUSR2), 0);
-  int status{};
-  ASSERT_EQ(waitpid(child, &status, 0), child);
-  ASSERT_TRUE(WIFEXITED(status));
-  EXPECT_EQ(WEXITSTATUS(status), 0);
+  StopSpinChild(child);
   EXPECT_FALSE(ReadEvent(readFd).has_value());
 }
 
@@ -194,18 +174,7 @@ void CheckDetachAfterFailure(TracedThread& thread) {
   EXPECT_EQ(gResumeSignal, 0);
 }
 
-struct ChildHarness {
-  pid_t pid{};
-  int readFd{-1};
-
-  ~ChildHarness() {
-    if (readFd >= 0) {
-      close(readFd);
-    }
-  }
-};
-
-ChildHarness SpawnChild(bool blockWinch = false) {
+ChildPipe SpawnChild(bool blockWinch = false) {
   std::array<int, 2> fds{};
   if (pipe(fds.data()) != 0) {
     return {};
@@ -229,11 +198,11 @@ ChildHarness SpawnChild(bool blockWinch = false) {
     waitpid(kChild, nullptr, 0);
     return {};
   }
-  return ChildHarness{.pid = kChild, .readFd = fds[0]};
+  return ChildPipe{.pid = kChild, .readFd = fds[0]};
 }
 
 void RunStepScenario(std::initializer_list<int> expectedSignals, auto test) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
@@ -262,6 +231,27 @@ class LinuxSignalsUnit : public ::testing::Test {
   void SetUp() override { ResetWrapperState(); }
   void TearDown() override { ResetWrapperState(); }
 };
+
+struct ConcurrentSignalCase {
+  const char* name;
+  int injectedSignal;
+  int attachVal;
+};
+
+class LinuxAllocateConcurrentSignalUnit
+    : public LinuxSignalsUnit,
+      public ::testing::WithParamInterface<ConcurrentSignalCase> {};
+
+struct DlopenFailureCase {
+  const char* name;
+  __ptrace_request failRequest;
+  TraceOperation expectedOperation;
+  int attachVal;
+};
+
+class LinuxDlopenFailureUnit
+    : public LinuxSignalsUnit,
+      public ::testing::WithParamInterface<DlopenFailureCase> {};
 
 }  // namespace
 
@@ -422,7 +412,7 @@ TEST_F(LinuxSignalsUnit, StepAfterClassificationFailure) {
 }
 
 TEST_F(LinuxSignalsUnit, AttachFailureAtInterruptReportsInterruptError) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   gFailNext = PTRACE_INTERRUPT;
@@ -438,7 +428,7 @@ TEST_F(LinuxSignalsUnit, AttachFailureAtInterruptReportsInterruptError) {
 
 TEST_F(LinuxSignalsUnit,
        AllocateAndDeallocatePreservePendingSiginfoAndSignalMask) {
-  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  const ChildPipe kChild{SpawnChild(/*blockWinch=*/true)};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -471,16 +461,18 @@ TEST_F(LinuxSignalsUnit,
   FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
-TEST_F(LinuxSignalsUnit, AllocateBlocksConcurrentAsyncSignalWithoutLoss) {
-  const ChildHarness kChild{SpawnChild()};
+TEST_P(LinuxAllocateConcurrentSignalUnit,
+       AllocatePreservesPendingAndConcurrentSignal) {
+  const auto& kCase{GetParam()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
-  gSignalOnAttachVal = 111;
+  gSignalOnAttachVal = kCase.attachVal;
   auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
-  gInjectSignalBeforeStep = SIGALRM;
+  gInjectSignalBeforeStep = kCase.injectedSignal;
   const auto kPtr{thread->Allocate(kPageSize)};
   ASSERT_TRUE(kPtr.has_value()) << kPtr.error().code.message();
   ASSERT_TRUE(HasMapping(kChild.pid, *kPtr, kPageSize));
@@ -489,44 +481,30 @@ TEST_F(LinuxSignalsUnit, AllocateBlocksConcurrentAsyncSignalWithoutLoss) {
 
   const std::vector<SignalEvent> kEvents{ReadEvents(kChild.readFd, 2)};
   ASSERT_EQ(kEvents.size(), 2U);
-  EXPECT_TRUE(std::ranges::any_of(kEvents, [](const SignalEvent& event) {
-    return event.sig == SIGUSR1 && event.sival == 111;
+  EXPECT_TRUE(std::ranges::any_of(kEvents, [&](const SignalEvent& event) {
+    return event.sig == SIGUSR1 && event.sival == kCase.attachVal;
   }));
-  EXPECT_TRUE(std::ranges::any_of(
-      kEvents, [](const SignalEvent& event) { return event.sig == SIGALRM; }));
+  EXPECT_TRUE(std::ranges::any_of(kEvents, [&](const SignalEvent& event) {
+    return event.sig == kCase.injectedSignal;
+  }));
 
   FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
-TEST_F(LinuxSignalsUnit, AllocateHandlesExternalSigtrapAlongsidePendingSignal) {
-  const ChildHarness kChild{SpawnChild()};
-  ASSERT_GT(kChild.pid, 0);
-
-  gSignalOnAttach = SIGUSR1;
-  gSignalOnAttachVal = 222;
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
-  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
-
-  gInjectSignalBeforeStep = SIGTRAP;
-  const auto kPtr{thread->Allocate(kPageSize)};
-  ASSERT_TRUE(kPtr.has_value()) << kPtr.error().code.message();
-  ASSERT_TRUE(HasMapping(kChild.pid, *kPtr, kPageSize));
-  ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
-  ASSERT_TRUE(thread->Detach().has_value());
-
-  const std::vector<SignalEvent> kEvents{ReadEvents(kChild.readFd, 2)};
-  ASSERT_EQ(kEvents.size(), 2U);
-  EXPECT_TRUE(std::ranges::any_of(kEvents, [](const SignalEvent& event) {
-    return event.sig == SIGUSR1 && event.sival == 222;
-  }));
-  EXPECT_TRUE(std::ranges::any_of(
-      kEvents, [](const SignalEvent& event) { return event.sig == SIGTRAP; }));
-
-  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
-}
+INSTANTIATE_TEST_SUITE_P(
+    ConcurrentSignals, LinuxAllocateConcurrentSignalUnit,
+    ::testing::Values(ConcurrentSignalCase{.name = "Sigalrm",
+                                           .injectedSignal = SIGALRM,
+                                           .attachVal = 111},
+                      ConcurrentSignalCase{.name = "Sigtrap",
+                                           .injectedSignal = SIGTRAP,
+                                           .attachVal = 222}),
+    [](const ::testing::TestParamInfo<ConcurrentSignalCase>& info) {
+      return std::string{info.param.name};
+    });
 
 TEST_F(LinuxSignalsUnit, AllocatePreservesExternalSigtrapWithoutPriorSignal) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
@@ -546,7 +524,7 @@ TEST_F(LinuxSignalsUnit, AllocatePreservesExternalSigtrapWithoutPriorSignal) {
 }
 
 TEST_F(LinuxSignalsUnit, AllocatePreservesPendingSigtrapFromAttach) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGTRAP;
@@ -566,7 +544,7 @@ TEST_F(LinuxSignalsUnit, AllocatePreservesPendingSigtrapFromAttach) {
 }
 
 TEST_F(LinuxSignalsUnit, AllocateWithPendingSignalThenStepIntoHandler) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -591,7 +569,7 @@ TEST_F(LinuxSignalsUnit, AllocateWithPendingSignalThenStepIntoHandler) {
 }
 
 TEST_F(LinuxSignalsUnit, AllocateHandlesConcurrentSigstopAlongsidePendingSig) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -620,7 +598,7 @@ TEST_F(LinuxSignalsUnit, AllocateHandlesConcurrentSigstopAlongsidePendingSig) {
 }
 
 TEST_F(LinuxSignalsUnit, FailedSinglestepDuringAllocatePreservesSignalAndMask) {
-  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  const ChildPipe kChild{SpawnChild(/*blockWinch=*/true)};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -644,7 +622,7 @@ TEST_F(LinuxSignalsUnit, FailedSinglestepDuringAllocatePreservesSignalAndMask) {
 }
 
 TEST_F(LinuxSignalsUnit, FailedWriteRegsDuringAllocateRestoresMaskAndSignal) {
-  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  const ChildPipe kChild{SpawnChild(/*blockWinch=*/true)};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -676,7 +654,7 @@ TEST_F(LinuxSignalsUnit, FailedWriteRegsDuringAllocateRestoresMaskAndSignal) {
 }
 
 TEST_F(LinuxSignalsUnit, FailedGetSignalMaskDuringAllocatePreservesSignal) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -700,7 +678,7 @@ TEST_F(LinuxSignalsUnit, FailedGetSignalMaskDuringAllocatePreservesSignal) {
 }
 
 TEST_F(LinuxSignalsUnit, SigkillDuringAllocateReturnsNoSuchProcess) {
-  const ChildHarness kChild{SpawnChild()};
+  const ChildPipe kChild{SpawnChild()};
   ASSERT_GT(kChild.pid, 0);
 
   auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
@@ -719,7 +697,7 @@ TEST_F(LinuxSignalsUnit, SigkillDuringAllocateReturnsNoSuchProcess) {
 }
 
 TEST_F(LinuxSignalsUnit, DlopenPreservesPendingSignalAndCustomMask) {
-  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+  const ChildPipe kChild{SpawnChild(/*blockWinch=*/true)};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
@@ -740,50 +718,42 @@ TEST_F(LinuxSignalsUnit, DlopenPreservesPendingSignalAndCustomMask) {
   FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
-TEST_F(LinuxSignalsUnit, FailedContinueDuringDlopenPreservesSignalAndMask) {
-  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
+TEST_P(LinuxDlopenFailureUnit, FailedPtraceDuringDlopenPreservesSignalAndMask) {
+  const auto& kCase{GetParam()};
+  const ChildPipe kChild{SpawnChild(/*blockWinch=*/true)};
   ASSERT_GT(kChild.pid, 0);
 
   gSignalOnAttach = SIGUSR1;
-  gSignalOnAttachVal = 778;
+  gSignalOnAttachVal = kCase.attachVal;
   auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
   ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
 
-  gFailNext = PTRACE_CONT;
+  gFailNext = kCase.failRequest;
   const auto kHandle{thread->Dlopen(kProbePath)};
   ASSERT_FALSE(kHandle.has_value());
-  EXPECT_EQ(kHandle.error().operation, TraceOperation::Continue);
+  EXPECT_EQ(kHandle.error().operation, kCase.expectedOperation);
   EXPECT_EQ(kHandle.error().code, std::make_error_code(std::errc::io_error));
   ASSERT_TRUE(thread->Detach().has_value());
 
   const auto kEvent{ReadEvent(kChild.readFd)};
   ASSERT_TRUE(kEvent.has_value());
   EXPECT_EQ(kEvent->sig, SIGUSR1);
-  EXPECT_EQ(kEvent->sival, 778);
+  EXPECT_EQ(kEvent->sival, kCase.attachVal);
 
   FinishChildAndExpectEof(kChild.pid, kChild.readFd);
 }
 
-TEST_F(LinuxSignalsUnit, FailedFpReadDuringDlopenPreservesSignalAndMask) {
-  const ChildHarness kChild{SpawnChild(/*blockWinch=*/true)};
-  ASSERT_GT(kChild.pid, 0);
-
-  gSignalOnAttach = SIGUSR1;
-  gSignalOnAttachVal = 779;
-  auto thread{TracedThread::Attach(kChild.pid, kChild.pid)};
-  ASSERT_TRUE(thread.has_value()) << thread.error().code.message();
-
-  gFailNext = PTRACE_GETREGSET;
-  const auto kHandle{thread->Dlopen(kProbePath)};
-  ASSERT_FALSE(kHandle.has_value());
-  EXPECT_EQ(kHandle.error().operation, TraceOperation::ReadFpRegisters);
-  EXPECT_EQ(kHandle.error().code, std::make_error_code(std::errc::io_error));
-  ASSERT_TRUE(thread->Detach().has_value());
-
-  const auto kEvent{ReadEvent(kChild.readFd)};
-  ASSERT_TRUE(kEvent.has_value());
-  EXPECT_EQ(kEvent->sig, SIGUSR1);
-  EXPECT_EQ(kEvent->sival, 779);
-
-  FinishChildAndExpectEof(kChild.pid, kChild.readFd);
-}
+INSTANTIATE_TEST_SUITE_P(
+    PtraceFailures, LinuxDlopenFailureUnit,
+    ::testing::Values(
+        DlopenFailureCase{.name = "Continue",
+                          .failRequest = PTRACE_CONT,
+                          .expectedOperation = TraceOperation::Continue,
+                          .attachVal = 778},
+        DlopenFailureCase{.name = "ReadFpRegisters",
+                          .failRequest = PTRACE_GETREGSET,
+                          .expectedOperation = TraceOperation::ReadFpRegisters,
+                          .attachVal = 779}),
+    [](const ::testing::TestParamInfo<DlopenFailureCase>& info) {
+      return std::string{info.param.name};
+    });

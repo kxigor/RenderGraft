@@ -26,6 +26,8 @@ elseif(LINUX)
   add_gtest(remote_unit
     SOURCES
       error_unit.cpp
+      linux_dlopen_unit.cpp
+      linux_memory_unit.cpp
       linux_process_unit.cpp
     LIBRARIES rgf::remote
     INCLUDE_DIRECTORIES "${rgf_unit_dir}"
