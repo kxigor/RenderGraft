@@ -578,10 +578,7 @@ TEST_F(LinuxSignalsUnit, AllocateHandlesConcurrentSigstopAlongsidePendingSig) {
   ASSERT_TRUE(thread->Deallocate(*kPtr, kPageSize).has_value());
   ASSERT_TRUE(thread->Detach().has_value());
 
-  int status{};
-  ASSERT_EQ(waitpid(child.Pid(), &status, WUNTRACED), child.Pid());
-  ASSERT_TRUE(WIFSTOPPED(status));
-  EXPECT_EQ(WSTOPSIG(status), SIGSTOP);
+  child.WaitForStop(SIGSTOP);
   ASSERT_EQ(kill(child.Pid(), SIGCONT), 0);
 
   const auto kEvent{ReadEvent(child.ReadFd())};

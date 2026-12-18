@@ -78,6 +78,17 @@ class ChildPipe final {
     pid_ = 0;
   }
 
+  void WaitForStop(int expectedSignal) {
+    ASSERT_GT(pid_, 0);
+    int status{};
+    ASSERT_EQ(WaitPid(pid_, &status, WUNTRACED), pid_);
+    if (!WIFSTOPPED(status)) {
+      pid_ = 0;
+    }
+    ASSERT_TRUE(WIFSTOPPED(status));
+    EXPECT_EQ(WSTOPSIG(status), expectedSignal);
+  }
+
   void TerminateAndWait() {
     ASSERT_GT(pid_, 0);
     kill(pid_, SIGTERM);
@@ -98,10 +109,10 @@ class ChildPipe final {
   }
 
  private:
-  static pid_t WaitPid(pid_t pid, int* status) noexcept {
+  static pid_t WaitPid(pid_t pid, int* status, int options = 0) noexcept {
     pid_t result{};
     do {
-      result = waitpid(pid, status, 0);
+      result = waitpid(pid, status, options);
     } while (result == -1 && errno == EINTR);
     return result;
   }
