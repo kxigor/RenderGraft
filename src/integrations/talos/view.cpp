@@ -29,7 +29,7 @@ void DrawStatus() noexcept {
                text.data());
 }
 
-void DrawMenu(Settings& settings) noexcept {
+void DrawMenu(Settings& settings, rgf::ui::MenuFooter footer) noexcept {
   bool open{settings.menu.load()};
   if (!open) {
     return;
@@ -41,7 +41,7 @@ void DrawMenu(Settings& settings) noexcept {
     if (ImGui::Checkbox("Object ESP", &esp)) {
       settings.esp.store(esp);
     }
-    if (rgf::ui::DrawMenuFooter()) {
+    if (rgf::ui::DrawMenuFooter(footer)) {
       settings.unload.store(true);
     }
   }

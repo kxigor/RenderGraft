@@ -12,14 +12,15 @@ void SetNextMenuLayout() noexcept {
   ImGui::SetNextWindowSize(ImVec2{kMenuWidth, 0.0F}, ImGuiCond_Always);
 }
 
-bool DrawMenuFooter() noexcept {
+bool DrawMenuFooter(const MenuFooter& footer) noexcept {
+  if (footer.button == nullptr || *footer.button == '\0') {
+    return false;
+  }
   ImGui::Separator();
-#ifdef _WIN32
-  ImGui::TextDisabled("Insert: menu   End: unload");
-  return ImGui::Button("Unload DLL");
-#else
-  return ImGui::Button("Stop overlay");
-#endif
+  if (footer.hint != nullptr && *footer.hint != '\0') {
+    ImGui::TextDisabled("%s", footer.hint);
+  }
+  return ImGui::Button(footer.button);
 }
 
 }  // namespace rgf::ui

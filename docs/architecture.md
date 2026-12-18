@@ -130,7 +130,7 @@ The [OpenGL API](../include/rgf/render/opengl) exposes the overlay and swap call
 
 The [labelled-box primitive](../include/rgf/ui/labelled_box.hpp) in `rgf::ui` takes a screen rectangle, a label, and a color. It depends on screen geometry and ImGui draw lists. Far Cry 3 owns its [frame drawing and diagnostic panels](../src/integrations/fc3/esp). The former `esp/internal` headers are private to this implementation.
 
-Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). `DrawMenuFooter` replaces `DrawUnloadButton` and draws the separator, keyboard hint, and unload button. Each adapter owns the title, controls, input handling, and response to the unload button.
+Doom 3 and Talos use the same [menu layout and footer](../include/rgf/ui/menu.hpp). Each adapter supplies a button label and an optional keyboard hint through `MenuFooter`. `DrawMenuFooter` draws a separator, the hint when present, and the button. The adapter handles the click.
 
 Doom 3's native camera layout, AI classification, physics access, input state, and settings remain in `integrations/doom3`. Its game-draw hook captures a scene snapshot, and its OpenGL callback projects that snapshot and calls the shared drawing primitive. The addresses identifying the Steam game-draw entry belong to this adapter. The common `SwapBuffers` hook belongs to the graphics backend. See the [Doom 3 adapter](adapters/doom3.md).
 

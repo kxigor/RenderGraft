@@ -8,6 +8,7 @@
 #include <integrations/talos/view.hpp>
 #include <limits>
 #include <rgf/math/scale.hpp>
+#include <rgf/ui/menu.hpp>
 #include <rgf/win/error.hpp>
 
 namespace integrations::talos {
@@ -121,6 +122,10 @@ void Menu::Input() noexcept {
   wheel_ = 0.0F;
 }
 
-void Menu::Draw() noexcept { DrawMenu(kSettings_); }
+void Menu::Draw() noexcept {
+  constexpr rgf::ui::MenuFooter kFooter{.button = "Unload DLL",
+                                        .hint = "Insert: menu   End: unload"};
+  DrawMenu(kSettings_, kFooter);
+}
 
 }  // namespace integrations::talos

@@ -6,6 +6,8 @@
 
 namespace {
 
+constexpr ImVec2 kDisplay{640.0F, 480.0F};
+
 void ExpectInitialLayout() {
   constexpr float kOffset{48.0F};
   constexpr float kWidth{360.0F};
@@ -14,8 +16,7 @@ void ExpectInitialLayout() {
   EXPECT_FLOAT_EQ(ImGui::GetWindowWidth(), kWidth);
 }
 
-TEST(MenuLayout, PositionsTheWindowAndWaitsForUserInput) {
-  constexpr ImVec2 kDisplay{640.0F, 480.0F};
+TEST(MenuLayout, PositionsTheWindowOnFirstUse) {
   const auto kGui{rgf::test::CreateGuiContext()};
   rgf::test::ConfigureGuiDisplay(kDisplay);
 
@@ -27,11 +28,39 @@ TEST(MenuLayout, PositionsTheWindowAndWaitsForUserInput) {
   EXPECT_TRUE(kVisible);
   if (kVisible) {
     ExpectInitialLayout();
-    EXPECT_FALSE(rgf::ui::DrawMenuFooter());
   }
   ImGui::End();
   ImGui::Render();
   EXPECT_TRUE(open);
+}
+
+float FooterHeight(const rgf::ui::MenuFooter& footer) {
+  const float kStart{ImGui::GetCursorPosY()};
+  EXPECT_FALSE(rgf::ui::DrawMenuFooter(footer));
+  if (footer.button != nullptr) {
+    EXPECT_EQ(ImGui::GetItemID(), ImGui::GetID(footer.button));
+  }
+  return ImGui::GetCursorPosY() - kStart;
+}
+
+TEST(MenuFooter, UsesTheButtonLabelAndReservesSpaceOnlyForVisibleHints) {
+  const auto kGui{rgf::test::CreateGuiContext()};
+  rgf::test::ConfigureGuiDisplay(kDisplay);
+
+  ImGui::NewFrame();
+  const bool kVisible{ImGui::Begin("Menu")};
+  EXPECT_TRUE(kVisible);
+  if (kVisible) {
+    EXPECT_FLOAT_EQ(FooterHeight({}), 0.0F);
+    const float kPlain{FooterHeight({.button = "Stop"})};
+    const float kEmpty{FooterHeight({.button = "Close", .hint = ""})};
+    const float kWithHint{
+        FooterHeight({.button = "Exit", .hint = "Press End"})};
+    EXPECT_FLOAT_EQ(kPlain, kEmpty);
+    EXPECT_GT(kWithHint, kPlain);
+  }
+  ImGui::End();
+  ImGui::Render();
 }
 
 }  // namespace
