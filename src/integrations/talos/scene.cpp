@@ -45,6 +45,18 @@ struct Rectangle {
 using GetClassFn = std::uintptr_t (*)(const void* entity);
 static_assert(sizeof(RegistryEntry) == kRegistryEntrySize);
 
+[[nodiscard]] bool FarPlane(const internal::Camera& camera,
+                            float minimum) noexcept {
+  constexpr std::size_t kDepth{2};
+  constexpr std::size_t kHomogeneous{rgf::math::kOrder - 1};
+  const auto& projection{camera.projection};
+  const float kDifference{std::fabs(projection.Cell(kDepth, kDepth) -
+                                    projection.Cell(kHomogeneous, kDepth))};
+  // Keep the infinite-far limit valid without dividing by zero.
+  return std::fabs(projection.Cell(kDepth, kHomogeneous)) >=
+         minimum * kDifference;
+}
+
 [[nodiscard]] std::expected<bool, std::error_code> PrimaryRegion(
     rgf::render::SurfaceSize extent, std::uintptr_t renderer,
     const SceneProfile& profile) noexcept {
@@ -76,7 +88,7 @@ static_assert(sizeof(RegistryEntry) == kRegistryEntrySize);
   constexpr double kScaleTolerance{0.02};
   const double kScaleX{static_cast<double>(kWidth) / extent.width};
   const double kScaleY{static_cast<double>(kHeight) / extent.height};
-  return std::fabs(kScaleX - kScaleY) <= kScaleTolerance;
+  return std::fabs((kScaleX / kScaleY) - 1.0) <= kScaleTolerance;
 }
 
 [[nodiscard]] std::expected<std::optional<PlayerWorld>, std::error_code>
@@ -287,7 +299,7 @@ std::expected<std::optional<SceneFrame>, std::error_code> Scene::Capture(
     return std::unexpected{kCamera.error()};
   }
   const auto kProjection{ViewProjection(*kCamera)};
-  if (!kProjection) {
+  if (!kProjection || !FarPlane(*kCamera, kProfile_.minimumFarPlane)) {
     return std::nullopt;
   }
   const auto kWorld{World()};

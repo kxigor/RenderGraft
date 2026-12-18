@@ -67,6 +67,7 @@ const SceneProfile& GetSceneProfile() noexcept {
       .rendererRegionOffset = kRendererRegionOffset,
       .regionRectanglesOffset = kRegionRectanglesOffset,
       .scaledRegions = true,
+      .minimumFarPlane = kMinimumWorldFarPlane,
       .position = &Position,
       .bounds = &Bounds};
   return kProfile;

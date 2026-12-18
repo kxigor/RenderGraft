@@ -118,6 +118,9 @@ renderable bounds using the Linux profile and System V calling convention.
 The adapter captures the perspective scene during the game's indexed Vulkan
 draw calls, before HUD rendering replaces its camera. It samples once per
 presentation and clears stale snapshots when no eligible scene was drawn.
+The foreground pass shares the player's camera origin but uses a different
+field of view. Its short far plane is excluded from world ESP; the selected
+world projection retains the game's current zoom.
 Primary viewports may use a lower render resolution with the same proportions
 as the presentation surface. Boxes are projected onto the presentation size.
 The object types and colors match the Windows adapter.

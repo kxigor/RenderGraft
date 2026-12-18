@@ -31,6 +31,7 @@ struct SceneProfile {
   std::uintptr_t rendererRegionOffset{};
   std::uintptr_t regionRectanglesOffset{};
   bool scaledRegions{};
+  float minimumFarPlane{};
   PositionFn position{};
   BoundsFn bounds{};
 };

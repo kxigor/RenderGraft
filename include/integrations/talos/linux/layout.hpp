@@ -38,6 +38,8 @@ inline constexpr std::uintptr_t kClassNameOffset{0x10};
 inline constexpr std::uintptr_t kRendererCameraOffset{0x3668};
 inline constexpr std::uintptr_t kRendererRegionOffset{0x46b0};
 inline constexpr std::uintptr_t kRegionRectanglesOffset{0x10};
+// The foreground pass clips at 100 units; the world camera has a long range.
+inline constexpr float kMinimumWorldFarPlane{1000.0F};
 
 // Steam native Linux x64 ELF ET_EXEC (base 0x400000), GNU build-id
 // ae65668313bb3f3c4fe60620472595931e464c6c.

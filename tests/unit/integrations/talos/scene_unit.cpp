@@ -172,6 +172,10 @@ TEST_F(SceneFixture, AcceptsScaledPrimaryRegionsOnlyWhenEnabled) {
   EXPECT_TRUE(kFrame->has_value());
   region.bottom /= 2;
   EXPECT_EQ(Capture(scene), std::nullopt);
+  constexpr std::int32_t kSmallSquare{16};
+  region.right = kSmallSquare;
+  region.bottom = kSmallSquare;
+  EXPECT_EQ(Capture(scene), std::nullopt);
 }
 
 TEST_F(SceneFixture, IgnoresUiAndDistantCameras) {
@@ -183,6 +187,33 @@ TEST_F(SceneFixture, IgnoresUiAndDistantCameras) {
   constexpr std::size_t kTranslationX{3};
   renderer.camera.view.at(kTranslationX) = -kDistantOrigin;
   EXPECT_EQ(Capture(scene), std::nullopt);
+}
+
+TEST_F(SceneFixture, RejectsForegroundClipRangeWithoutRejectingWorldZoom) {
+  Scene scene{0, profile};
+  constexpr std::size_t kDepthCell{10};
+  constexpr std::size_t kNearCell{11};
+  constexpr float kForegroundDepth{-1.002002F};
+  constexpr float kForegroundNear{-0.2002002F};
+  constexpr float kWorldDepth{-1.000001F};
+  constexpr float kWorldNear{-0.2000001F};
+  constexpr float kMinimumWorldFarPlane{1000.0F};
+  constexpr float kZoom{2.0F};
+  renderer.camera.projection.cells.at(kDepthCell) = kForegroundDepth;
+  renderer.camera.projection.cells.at(kNearCell) = kForegroundNear;
+  EXPECT_TRUE(Capture(scene).value().has_value());
+  profile.minimumFarPlane = kMinimumWorldFarPlane;
+  EXPECT_EQ(Capture(scene), std::nullopt);
+  renderer.camera.projection.cells.at(kDepthCell) = kWorldDepth;
+  renderer.camera.projection.cells.at(kNearCell) = kWorldNear;
+  renderer.camera.projection.cells.front() *= kZoom;
+  const auto kFrame{Capture(scene)};
+  ASSERT_TRUE(kFrame.has_value());
+  const auto& kSnapshot{*kFrame};
+  if (!kSnapshot) {
+    FAIL() << "World camera was rejected";
+  }
+  EXPECT_FLOAT_EQ(kSnapshot->projection.Cell(0, 0), kZoom);
 }
 
 TEST_F(SceneFixture, FindsPlayerAgainAfterRegistryReorderingAndWorldLoss) {
